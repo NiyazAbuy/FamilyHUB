@@ -2,6 +2,16 @@
 
 All primary keys are UUID unless otherwise stated. Store timestamps as UTC `timestamptz`. Use `numeric` for quantities and money, never floating-point types. Mutable tables should include `created_at` and `updated_at`; important records should use `deleted_at` for soft deletion where appropriate. Add foreign keys, CHECK constraints, unique constraints, and indexes.
 
+## 0. Conventions (implemented in Phase 1)
+
+- PostgreSQL 18. Schema is defined with Drizzle in `src/server/db/schema/`; migrations live in `drizzle/migrations/` and are applied with `npm run db:migrate`.
+- Primary keys default to `uuidv7()` (built into PostgreSQL 18): time-ordered UUIDs with better index locality than random UUIDs.
+- `updated_at` is maintained by the `set_updated_at()` trigger on every table that has the column; application code does not set it.
+- Connections use the `UTC` session time zone.
+- Roles: `familyhub_owner` owns the schema and runs migrations; `familyhub_app` is used by the application and receives only `SELECT, INSERT, UPDATE, DELETE` on tables through default privileges. Tables that must be append-only for the application (e.g. `activity_logs`) revoke `UPDATE, DELETE` from `familyhub_app` in their migration.
+- Text CHECK constraints use `btrim(value) <> ''` for required names and identifiers.
+- Foreign keys use `ON DELETE RESTRICT` unless a child row has no meaning without its parent (sessions and settings cascade with their user).
+
 ## 1. Authentication and families
 
 ### users
@@ -13,6 +23,7 @@ All primary keys are UUID unless otherwise stated. Store timestamps as UTC `time
 - `last_name text NULL`
 - `photo_url text NULL`
 - `created_at`, `updated_at`
+- CHECK: `telegram_sub` is not blank.
 
 ### user_sessions
 - `id uuid PK`
@@ -21,6 +32,8 @@ All primary keys are UUID unless otherwise stated. Store timestamps as UTC `time
 - `expires_at timestamptz NOT NULL`
 - `revoked_at timestamptz NULL`
 - `created_at`
+- `user_id` cascades on user deletion; index on `user_id`.
+- CHECK: `expires_at > created_at`.
 
 ### user_settings
 - `user_id uuid PK/FK users`
@@ -36,6 +49,56 @@ All primary keys are UUID unless otherwise stated. Store timestamps as UTC `time
 - `default_currency char(3) NOT NULL DEFAULT 'RUB'`
 - `created_by uuid FK users`
 - `created_at`, `updated_at`, `deleted_at`
+- CHECK: `name` is not blank; `default_currency` matches `^[A-Z]{3}# Database Specification — PostgreSQL
+
+All primary keys are UUID unless otherwise stated. Store timestamps as UTC `timestamptz`. Use `numeric` for quantities and money, never floating-point types. Mutable tables should include `created_at` and `updated_at`; important records should use `deleted_at` for soft deletion where appropriate. Add foreign keys, CHECK constraints, unique constraints, and indexes.
+
+## 0. Conventions (implemented in Phase 1)
+
+- PostgreSQL 18. Schema is defined with Drizzle in `src/server/db/schema/`; migrations live in `drizzle/migrations/` and are applied with `npm run db:migrate`.
+- Primary keys default to `uuidv7()` (built into PostgreSQL 18): time-ordered UUIDs with better index locality than random UUIDs.
+- `updated_at` is maintained by the `set_updated_at()` trigger on every table that has the column; application code does not set it.
+- Connections use the `UTC` session time zone.
+- Roles: `familyhub_owner` owns the schema and runs migrations; `familyhub_app` is used by the application and receives only `SELECT, INSERT, UPDATE, DELETE` on tables through default privileges. Tables that must be append-only for the application (e.g. `activity_logs`) revoke `UPDATE, DELETE` from `familyhub_app` in their migration.
+- Text CHECK constraints use `btrim(value) <> ''` for required names and identifiers.
+- Foreign keys use `ON DELETE RESTRICT` unless a child row has no meaning without its parent (sessions and settings cascade with their user).
+
+## 1. Authentication and families
+
+### users
+- `id uuid PK`
+- `telegram_sub text UNIQUE NOT NULL` — stable OIDC subject
+- `telegram_user_id bigint NULL UNIQUE` — only if verified and available
+- `username text NULL`
+- `first_name text NULL`
+- `last_name text NULL`
+- `photo_url text NULL`
+- `created_at`, `updated_at`
+- CHECK: `telegram_sub` is not blank.
+
+### user_sessions
+- `id uuid PK`
+- `user_id uuid FK users`
+- `token_hash text UNIQUE NOT NULL`
+- `expires_at timestamptz NOT NULL`
+- `revoked_at timestamptz NULL`
+- `created_at`
+- `user_id` cascades on user deletion; index on `user_id`.
+- CHECK: `expires_at > created_at`.
+
+### user_settings
+- `user_id uuid PK/FK users`
+- `theme text CHECK IN ('LIGHT','DARK','SYSTEM') DEFAULT 'SYSTEM'`
+- `locale text NOT NULL DEFAULT 'ru'`
+- `timezone text NOT NULL DEFAULT 'Europe/Moscow'`
+- `created_at`, `updated_at`
+
+### families
+- `id uuid PK`
+- `name text NOT NULL`
+- `timezone text NOT NULL DEFAULT 'Europe/Moscow'`
+- `default_currency char(3) NOT NULL DEFAULT 'RUB'`
+.
 
 ### family_members
 - `id uuid PK`
@@ -45,6 +108,7 @@ All primary keys are UUID unless otherwise stated. Store timestamps as UTC `time
 - `left_at timestamptz NULL`
 - Partial unique index for active `(family_id,user_id)` where `left_at IS NULL`.
 - Indexes on `(user_id,left_at)` and `(family_id,left_at)`.
+- CHECK: `left_at IS NULL OR left_at >= joined_at`.
 
 ### family_invitations
 - `id uuid PK`
@@ -56,6 +120,9 @@ All primary keys are UUID unless otherwise stated. Store timestamps as UTC `time
 - `accepted_at timestamptz NULL`
 - `revoked_at timestamptz NULL`
 - `created_at`
+- Index `(family_id, created_at DESC)`.
+- CHECKs: `expires_at > created_at`; `accepted_by` and `accepted_at` are both null or both set; an invitation cannot be both accepted and revoked.
+- Acceptance locks the invitation row (`SELECT ... FOR UPDATE`) so concurrent acceptances cannot both succeed; an existing active member does not consume the invitation.
 
 ## 2. Product catalog and shopping
 

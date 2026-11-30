@@ -86,6 +86,25 @@ Acceptance:
 - health endpoint verifies database connectivity;
 - repository tests pass.
 
+Status: implemented; awaiting owner review. Verified: lint, typecheck, format check, unit tests, integration tests on PostgreSQL 18 (migrations applied to an empty database on every run), E2E against a production build with a migrated database, manual 503 check with the database stopped.
+
+### Phase 1 — detailed implementation plan (approved)
+
+Agreed choices: PostgreSQL 18, `uuidv7()` primary keys, Drizzle ORM with the `postgres` (postgres.js) driver, pino for logging.
+
+1. `compose.yaml`: PostgreSQL 18, named volume, port bound to `127.0.0.1` only; init script creates databases `familyhub` (development) and `familyhub_test` (tests).
+2. Database roles: `familyhub_owner` (migrations, DDL) and `familyhub_app` (application, DML only via default privileges).
+3. Drizzle schema and migrations for `users`, `user_sessions`, `user_settings`, `families`, `family_members`, `family_invitations` per `DATABASE.md`, plus: `uuidv7()` defaults, an `updated_at` trigger, integrity CHECK constraints, and lookup indexes.
+4. Server-only database client and repositories with explicit family scoping (membership-checked lookups).
+5. Common API error handling (`AppError` → response envelope; unknown errors → 500 without details).
+6. Zod helpers for JSON bodies, query strings, and route params.
+7. Structured logging (pino) with secret redaction; request IDs generated in `proxy.ts`, returned as `x-request-id`, included in logs.
+8. Health endpoint checks database connectivity (503 when unavailable).
+9. Scripts: `db:up`, `db:down`, `db:generate`, `db:migrate`, `db:reset`, `test:integration`.
+10. Tests: integration tests on `familyhub_test` (migrations from empty DB, repositories, cross-family isolation, active-membership uniqueness, application role cannot run DDL); unit tests for error handling and validation.
+11. CI: PostgreSQL via Docker Compose for migrations, integration tests, and E2E.
+12. Documentation: `DATABASE.md`, `API.md`, `README.md`, `.env.example`.
+
 ## Phase 2 — Telegram Login and family spaces
 
 Tasks:

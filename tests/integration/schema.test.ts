@@ -1,0 +1,83 @@
+import { eq } from "drizzle-orm";
+import { describe, expect, it } from "vitest";
+
+import { families, users } from "@/server/db/schema";
+import { createFamilyWithCreator } from "@/server/repositories/families.repository";
+
+import { createTestUser, setupTestDatabase } from "./setup-db";
+
+const { db, appClient } = setupTestDatabase();
+
+describe("migrations", () => {
+  it("create all Phase 1 tables in an empty database", async () => {
+    const rows = await appClient<{ table_name: string }[]>`
+      SELECT table_name FROM information_schema.tables
+      WHERE table_schema = 'public' ORDER BY table_name`;
+
+    expect(rows.map((row) => row.table_name)).toEqual([
+      "families",
+      "family_invitations",
+      "family_members",
+      "user_sessions",
+      "user_settings",
+      "users",
+    ]);
+  });
+
+  it("generate time-ordered uuidv7 primary keys", async () => {
+    const first = await createTestUser(db, "first");
+    const second = await createTestUser(db, "second");
+
+    expect(first.id[14]).toBe("7");
+    expect(second.id > first.id).toBe(true);
+  });
+
+  it("maintain updated_at through the trigger", async () => {
+    const user = await createTestUser(db);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    const [updated] = await db
+      .update(users)
+      .set({ username: "changed" })
+      .where(eq(users.id, user.id))
+      .returning();
+
+    expect(updated?.updatedAt.getTime()).toBeGreaterThan(user.updatedAt.getTime());
+  });
+});
+
+describe("application database role", () => {
+  it("cannot create or drop tables", async () => {
+    await expect(appClient`CREATE TABLE intruder (id int)`).rejects.toThrow(/permission denied/);
+    await expect(appClient`DROP TABLE users`).rejects.toThrow(/must be owner/);
+  });
+
+  it("cannot alter existing tables", async () => {
+    await expect(appClient`ALTER TABLE users ADD COLUMN extra text`).rejects.toThrow(
+      /must be owner/,
+    );
+  });
+});
+
+describe("integrity constraints", () => {
+  it("reject an invalid currency code", async () => {
+    const user = await createTestUser(db);
+
+    await expect(
+      db.insert(families).values({ name: "Семья", defaultCurrency: "rub", createdBy: user.id }),
+    ).rejects.toThrow();
+  });
+
+  it("reject a blank family name", async () => {
+    const user = await createTestUser(db);
+
+    await expect(
+      createFamilyWithCreator(db, {
+        name: "   ",
+        timezone: "Europe/Moscow",
+        defaultCurrency: "RUB",
+        createdBy: user.id,
+      }),
+    ).rejects.toThrow();
+  });
+});

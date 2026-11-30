@@ -18,30 +18,40 @@ Next.js 16 (App Router, Cache Components), React 19, TypeScript (strict), Tailwi
 
 ## Local setup
 
-Requirements: Node.js 22 (see `.nvmrc`) and npm 10+.
+Requirements: Node.js 22 (see `.nvmrc`), npm 10+, and Docker Desktop (for PostgreSQL).
 
 ```bash
 npm ci
-cp .env.example .env.local      # adjust values if needed
+cp .env.example .env.local      # local defaults match compose.yaml
+npm run db:up                   # PostgreSQL 18 on 127.0.0.1:5433
+npm run db:migrate              # apply migrations
 npm run dev                     # http://localhost:3000
 ```
 
-Health check: `GET http://localhost:3000/api/v1/health`.
+Health check: `GET http://localhost:3000/api/v1/health` (returns 503 if the database is unreachable).
 
-Phase 0 needs no external services. From Phase 1, local development needs Docker Desktop to run PostgreSQL. Later phases add a Telegram bot and other integrations; their variables are listed (commented out) in `.env.example`.
+The local database container creates two databases: `familyhub` (development) and `familyhub_test` (integration tests; wiped on every test run), plus two roles: `familyhub_owner` (migrations) and `familyhub_app` (application, DML only). Passwords in `compose.yaml` and `.env.example` are local-development defaults, not secrets. `npm run db:reset` deletes all local data and recreates the database.
+
+Later phases add a Telegram bot and other integrations; their variables are listed (commented out) in `.env.example`.
 
 ## Scripts
 
-| Command                                   | Description                                                    |
-| ----------------------------------------- | -------------------------------------------------------------- |
-| `npm run dev`                             | Development server                                             |
-| `npm run build` / `npm run start`         | Production build / server                                      |
-| `npm run lint`                            | ESLint                                                         |
-| `npm run typecheck`                       | Generate route types and run `tsc --noEmit`                    |
-| `npm run format` / `npm run format:check` | Prettier write / check                                         |
-| `npm test`                                | Unit and integration tests (Vitest)                            |
-| `npm run test:e2e`                        | E2E tests (Playwright; builds and starts the app on port 3100) |
-| `npm run check`                           | Lint, typecheck, format check, and unit tests                  |
+| Command                                   | Description                                                                                  |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `npm run dev`                             | Development server                                                                           |
+| `npm run build` / `npm run start`         | Production build / server                                                                    |
+| `npm run lint`                            | ESLint                                                                                       |
+| `npm run typecheck`                       | Generate route types and run `tsc --noEmit`                                                  |
+| `npm run format` / `npm run format:check` | Prettier write / check                                                                       |
+| `npm test`                                | Unit tests (Vitest)                                                                          |
+| `npm run test:integration`                | Integration tests against `familyhub_test` (requires `npm run db:up`)                        |
+| `npm run test:all`                        | Unit and integration tests                                                                   |
+| `npm run test:e2e`                        | E2E tests (Playwright; builds and starts the app on port 3100; requires a migrated database) |
+| `npm run check`                           | Lint, typecheck, format check, and unit tests                                                |
+| `npm run db:up` / `npm run db:down`       | Start / stop local PostgreSQL                                                                |
+| `npm run db:generate`                     | Generate a migration from schema changes                                                     |
+| `npm run db:migrate`                      | Apply migrations (migration role)                                                            |
+| `npm run db:reset`                        | Delete local data, recreate the database, apply migrations                                   |
 
 Before the first E2E run, install the browser: `npx playwright install chromium`.
 
@@ -52,12 +62,16 @@ src/
   app/              routes, layouts, API route handlers (/api/v1/*)
   components/ui/    shadcn/ui primitives
   i18n/             locale config and next-intl request config
-  lib/              shared helpers (API response envelope, utils)
-  server/           server-only code (environment validation; later db, auth, services)
+  lib/              shared helpers (API envelope, errors, validation, request IDs)
+  server/           server-only code: env, logger, api handler, db (client, schema), repositories
+  proxy.ts          request ID assignment for /api/*
   instrumentation.ts  startup checks (environment validation)
+drizzle/migrations/ SQL migrations (generated and custom)
+docker/postgres/    database init scripts (roles, databases)
 messages/           UI translations (ru.json is the source of truth)
 tests/
-  unit/             Vitest
+  unit/             Vitest unit tests
+  integration/      Vitest tests against the real test database
   e2e/              Playwright
 docs/               product and technical documentation
 ```

@@ -8,7 +8,8 @@ export type ApiErrorCode =
   | "CONFLICT"
   | "UNPROCESSABLE"
   | "RATE_LIMITED"
-  | "INTERNAL_ERROR";
+  | "INTERNAL_ERROR"
+  | "SERVICE_UNAVAILABLE";
 
 export type ApiSuccess<TData, TMeta extends Record<string, unknown> = Record<string, unknown>> = {
   success: true;

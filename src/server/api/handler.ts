@@ -1,0 +1,47 @@
+import "server-only";
+
+import type { Logger } from "pino";
+
+import { apiError } from "@/lib/api/response";
+import { isAppError } from "@/lib/errors/app-error";
+import { REQUEST_ID_HEADER, readRequestId } from "@/lib/request-id";
+import { getLogger } from "@/server/logger";
+
+export type ApiHandlerContext<TParams> = {
+  params: Promise<TParams>;
+  requestId: string;
+  log: Logger;
+};
+
+type RouteContext<TParams> = { params: Promise<TParams> };
+
+// Wraps a route handler: attaches a request-scoped logger, converts expected
+// errors into the API envelope, and hides details of unexpected errors.
+export function withApiHandler<TParams = Record<string, never>>(
+  handler: (request: Request, context: ApiHandlerContext<TParams>) => Promise<Response>,
+) {
+  return async (request: Request, routeContext: RouteContext<TParams>): Promise<Response> => {
+    const requestId = readRequestId(request.headers) ?? crypto.randomUUID();
+    const log = getLogger().child({
+      requestId,
+      method: request.method,
+      path: new URL(request.url).pathname,
+    });
+
+    let response: Response;
+    try {
+      response = await handler(request, { params: routeContext.params, requestId, log });
+    } catch (error) {
+      if (isAppError(error)) {
+        log.info({ code: error.code, status: error.status }, "request failed with app error");
+        response = apiError(error.code, error.message, error.status, error.details);
+      } else {
+        log.error({ err: error }, "unhandled error");
+        response = apiError("INTERNAL_ERROR", "Internal server error", 500);
+      }
+    }
+
+    response.headers.set(REQUEST_ID_HEADER, requestId);
+    return response;
+  };
+}

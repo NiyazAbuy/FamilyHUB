@@ -244,6 +244,10 @@ Implementation (Phase 0): `next-intl` without locale-prefixed URLs. Messages liv
 - `cacheComponents` and `partialPrefetching` are enabled. Data access is dynamic by default; route handlers that must not be prerendered call `connection()` or read request data.
 - Request interception uses `proxy.ts` (formerly `middleware.ts`).
 - `src/instrumentation.ts` validates server environment variables at startup (`src/server/env.ts`, Zod).
+- `src/proxy.ts` assigns a server-generated `x-request-id` to every `/api/*` request.
+- Route handlers are wrapped with `withApiHandler` (`src/server/api/handler.ts`): request-scoped pino logger, `AppError` → response envelope, generic 500 for unexpected errors.
+- Database access: `src/server/db/` (postgres.js client, Drizzle schema) and `src/server/repositories/` (family-scoped queries; multi-row writes run in transactions). Repository functions accept a `DbExecutor`, so services can compose them inside one transaction.
+- Input validation helpers: `src/lib/validation/http.ts`.
 - Linting runs through the ESLint CLI (`next lint` no longer exists).
 
 ## 12. Deployment and observability

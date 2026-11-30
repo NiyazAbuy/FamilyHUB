@@ -1,0 +1,29 @@
+# Local development services. Production deployment is defined separately (Phase 11).
+# Default passwords below are for local development only and are not secrets.
+name: familyhub
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:-postgres_dev}
+      POSTGRES_DB: postgres
+      FAMILYHUB_OWNER_PASSWORD: ${FAMILYHUB_OWNER_PASSWORD:-familyhub_owner_dev}
+      FAMILYHUB_APP_PASSWORD: ${FAMILYHUB_APP_PASSWORD:-familyhub_app_dev}
+      FAMILYHUB_DATABASES: familyhub familyhub_test
+    ports:
+      # Bound to localhost only: the database is never exposed to the network.
+      - "127.0.0.1:${FAMILYHUB_DB_PORT:-5433}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d familyhub"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db-data:
