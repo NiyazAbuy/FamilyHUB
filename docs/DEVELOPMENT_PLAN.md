@@ -1,0 +1,266 @@
+# Development Plan — Family Hub
+
+## Working principle
+
+Build the application in small, verifiable phases. Each phase must produce a working vertical slice, tests, and updated documentation. Do not create every screen as a static mockup or integrate every external service at once.
+
+Claude Code must communicate all plans and reports to the project owner in Russian, even though this document is in English.
+
+## Phase 0 — Repository audit and project setup
+
+Tasks:
+- inspect the current repository and existing code;
+- initialize Next.js if no application exists;
+- configure TypeScript strict mode, linting, and formatting;
+- configure Tailwind and base UI primitives;
+- add `.env.example`;
+- add a health endpoint;
+- configure Vitest and Playwright;
+- prepare README and project documentation.
+
+Acceptance:
+- application starts locally;
+- lint, typecheck, and baseline tests pass;
+- no secrets are committed;
+- README explains local setup.
+
+Status: implemented; awaiting owner review. Verified: `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm test` (unit), `npm run test:e2e` (production build; desktop and 320 px viewports).
+
+### Phase 0 — detailed implementation plan (approved)
+
+Audit result: the repository contained documentation only (no application code, no commits). Local environment: Node.js 22, npm 10. Docker, Supabase CLI, Vercel CLI, and `gh` are not installed (not required for Phase 0).
+
+Agreed choices:
+- package manager: npm (`package-lock.json` committed);
+- localization: `next-intl` set up in Phase 0, `ru` default, no locale prefix in URLs, ready for `en`;
+- CI: GitHub Actions runs lint, typecheck, unit tests, build, and E2E;
+- the duplicate documentation archive is removed from the repository root.
+
+Steps:
+1. Repository hygiene: `.gitignore` (all `.env*` except `.env.example`), `.gitattributes` (LF line endings), `.editorconfig`, `.nvmrc` (Node 22).
+2. Scaffold Next.js (App Router, TypeScript, `src/` directory) without overwriting `docs/`, `CLAUDE.md`, or `README.md`.
+3. TypeScript `strict: true` plus `noUncheckedIndexedAccess`.
+4. ESLint flat config (`eslint-config-next`), Prettier with the Tailwind plugin. Scripts: `dev`, `build`, `start`, `lint`, `typecheck`, `format`, `format:check`, `test`, `test:e2e`.
+5. Tailwind CSS v4 and shadcn/ui with design tokens as CSS variables for light and dark themes (per `DESIGN.md`); base primitives only. The theme switcher is Phase 3.
+6. Localization: `next-intl`, `src/i18n/`, `messages/ru.json`. No user-facing strings hardcoded in components.
+7. Folder structure per `ARCHITECTURE.md`, created only where code exists.
+8. Server-only environment validation with Zod (`src/server/env.ts`) and `.env.example`.
+9. `GET /api/v1/health` using the API response envelope from `API.md` (database check added in Phase 1).
+10. Minimal Russian start page without pretend-working features.
+11. Tests: Vitest (health handler, env validation, response helpers); Playwright (Russian start page, health endpoint, no horizontal overflow at 320 px).
+12. README with local setup instructions.
+13. Verification: lint, typecheck, unit tests, production build, E2E.
+
+Open issues carried into later phases (require decisions before the relevant phase):
+- Supabase RLS/Realtime authorization with application-managed sessions (Supabase Auth JWTs are not issued): mint short-lived Supabase-compatible JWTs on the server, or use server-sent private Broadcast channels. Needed before Phases 1 and 4.
+- `inventory_movements` idempotency: one FIFO consumption creates several movements with the same key, which conflicts with `UNIQUE (family_id, idempotency_key)`. Proposed: an `inventory_operations` table owns the key; movements reference the operation. Needed before Phase 5.
+- Inventory units: lots of one product may have different units; define a single base unit per product or conversion rules. Needed before Phase 5.
+- Duplicate recurrence models (`task_recurrences` vs `recurrence_rules`); missing recurrence exceptions for `THIS_OCCURRENCE` edits; undefined recurring-task instance generation.
+- Missing tables: in-app notification inbox (read/unread), processed Telegram `update_id`s. OIDC `state`/`nonce`/PKCE verifier storage (proposed: signed short-lived HttpOnly cookie).
+- Missing columns: `shopping_items` category (FR-SHOP-03), note category (FR-NOTE-02).
+- Private records with `family_id = NULL`: visible across all of the user's families or scoped to one family.
+- Child tables without `family_id` (task comments/assignees, template items) complicate RLS and Realtime filters.
+- Same-family composite foreign keys need `UNIQUE (id, family_id)` on parent tables; soft-deleted tables need partial unique indexes.
+- Multi-currency finance summaries and overlapping budgets are undefined.
+- Recipient of reminders with `user_id = NULL`; voluntary leaving a family and reassignment of tasks.
+- Append-only activity log should be enforced in the database (privileges or trigger).
+- API family context is passed inconsistently (`?familyId=` vs none); choose one convention.
+- Telegram OIDC (`https://oauth.telegram.org`, code flow + PKCE, RS256, `aud` = bot ID) requires an HTTPS redirect URI registered in @BotFather; local testing likely needs a tunnel.
+- Vercel Hobby cron runs only daily; prefer Supabase Cron for reminders. Web Push on iOS requires an installed PWA.
+- Availability of Supabase and Telegram endpoints for users in Russia should be verified before choosing hosting regions.
+- Local database for Phase 1: local Supabase (Docker) or a hosted development project — decision pending.
+
+## Phase 1 — Database and server foundation
+
+Tasks:
+- configure PostgreSQL/Supabase;
+- add Drizzle schema and migrations for users, sessions, families, memberships, and invitations;
+- implement server-side database access;
+- add common API error handling;
+- add Zod validation helpers;
+- add structured logging and request IDs.
+
+Acceptance:
+- migrations apply from an empty database;
+- health endpoint verifies database connectivity;
+- repository tests pass.
+
+## Phase 2 — Telegram Login and family spaces
+
+Tasks:
+- implement Telegram OIDC login/callback;
+- validate state, nonce, issuer, audience, signature/token, and expiry;
+- implement application-managed sessions and logout;
+- implement profile;
+- create family spaces and invitations;
+- accept/revoke invitations;
+- implement family membership checks and family switching.
+
+Acceptance:
+- two users can sign in and join one family;
+- expired/revoked invitations cannot be accepted;
+- cross-family access is denied;
+- logout revokes the session.
+
+## Phase 3 — UI shell and design system
+
+Tasks:
+- AppShell;
+- desktop sidebar and mobile bottom navigation;
+- Light/Dark/System themes;
+- family switcher;
+- loading/empty/error states;
+- initial home dashboard;
+- Russian localization infrastructure and Russian UI copy.
+
+Acceptance:
+- works at 320 px and desktop widths;
+- navigation works;
+- theme preference persists;
+- no horizontal overflow;
+- all visible UI is Russian by default.
+
+## Phase 4 — Shopping
+
+Tasks:
+- product catalog and categories;
+- shopping lists and items;
+- CRUD operations and statuses;
+- search and templates;
+- realtime synchronization;
+- purchase flow and idempotency.
+
+Acceptance:
+- two family members see updates;
+- retried purchase does not create duplicates;
+- free-text items work;
+- archived lists cannot be edited accidentally.
+
+## Phase 5 — Household inventory
+
+Tasks:
+- inventory lots and movement ledger;
+- FIFO consumption;
+- adjustments and expiration tracking;
+- minimum stock settings;
+- suggest adding low-stock products to shopping;
+- atomic transactions and concurrency tests.
+
+Acceptance:
+- one product supports multiple lots and expiration dates;
+- consumption uses FIFO;
+- negative stock is impossible;
+- repeated idempotency key does not apply a movement twice;
+- movement ledger matches balances.
+
+## Phase 6 — Tasks
+
+Tasks:
+- private and family tasks;
+- assignees, statuses, priorities, due dates;
+- comments and checklists;
+- recurrence;
+- notification outbox events.
+
+Acceptance:
+- assign another family member;
+- update status and add comments;
+- cross-family task access is denied;
+- recurrence does not create duplicate instances.
+
+## Phase 7 — Calendar and reminders
+
+Tasks:
+- events and participants;
+- month/week/agenda views;
+- RRULE recurrence;
+- timezone handling;
+- reminders and scheduler;
+- in-app notification delivery.
+
+Acceptance:
+- events display correctly in the configured timezone;
+- all-day events do not shift dates;
+- reminders are processed once;
+- recurring-series edits use an explicit scope.
+
+## Phase 8 — Telegram Bot and Web Push
+
+Tasks:
+- Telegram webhook;
+- `/start`, `/shopping`, `/tasks`, `/today`, `/add`, `/reminders`, `/help`;
+- inline callbacks;
+- secure account linking;
+- outbox worker;
+- Web Push subscription and delivery;
+- per-user channel preferences.
+
+Acceptance:
+- webhook secret is verified;
+- duplicate updates do not repeat actions;
+- bot does not message users who have not started it;
+- invalid push subscriptions are deactivated;
+- delivery failures are observable.
+
+## Phase 9 — Finance, notes, and activity history
+
+Tasks:
+- manual expenses;
+- categories and budgets;
+- finance summaries;
+- private/family notes;
+- tags and search;
+- activity history.
+
+Acceptance:
+- expenses are created manually only;
+- totals are correct by period/category;
+- private notes are invisible to other family members;
+- ordinary users cannot modify activity history.
+
+## Phase 10 — Voice input
+
+Tasks:
+- select a speech-to-text provider;
+- validate and securely upload audio;
+- transcribe and parse shopping items;
+- preview/edit/confirm flow;
+- delete temporary audio according to retention policy.
+
+Acceptance:
+- no shopping items are saved before confirmation;
+- recognition errors do not discard transcript text;
+- audio size and MIME type are validated;
+- expired audio is deleted.
+
+## Phase 11 — Stabilization and launch
+
+Tasks:
+- end-to-end scenarios;
+- security tests;
+- RLS and membership audit;
+- performance checks;
+- backup and restore verification;
+- production environment;
+- monitoring;
+- PWA manifest and service worker;
+- browser/device checks.
+
+Acceptance:
+- all MVP acceptance criteria in PRD pass;
+- no unresolved critical/high security issues;
+- migrations are reproducible;
+- backup restoration has been tested;
+- deployment and rollback instructions exist.
+
+## Phase gate
+
+After each phase, Claude Code must report in Russian:
+1. what was implemented;
+2. files changed;
+3. migrations added;
+4. commands and test results;
+5. known limitations;
+6. manual verification steps.
+
+Claude Code must wait for the user's next instruction before starting another phase.
