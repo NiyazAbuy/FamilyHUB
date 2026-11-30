@@ -26,6 +26,7 @@ These rules are mandatory and have higher priority than stylistic preferences:
 - Use the official current Telegram Login/OIDC flow for web authentication. Do not use Telegram Mini App `initData` as the PWA login mechanism.
 - Telegram Bot API is a separate integration. A bot can send a user private messages only after the user has initiated the bot using `/start` and Telegram permits the conversation.
 - PostgreSQL is the primary database.
+- The application is self-hosted on a VPS in the Netherlands with Docker Compose. Vercel and Supabase are not used (see `docs/ARCHITECTURE.md`, section 2.1).
 - Family-owned records must be isolated by `family_id`.
 - Family members have equal permissions for ordinary shared records. Do not introduce a hidden super-admin role.
 - Finance records are entered manually. Purchasing an item must not automatically create an expense.
@@ -42,16 +43,17 @@ If a decision must change due to a technical constraint, explain the reason, imp
 - Next.js App Router
 - React and TypeScript (`strict: true`)
 - Tailwind CSS and shadcn/ui
-- PostgreSQL (Supabase as managed infrastructure)
+- PostgreSQL (self-hosted in Docker)
 - Drizzle ORM and Drizzle migrations
 - Zod for input validation
 - React Hook Form for complex forms
 - Recharts for charts
 - Vitest and Playwright
-- Vercel for the web application
-- Supabase Realtime and Storage where appropriate
+- Docker Compose on a Netherlands VPS (web, worker, PostgreSQL, TLS reverse proxy)
+- Server-Sent Events with PostgreSQL `LISTEN/NOTIFY` for realtime updates
+- Server filesystem (Docker volume) for temporary voice files
 - Telegram Bot API and Web Push
-- Supabase Cron or an external scheduler for background jobs
+- A dedicated worker process for background jobs
 
 Check current library compatibility before installing dependencies. Do not rely on outdated APIs.
 
@@ -79,9 +81,9 @@ Check current library compatibility before installing dependencies. Do not rely 
 - Session cookies must be HttpOnly, Secure in production, and SameSite=Lax or stricter.
 - Implement logout and session revocation.
 - Protect state-changing requests against CSRF.
-- Enable and correctly configure RLS for data accessible through Supabase client APIs. RLS does not replace server-side membership checks.
-- Protect Realtime channels and Storage objects with equivalent access checks.
-- Never expose Supabase service-role credentials, Telegram bot tokens, database credentials, or provider secrets to the browser.
+- The browser never accesses the database directly. PostgreSQL is reachable only from the server's private network; use a least-privilege application role separate from the migration role.
+- Protect realtime streams (SSE) and stored files with the same session and family membership checks as the API.
+- Never expose Telegram bot tokens, database credentials, or provider secrets to the browser.
 - Do not log tokens, cookies, secrets, private note contents, or raw voice recordings.
 - Prevent cross-family access even when a user guesses or substitutes a UUID.
 - Verify Telegram webhook secret headers and deduplicate update IDs.

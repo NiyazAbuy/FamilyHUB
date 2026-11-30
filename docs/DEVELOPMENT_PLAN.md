@@ -52,28 +52,29 @@ Steps:
 13. Verification: lint, typecheck, unit tests, production build, E2E.
 
 Open issues carried into later phases (require decisions before the relevant phase):
-- Supabase RLS/Realtime authorization with application-managed sessions (Supabase Auth JWTs are not issued): mint short-lived Supabase-compatible JWTs on the server, or use server-sent private Broadcast channels. Needed before Phases 1 and 4.
+- ~~Supabase RLS/Realtime authorization with application-managed sessions.~~ Resolved: self-hosting approved; realtime uses SSE + `LISTEN/NOTIFY` behind server-side membership checks (`ARCHITECTURE.md` sections 2.1 and 7).
 - `inventory_movements` idempotency: one FIFO consumption creates several movements with the same key, which conflicts with `UNIQUE (family_id, idempotency_key)`. Proposed: an `inventory_operations` table owns the key; movements reference the operation. Needed before Phase 5.
 - Inventory units: lots of one product may have different units; define a single base unit per product or conversion rules. Needed before Phase 5.
 - Duplicate recurrence models (`task_recurrences` vs `recurrence_rules`); missing recurrence exceptions for `THIS_OCCURRENCE` edits; undefined recurring-task instance generation.
 - Missing tables: in-app notification inbox (read/unread), processed Telegram `update_id`s. OIDC `state`/`nonce`/PKCE verifier storage (proposed: signed short-lived HttpOnly cookie).
 - Missing columns: `shopping_items` category (FR-SHOP-03), note category (FR-NOTE-02).
 - Private records with `family_id = NULL`: visible across all of the user's families or scoped to one family.
-- Child tables without `family_id` (task comments/assignees, template items) complicate RLS and Realtime filters.
+- Child tables without `family_id` (task comments/assignees, template items) complicate realtime event routing and same-family checks.
 - Same-family composite foreign keys need `UNIQUE (id, family_id)` on parent tables; soft-deleted tables need partial unique indexes.
 - Multi-currency finance summaries and overlapping budgets are undefined.
 - Recipient of reminders with `user_id = NULL`; voluntary leaving a family and reassignment of tasks.
-- Append-only activity log should be enforced in the database (privileges or trigger).
+- Append-only activity log is enforced through database role privileges (`ARCHITECTURE.md` section 6); implement with the activity log in Phase 9.
 - API family context is passed inconsistently (`?familyId=` vs none); choose one convention.
 - Telegram OIDC (`https://oauth.telegram.org`, code flow + PKCE, RS256, `aud` = bot ID) requires an HTTPS redirect URI registered in @BotFather; local testing likely needs a tunnel.
-- Vercel Hobby cron runs only daily; prefer Supabase Cron for reminders. Web Push on iOS requires an installed PWA.
-- Availability of Supabase and Telegram endpoints for users in Russia should be verified before choosing hosting regions.
-- Local database for Phase 1: local Supabase (Docker) or a hosted development project — decision pending.
+- Web Push on iOS requires an installed PWA.
+- Hosting decided: self-hosted VPS in the Netherlands (Docker Compose). After provisioning, verify that the server IP is reachable from Russian networks.
+- Local database for Phase 1 decided: PostgreSQL in Docker on the developer machine (Docker Desktop must be installed).
 
 ## Phase 1 — Database and server foundation
 
 Tasks:
-- configure PostgreSQL/Supabase;
+- add `compose.yaml` for local development with PostgreSQL (pinned major version) and a named volume;
+- configure database roles: migration role and least-privilege application role;
 - add Drizzle schema and migrations for users, sessions, families, memberships, and invitations;
 - implement server-side database access;
 - add common API error handling;
@@ -127,7 +128,7 @@ Tasks:
 - shopping lists and items;
 - CRUD operations and statuses;
 - search and templates;
-- realtime synchronization;
+- realtime synchronization (SSE endpoint, `LISTEN/NOTIFY` fan-out, family-scoped streams);
 - purchase flow and idempotency.
 
 Acceptance:
@@ -175,7 +176,7 @@ Tasks:
 - month/week/agenda views;
 - RRULE recurrence;
 - timezone handling;
-- reminders and scheduler;
+- reminders and the worker process (scheduled jobs);
 - in-app notification delivery.
 
 Acceptance:
@@ -222,7 +223,7 @@ Acceptance:
 
 Tasks:
 - select a speech-to-text provider;
-- validate and securely upload audio;
+- validate and securely upload audio to the server's voice storage volume;
 - transcribe and parse shopping items;
 - preview/edit/confirm flow;
 - delete temporary audio according to retention policy.
@@ -238,10 +239,11 @@ Acceptance:
 Tasks:
 - end-to-end scenarios;
 - security tests;
-- RLS and membership audit;
+- membership and access-control audit (API, SSE streams, stored files, database roles);
 - performance checks;
 - backup and restore verification;
-- production environment;
+- production environment: Netherlands VPS, Docker Compose (`web`, `worker`, `db`, `proxy`), TLS, firewall, SSH key-only access;
+- verify accessibility from Russian networks;
 - monitoring;
 - PWA manifest and service worker;
 - browser/device checks.

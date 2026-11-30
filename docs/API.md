@@ -157,6 +157,10 @@ Parsing must not create shopping items. Only the explicit confirm endpoint may p
 - `PATCH /notification-preferences`
 - `POST /webhooks/telegram` — verify webhook secret and deduplicate updates.
 
+## 11.1 Realtime
+
+- `GET /families/:familyId/realtime` — Server-Sent Events stream (`text/event-stream`). Requires a valid session and active membership in the family; returns 401/403 otherwise. Events are invalidation signals (`{ "entityType": "...", "entityId": "...", "change": "CREATED|UPDATED|DELETED" }`) without record contents; clients refetch through the regular API. Events about `PRIVATE` records are sent only to their owner. Responses must not be buffered or cached.
+
 ## 12. API-wide rules
 
 - Verify family membership on every family-scoped route.

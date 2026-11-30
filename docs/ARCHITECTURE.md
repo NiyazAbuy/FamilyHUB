@@ -12,37 +12,56 @@ Build a modular monolith using Next.js App Router. Do not start with microservic
 | UI | Tailwind CSS, shadcn/ui |
 | Forms | React Hook Form, Zod |
 | Backend | Next.js Route Handlers |
-| Database | PostgreSQL, managed through Supabase |
+| Database | PostgreSQL (self-hosted, Docker) |
 | ORM | Drizzle ORM |
-| Realtime | Supabase Realtime with authorization |
-| Storage | Supabase Storage for temporary voice files |
+| Realtime | Server-Sent Events backed by PostgreSQL `LISTEN/NOTIFY` |
+| Storage | Server filesystem (Docker volume) for temporary voice files |
 | Charts | Recharts |
 | Tests | Vitest, Playwright |
-| Hosting | Vercel + Supabase |
+| Hosting | Self-hosted VPS in the Netherlands, Docker Compose, reverse proxy with TLS |
 | Notifications | Telegram Bot API, Web Push, in-app |
-| Scheduler | Supabase Cron or an external scheduler |
+| Scheduler | Dedicated worker process (same codebase) |
 
 Verify current package compatibility before implementation.
+
+### 2.1 Hosting decision (approved by the project owner)
+
+The application is self-hosted on a VPS in the Netherlands. Vercel and Supabase are not used.
+
+Reasons:
+- Vercel custom domains have been reported as inaccessible from Russia without a VPN; the primary users are in Russia.
+- Paid tiers of Vercel and Supabase are billed through Stripe, which does not accept Russian cards.
+- A server in Russia may have restricted access to Telegram endpoints (`oauth.telegram.org`, `api.telegram.org`), which authentication and notifications depend on. A Netherlands server avoids this.
+- Application-managed sessions (Telegram OIDC) do not integrate with Supabase Auth, so Supabase RLS/Realtime authorization would require extra token bridging.
+
+Consequences:
+- The browser never connects to the database or a third-party realtime/storage service directly; all data access goes through the Next.js server, which enforces session and family membership checks.
+- Accessibility of the chosen server IP from Russian networks must be verified after provisioning (some hosting IP ranges are throttled).
+- Backups, TLS, monitoring, and OS updates are the project's responsibility (see section 12).
+
+Fallback: if self-hosting proves impractical, the previous option (Vercel + hosted Supabase) can be reconsidered with the owner's approval.
 
 ## 3. High-level architecture
 
 ```text
 Browser / PWA
+    |  HTTPS (reverse proxy, TLS)
+    v
+Next.js server (UI, Route Handlers, SSE endpoint)
     |
     v
-Next.js UI
+Application Services / Repositories
+    |                 |                     |
+    v                 v                     v
+PostgreSQL       Telegram Bot          Worker process
+(Docker)         Webhook               (outbox delivery, reminders,
+    |                                    recurrence, expiry checks)
+    +---- LISTEN/NOTIFY -> SSE fan-out to authorized family subscribers
     |
-    v
-Route Handlers / Application Services
-    |             |                 |
-    v             v                 v
-PostgreSQL     Telegram Bot       Notification Worker
-(Supabase)     Webhook            / Scheduler
-    |
-    +---- Authorized Realtime channels
-    |
-    +---- Storage for temporary voice uploads
+Filesystem volume: temporary voice uploads
 ```
+
+Deployment units (Docker Compose): `web` (Next.js, `next start`), `worker` (Node.js process sharing `src/server`), `db` (PostgreSQL), `proxy` (reverse proxy with automatic TLS). The `web` and `worker` services are built from the same image.
 
 ## 4. Suggested project structure
 
@@ -139,9 +158,10 @@ Webhook requirements:
 - Never treat a client-provided `family_id` as proof of access.
 - Repositories must scope family queries explicitly.
 - Private records use `owner_id` and `PRIVATE` visibility.
-- Enable RLS on tables exposed through Supabase client APIs.
-- If server-side Drizzle uses service credentials, server membership checks remain mandatory; service credentials must never reach the browser.
-- Realtime channels must enforce the same family boundaries.
+- The database is reachable only from the server's private Docker network; it is never exposed to the browser or the public internet.
+- Use separate database roles: a migration role (DDL) and a least-privilege application role (DML only). The application role has only `INSERT`/`SELECT` on `activity_logs` so the log is append-only at the database level.
+- Membership checks in the service layer are the primary access control. Row-level security may be added later as defense in depth; it never replaces server checks.
+- Realtime streams must enforce the same family boundaries.
 - Private notes must never be broadcast to other family members.
 
 ## 7. Realtime
@@ -153,7 +173,14 @@ Realtime is useful for:
 - calendar events;
 - in-app notifications.
 
-Subscriptions must be scoped to the active family. Close old subscriptions when switching families.
+Implementation:
+- After a committed change, the service issues `pg_notify` (inside the same transaction, so it fires only on commit) with a minimal payload: family ID, entity type, entity ID, and change type. Never include private content in notifications.
+- Each `web` instance holds one dedicated `LISTEN` connection and fans events out to its open SSE connections.
+- The SSE endpoint authenticates the session and verifies family membership when the stream opens, re-checks membership periodically, and delivers only events for that family. Events about `PRIVATE` records are delivered only to their owner.
+- Clients treat events as invalidation signals and refetch data through the regular API, which applies all access checks.
+- Clients reconnect with backoff and refetch after reconnecting (events may be missed while disconnected).
+- One stream per active family; close the old stream when switching families.
+- `pg_notify` payloads are limited to 8000 bytes; keep payloads small. Scaling to multiple `web` instances works because each instance listens independently.
 
 ## 8. Inventory transactions
 
@@ -184,9 +211,14 @@ Scheduled jobs:
 - reminders;
 - recurring tasks/events;
 - expiring inventory checks;
-- outbox retry processing.
+- outbox retry processing;
+- deletion of expired temporary voice files.
 
-Protect internal job endpoints with secrets and rate limits.
+Jobs run in the dedicated `worker` process, not in HTTP request handlers. Claim work with `SELECT ... FOR UPDATE SKIP LOCKED` (or leases) so that several worker instances or restarts never process the same item twice. If any internal job endpoint is exposed over HTTP, protect it with a secret and rate limits.
+
+## 9.1 File storage
+
+Temporary voice uploads are stored on a Docker volume outside the web root, under generated (non-guessable) file names. Files are served only through authorized server endpoints, never as static files. The worker deletes files after their retention period and marks the related `voice_requests` as `EXPIRED`.
 
 ## 10. PWA behavior
 
@@ -216,6 +248,15 @@ Implementation (Phase 0): `next-intl` without locale-prefixed URLs. Messages liv
 
 ## 12. Deployment and observability
 
-Environments: local, preview/staging, production. Document environment variables in `.env.example`. Apply production migrations in a controlled manner. Configure regular backups and test restoration.
+Environments: local (PostgreSQL in Docker on the developer machine), optional staging, production (Netherlands VPS). Document environment variables in `.env.example`.
+
+Production:
+- Docker Compose with `web`, `worker`, `db`, and `proxy` services; Next.js built in standalone output mode.
+- Reverse proxy terminates TLS (automatic certificates) and supports long-lived SSE connections (no response buffering).
+- Only ports 80/443 (and SSH) are open; PostgreSQL is not published.
+- Apply migrations with the migration role as a separate deployment step before switching to the new version. Document rollback.
+- Secrets live in a server-side env file readable only by the deployment user, never in the repository.
+- Daily `pg_dump` backups stored off-server, plus the voice volume if needed; restoration is tested regularly.
+- SSH access with keys only, a non-root deployment user, automatic security updates, and a firewall.
 
 Use structured logs and request IDs. Never log session tokens, Bot Tokens, OIDC secrets, private note contents, or raw audio.

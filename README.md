@@ -14,7 +14,7 @@ The documentation in `docs/` and `CLAUDE.md` is the source of truth for product 
 
 ## Tech stack
 
-Next.js 16 (App Router, Cache Components), React 19, TypeScript (strict), Tailwind CSS v4, shadcn/ui (Base UI), next-intl, Zod, Vitest, Playwright. Planned: PostgreSQL on Supabase, Drizzle ORM, Telegram Login (OIDC), Telegram Bot API, Web Push. See `docs/ARCHITECTURE.md`.
+Next.js 16 (App Router, Cache Components), React 19, TypeScript (strict), Tailwind CSS v4, shadcn/ui (Base UI), next-intl, Zod, Vitest, Playwright. Planned: PostgreSQL (Docker), Drizzle ORM, Server-Sent Events with `LISTEN/NOTIFY`, Telegram Login (OIDC), Telegram Bot API, Web Push. Deployment: self-hosted VPS in the Netherlands with Docker Compose. See `docs/ARCHITECTURE.md`.
 
 ## Local setup
 
@@ -28,7 +28,7 @@ npm run dev                     # http://localhost:3000
 
 Health check: `GET http://localhost:3000/api/v1/health`.
 
-Phase 0 needs no external services. Later phases add PostgreSQL/Supabase, a Telegram bot, and other integrations; their variables are listed (commented out) in `.env.example`.
+Phase 0 needs no external services. From Phase 1, local development needs Docker Desktop to run PostgreSQL. Later phases add a Telegram bot and other integrations; their variables are listed (commented out) in `.env.example`.
 
 ## Scripts
 
