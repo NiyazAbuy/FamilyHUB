@@ -9,7 +9,7 @@ import { createTestUser, setupTestDatabase } from "./setup-db";
 const { db, appClient } = setupTestDatabase();
 
 describe("migrations", () => {
-  it("create all Phase 1 tables in an empty database", async () => {
+  it("create all tables in an empty database", async () => {
     const rows = await appClient<{ table_name: string }[]>`
       SELECT table_name FROM information_schema.tables
       WHERE table_schema = 'public' ORDER BY table_name`;
@@ -18,6 +18,13 @@ describe("migrations", () => {
       "families",
       "family_invitations",
       "family_members",
+      "product_categories",
+      "products",
+      "purchase_records",
+      "shopping_items",
+      "shopping_lists",
+      "shopping_template_items",
+      "shopping_templates",
       "user_sessions",
       "user_settings",
       "users",

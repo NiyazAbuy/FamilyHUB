@@ -57,9 +57,9 @@ Open issues carried into later phases (require decisions before the relevant pha
 - Inventory units: lots of one product may have different units; define a single base unit per product or conversion rules. Needed before Phase 5.
 - Duplicate recurrence models (`task_recurrences` vs `recurrence_rules`); missing recurrence exceptions for `THIS_OCCURRENCE` edits; undefined recurring-task instance generation.
 - Missing tables: in-app notification inbox (read/unread), processed Telegram `update_id`s. OIDC `state`/`nonce`/PKCE verifier storage (proposed: signed short-lived HttpOnly cookie).
-- Missing columns: `shopping_items` category (FR-SHOP-03), note category (FR-NOTE-02).
+- Missing columns: ~~`shopping_items` category (FR-SHOP-03)~~ added in Phase 4; note category (FR-NOTE-02).
 - Private records with `family_id = NULL`: visible across all of the user's families or scoped to one family.
-- Child tables without `family_id` (task comments/assignees, template items) complicate realtime event routing and same-family checks.
+- Child tables without `family_id` (task comments/assignees) complicate realtime event routing and same-family checks. Shopping tables (including template items) use `family_id` with composite foreign keys since Phase 4; apply the same pattern to later modules.
 - Same-family composite foreign keys need `UNIQUE (id, family_id)` on parent tables; soft-deleted tables need partial unique indexes.
 - Multi-currency finance summaries and overlapping budgets are undefined.
 - Recipient of reminders with `user_id = NULL`; voluntary leaving a family and reassignment of tasks.
@@ -193,6 +193,26 @@ Acceptance:
 - retried purchase does not create duplicates;
 - free-text items work;
 - archived lists cannot be edited accidentally.
+
+Status: implemented; awaiting owner review. Verified with lint, typecheck, format check, unit, integration (including concurrent purchases and cross-family isolation), and E2E tests (desktop and 320 px, including live updates between two signed-in members).
+
+### Phase 4 — implementation notes (approved plan)
+
+Agreed choices:
+- No starter categories: each family creates its own in the catalog; items without a category are grouped under «Без категории».
+- Units are a fixed list of codes (`pcs`, `kg`, `g`, `l`, `ml`, `pack`) shown with Russian names.
+- A purchase can be undone («Вернуть»): the item returns to the list and its purchase record is marked cancelled, not deleted.
+- Active items are grouped by category; purchased and cancelled items are collapsed at the bottom.
+
+Implemented:
+1. Schema and migrations `0002_shopping`, `0003_shopping_updated_at` (see `DATABASE.md` §2): composite same-family foreign keys, `shopping_items.category_id`, `family_id` on template items, item idempotency keys, list versions, purchase cancellation.
+2. Services for lists, items, purchases, restore, suggestions, history, catalog, and templates; every write runs in a transaction, locks the list (archived check) and the item where needed, and uses optimistic versions for edits.
+3. Idempotency: purchases and template application require `Idempotency-Key`; item creation accepts it. The client keeps the key until the request succeeds, so retries after network errors are safe.
+4. Realtime: `pg_notify` inside the writing transaction, one `LISTEN` connection per server process (`src/server/realtime/hub.ts`), SSE endpoint with periodic access re-checks, client hook `useFamilyEvents` that refetches on signals and after reconnecting.
+5. UI: `/shopping` (lists and archive), `/shopping/[listId]` (two-step add with suggestions and duplicate warning, one-tap «Куплено», edit sheet, actions sheet: templates, rename, archive, delete), `/shopping/catalog`, `/shopping/templates`, `/shopping/history`; bottom sheet and confirmation dialog components; home dashboard shows the number of items to buy.
+6. Tests: unit (quantities, names, `Idempotency-Key`), integration (retries, concurrency, archived lists, version conflicts, cross-family access, database-level same-family references, templates, catalog, suggestions), E2E (add/buy/return, live updates between two members, retried purchase, archived list, catalog and templates, foreign list).
+
+Known limitations: purchase price is stored in the schema but not entered in the UI; adding purchased items to inventory arrives in Phase 5; voice input arrives in its own phase.
 
 ## Phase 5 — Household inventory
 

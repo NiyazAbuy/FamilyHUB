@@ -14,6 +14,9 @@ async function expectNoHorizontalOverflow(page: Page) {
 const SIGNED_IN_ROUTES = [
   "/",
   "/shopping",
+  "/shopping/catalog",
+  "/shopping/templates",
+  "/shopping/history",
   "/tasks",
   "/calendar",
   "/inventory",

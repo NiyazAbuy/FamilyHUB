@@ -70,3 +70,23 @@ export async function revokeAllUserSessions(
     .returning({ id: userSessions.id });
   return revoked.length;
 }
+
+// Used by long-lived connections (SSE) to notice logout or expiry.
+export async function isSessionActive(
+  db: DbExecutor,
+  sessionId: string,
+  now: Date = new Date(),
+): Promise<boolean> {
+  const [row] = await db
+    .select({ id: userSessions.id })
+    .from(userSessions)
+    .where(
+      and(
+        eq(userSessions.id, sessionId),
+        isNull(userSessions.revokedAt),
+        gt(userSessions.expiresAt, now),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
+}

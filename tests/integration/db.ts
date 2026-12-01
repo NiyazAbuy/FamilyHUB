@@ -36,7 +36,11 @@ export function createOwnerClient() {
 }
 
 export async function truncateAllTables(owner: postgres.Sql): Promise<void> {
-  await owner.unsafe(
-    `TRUNCATE TABLE family_invitations, family_members, families, user_sessions, user_settings, users RESTART IDENTITY CASCADE`,
-  );
+  // Every table in the public schema, so new tables are never forgotten.
+  const tables = await owner<{ tablename: string }[]>`
+    SELECT tablename FROM pg_tables WHERE schemaname = 'public'
+  `;
+  if (tables.length === 0) return;
+  const list = tables.map(({ tablename }) => `"${tablename}"`).join(", ");
+  await owner.unsafe(`TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`);
 }

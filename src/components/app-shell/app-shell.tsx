@@ -7,7 +7,7 @@ import { ThemeSync } from "@/components/theme/theme-watcher";
 import { displayName, UserAvatar } from "@/components/shared/user-avatar";
 
 import { FamilySwitcher } from "./family-switcher";
-import { MobileNav, SidebarNav } from "./navigation";
+import { MobileNav, MobileNavView, SidebarNav, SidebarNavView } from "./navigation";
 import { PROFILE_HREF } from "./nav-items";
 import { getShellData } from "./shell-data";
 
@@ -102,7 +102,9 @@ export async function AppShell({ children }: { children: ReactNode }) {
         <Suspense fallback={<SkeletonBlock className="h-14" />}>
           <ShellFamily className="px-1" />
         </Suspense>
-        <SidebarNav />
+        <Suspense fallback={<SidebarNavView pathname="" />}>
+          <SidebarNav />
+        </Suspense>
         <div className="border-t border-sidebar-border pt-3">
           <Suspense fallback={<SkeletonBlock className="h-13" />}>
             <SidebarAccount />
@@ -130,7 +132,9 @@ export async function AppShell({ children }: { children: ReactNode }) {
         </main>
       </div>
 
-      <MobileNav />
+      <Suspense fallback={<MobileNavView pathname="" />}>
+        <MobileNav />
+      </Suspense>
     </div>
   );
 }

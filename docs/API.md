@@ -69,24 +69,43 @@ Use pagination for collections. Validate all inputs with Zod. Do not expose stac
 
 Return the raw invitation token/link only to the authorized inviter (only in the `POST` response; the database stores its SHA-256 hash). Do not implement family deletion or forced member removal until product rules are approved.
 
-## 4. Shopping
+## 4. Shopping (implemented in Phase 4)
 
-- `GET /shopping-lists?familyId=...`
-- `POST /shopping-lists` — `{ "familyId": "...", "title": "..." }`
-- `GET /shopping-lists/:listId`
-- `PATCH /shopping-lists/:listId`
-- `DELETE /shopping-lists/:listId`
-- `POST /shopping-lists/:listId/items` — `{ "name": "...", "productId": null, "quantity": "2", "unit": "...", "note": null }`
-- `PATCH /shopping-items/:itemId`
-- `DELETE /shopping-items/:itemId`
-- `POST /shopping-items/:itemId/purchase` — requires `Idempotency-Key`; may accept actual quantity, unit, `addToInventory`, and lot details.
-- `GET /products?query=...`
-- `POST /products`
-- `GET /shopping-templates`
-- `POST /shopping-templates`
-- `POST /shopping-templates/:templateId/apply`
+Collections live under the family (`/families/:familyId/...`); single records have their own paths. Every call verifies that the user is an active member of the record's family; records of other families return `404` exactly like missing ones.
 
-Purchasing an item must not create a finance expense.
+Lists:
+- `GET /families/:familyId/shopping-lists?status=ACTIVE|ARCHIVED` — lists with `activeCount` and `purchasedCount`.
+- `POST /families/:familyId/shopping-lists` — `{ "title" }` → `201`.
+- `GET /shopping-lists/:listId` — `{ "list", "familyId", "items" }`.
+- `PATCH /shopping-lists/:listId` — `{ "version", "title"?, "status"? }`. Version mismatch → `409 CONFLICT`. An archived list accepts only `status: "ACTIVE"` (restore); other changes → `422` with reason `LIST_ARCHIVED`.
+- `DELETE /shopping-lists/:listId` — soft delete, `204`.
+
+Items:
+- `POST /shopping-lists/:listId/items` — `{ "name", "quantity"?: "1", "unit"?, "note"?, "productId"?, "categoryId"? }`. Optional `Idempotency-Key` header: a repeated request returns the original item with `200` instead of creating a duplicate (`201`). Without `categoryId`/`unit`, the product's values are used.
+- `PATCH /shopping-items/:itemId` — `{ "version", "name"?, "quantity"?, "unit"?, "note"?, "categoryId"?, "status"?: "ACTIVE" | "CANCELLED" }`. `PURCHASED` is set only by the purchase action.
+- `DELETE /shopping-items/:itemId` — soft delete, `204`.
+- `POST /shopping-items/:itemId/purchase` — requires `Idempotency-Key`. Marks the item purchased and writes a purchase record; `meta.alreadyPurchased` is `true` when the key was already used or someone else bought the item first. Never creates an expense. Adding to inventory arrives in Phase 5.
+- `POST /shopping-items/:itemId/restore` — returns a purchased or cancelled item to the list and cancels its purchase record. Idempotent.
+- Item changes on an archived list → `422 LIST_ARCHIVED`; buying a cancelled item → `422 ITEM_CANCELLED`.
+
+Catalog:
+- `GET|POST /families/:familyId/product-categories` — `{ "name" }`.
+- `PATCH|DELETE /product-categories/:categoryId` — `{ "name"?, "sortOrder"? }`.
+- `GET|POST /families/:familyId/products` — `{ "name", "categoryId"?, "defaultUnit"? }`.
+- `PATCH|DELETE /products/:productId`.
+- Duplicate names (case-insensitive, «ё» = «е») → `409` with reason `DUPLICATE_NAME`.
+- `GET /families/:familyId/shopping-suggestions?query=...` — up to 8 suggestions: catalog products first, then names used earlier in the family.
+
+Templates:
+- `GET /families/:familyId/shopping-templates`.
+- `POST /families/:familyId/shopping-templates` — `{ "name", "fromListId" }`; saves the list's non-cancelled items.
+- `GET|PATCH|DELETE /shopping-templates/:templateId` — `PATCH { "name" }`.
+- `POST /shopping-templates/:templateId/apply` — `{ "listId" }`, requires `Idempotency-Key` → `{ "added" }`. A retried request adds nothing twice.
+
+History:
+- `GET /families/:familyId/purchases?before=<cursor>` — newest first, 50 per page; `meta.nextCursor`.
+
+Units: `pcs`, `kg`, `g`, `l`, `ml`, `pack`. Quantities are decimal strings (`"1.5"`, up to 3 decimals; a comma is accepted).
 
 ## 5. Inventory
 
@@ -176,9 +195,11 @@ Parsing must not create shopping items. Only the explicit confirm endpoint may p
 - `PATCH /notification-preferences`
 - `POST /webhooks/telegram` — verify webhook secret and deduplicate updates.
 
-## 11.1 Realtime
+## 11.1 Realtime (implemented in Phase 4)
 
-- `GET /families/:familyId/realtime` — Server-Sent Events stream (`text/event-stream`). Requires a valid session and active membership in the family; returns 401/403 otherwise. Events are invalidation signals (`{ "entityType": "...", "entityId": "...", "change": "CREATED|UPDATED|DELETED" }`) without record contents; clients refetch through the regular API. Events about `PRIVATE` records are sent only to their owner. Responses must not be buffered or cached.
+- `GET /families/:familyId/events` — Server-Sent Events. Requires a session and family membership; both are re-checked every 30 seconds, and the stream ends with an `event: revoked` after logout or leaving the family.
+- Events: `event: change` with `{ "entity", "id", "op", "listId"? }`, where `entity` is `shopping_list`, `shopping_item`, `product`, `product_category`, or `shopping_template`, and `op` is `created`, `updated`, or `deleted`. Events contain no record content: clients refetch through the regular API.
+- `event: ready` on connect (also after reconnecting, when clients refetch everything); comment heartbeats every 25 seconds.
 
 ## 12. API-wide rules
 

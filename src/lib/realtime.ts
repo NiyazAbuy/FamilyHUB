@@ -1,0 +1,24 @@
+// Realtime event contract shared by the server and the browser. Events carry
+// no private content: clients treat them as "refetch" signals and load data
+// through the regular API, which applies all access checks.
+export const REALTIME_ENTITIES = [
+  "shopping_list",
+  "shopping_item",
+  "product",
+  "product_category",
+  "shopping_template",
+] as const;
+export type RealtimeEntity = (typeof REALTIME_ENTITIES)[number];
+
+export type RealtimeOperation = "created" | "updated" | "deleted";
+
+export type FamilyEvent = {
+  familyId: string;
+  entity: RealtimeEntity;
+  id: string;
+  op: RealtimeOperation;
+  // For items: the list they belong to, so a list page can filter events.
+  listId?: string;
+};
+
+export const FAMILY_EVENT_NAME = "change";

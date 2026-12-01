@@ -19,6 +19,7 @@ import { displayName } from "@/components/shared/user-avatar";
 import { getActiveFamilyForUser, requirePageAuth } from "@/server/auth/page-auth";
 import { getDb } from "@/server/db/client";
 import { getMembers } from "@/server/services/families.service";
+import { getActiveItemCount } from "@/server/services/shopping.service";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("HomePage");
@@ -41,6 +42,8 @@ type ModuleCard = {
   key: "calendar" | "tasks" | "shopping" | "inventory" | "activity";
   href: string;
   icon: LucideIcon;
+  // Sections not implemented yet show a "Скоро" badge.
+  ready?: boolean;
 };
 
 // Summary cards from docs/DESIGN.md §6. Each module fills its card in its own
@@ -48,7 +51,7 @@ type ModuleCard = {
 const MODULE_CARDS: readonly ModuleCard[] = [
   { key: "calendar", href: "/calendar", icon: CalendarDays },
   { key: "tasks", href: "/tasks", icon: ListChecks },
-  { key: "shopping", href: "/shopping", icon: ShoppingCart },
+  { key: "shopping", href: "/shopping", icon: ShoppingCart, ready: true },
   { key: "inventory", href: "/inventory/expiring", icon: Clock },
   { key: "activity", href: "/activity", icon: History },
 ];
@@ -61,7 +64,11 @@ async function Dashboard() {
   const { active } = await getActiveFamilyForUser(user.id);
   if (!active) redirect("/onboarding");
 
-  const members = await getMembers(getDb(), user.id, active.id);
+  const db = getDb();
+  const [members, shoppingCount] = await Promise.all([
+    getMembers(db, user.id, active.id),
+    getActiveItemCount(db, user.id, active.id),
+  ]);
   const name = user.firstName ?? displayName(user);
   const today = format.dateTime(new Date(), {
     weekday: "long",
@@ -103,7 +110,7 @@ async function Dashboard() {
       </section>
 
       <ul className="grid gap-3 sm:grid-cols-2">
-        {MODULE_CARDS.map(({ key, href, icon: Icon }) => (
+        {MODULE_CARDS.map(({ key, href, icon: Icon, ready }) => (
           <li key={key}>
             <Link
               href={href}
@@ -121,10 +128,24 @@ async function Dashboard() {
                   className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
                 />
               </span>
-              <span className="text-sm text-muted-foreground">{t(`cards.${key}.empty`)}</span>
-              <span className="mt-auto self-start rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
-                {tCommon("soon")}
-              </span>
+              {key === "shopping" ? (
+                <span
+                  className={
+                    shoppingCount > 0 ? "text-sm font-medium" : "text-sm text-muted-foreground"
+                  }
+                >
+                  {shoppingCount > 0
+                    ? t("cards.shopping.count", { count: shoppingCount })
+                    : t("cards.shopping.empty")}
+                </span>
+              ) : (
+                <span className="text-sm text-muted-foreground">{t(`cards.${key}.empty`)}</span>
+              )}
+              {!ready && (
+                <span className="mt-auto self-start rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                  {tCommon("soon")}
+                </span>
+              )}
             </Link>
           </li>
         ))}

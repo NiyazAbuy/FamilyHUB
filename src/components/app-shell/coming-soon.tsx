@@ -10,8 +10,7 @@ import { EmptyState } from "@/components/shared/states";
 import { buttonVariants } from "@/components/ui/button";
 import { getActiveFamilyForUser, requirePageAuth } from "@/server/auth/page-auth";
 
-export type UpcomingSection =
-  "shopping" | "tasks" | "calendar" | "inventory" | "finance" | "notes" | "activity";
+export type UpcomingSection = "tasks" | "calendar" | "inventory" | "finance" | "notes" | "activity";
 
 export function comingSoonMetadata(section: UpcomingSection) {
   return async function generateMetadata(): Promise<Metadata> {

@@ -79,3 +79,35 @@ export const timezoneSchema = z.string().refine((value) => {
 }, "Unknown IANA time zone");
 
 export const currencySchema = z.string().regex(/^[A-Z]{3}$/);
+
+export const IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";
+
+const idempotencyHeaderSchema = z
+  .string()
+  .min(8)
+  .max(100)
+  .regex(/^[A-Za-z0-9_:-]+$/);
+
+// Reads the `Idempotency-Key` header. Required for operations that must never
+// be applied twice (purchases, template application).
+export function readIdempotencyKey(request: Request, options: { required: true }): string;
+export function readIdempotencyKey(request: Request, options?: { required?: false }): string | null;
+export function readIdempotencyKey(
+  request: Request,
+  options: { required?: boolean } = {},
+): string | null {
+  const value = request.headers.get(IDEMPOTENCY_KEY_HEADER);
+  if (value === null) {
+    if (!options.required) return null;
+    throw new AppError("VALIDATION_ERROR", "Idempotency-Key header is required", {
+      details: [{ path: "Idempotency-Key", code: "missing_idempotency_key" }],
+    });
+  }
+  const parsed = idempotencyHeaderSchema.safeParse(value);
+  if (!parsed.success) {
+    throw new AppError("VALIDATION_ERROR", "Invalid Idempotency-Key header", {
+      details: [{ path: "Idempotency-Key", code: "invalid_idempotency_key" }],
+    });
+  }
+  return parsed.data;
+}

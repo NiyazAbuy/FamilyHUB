@@ -39,9 +39,14 @@ function SidebarLink({ item, active }: { item: NavItem; active: boolean }) {
   );
 }
 
+// The pathname is read in a separate component so the navigation can render
+// (without a highlighted item) inside a Suspense fallback on dynamic routes.
 export function SidebarNav() {
+  return <SidebarNavView pathname={usePathname()} />;
+}
+
+export function SidebarNavView({ pathname }: { pathname: string }) {
   const t = useTranslations("Nav");
-  const pathname = usePathname();
 
   return (
     <nav aria-label={t("mainLabel")} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
@@ -65,8 +70,11 @@ export function SidebarNav() {
 }
 
 export function MobileNav() {
+  return <MobileNavView pathname={usePathname()} />;
+}
+
+export function MobileNavView({ pathname }: { pathname: string }) {
   const t = useTranslations("Nav");
-  const pathname = usePathname();
 
   const items = [
     ...PRIMARY_NAV.map((item) => ({

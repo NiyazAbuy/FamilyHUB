@@ -15,17 +15,28 @@ export class ApiClientError extends Error {
   }
 }
 
+type RequestOptions = {
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  body?: unknown;
+  // Sent as the Idempotency-Key header; reuse the same key when retrying.
+  idempotencyKey?: string;
+};
+
 // Browser-side calls to our own `/api/v1` endpoints. Same-origin requests carry
 // the session cookie and the Origin header required by the CSRF check.
-export async function apiRequest<T>(
+export async function apiRequestWithMeta<T, TMeta = Record<string, unknown>>(
   path: string,
-  options: { method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; body?: unknown } = {},
-): Promise<T> {
+  options: RequestOptions = {},
+): Promise<{ data: T; meta: TMeta }> {
+  const headers: Record<string, string> = {};
+  if (options.body !== undefined) headers["Content-Type"] = "application/json";
+  if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
+
   let response: Response;
   try {
     response = await fetch(`/api/v1${path}`, {
       method: options.method ?? "GET",
-      headers: options.body === undefined ? undefined : { "Content-Type": "application/json" },
+      headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       credentials: "same-origin",
       cache: "no-store",
@@ -35,16 +46,36 @@ export async function apiRequest<T>(
     throw new ApiClientError("NETWORK_ERROR", 0);
   }
 
-  if (response.status === 204) return undefined as T;
+  if (response.status === 204) return { data: undefined as T, meta: {} as TMeta };
 
-  const body = (await response.json().catch(() => null)) as ApiSuccess<T> | ApiFailure | null;
+  const body = (await response.json().catch(() => null)) as
+    (Omit<ApiSuccess<T>, "meta"> & { meta: TMeta }) | ApiFailure | null;
   if (!body) throw new ApiClientError("INTERNAL_ERROR", response.status);
   if (!body.success) {
     throw new ApiClientError(body.error.code, response.status, body.error.details);
   }
-  return body.data;
+  return { data: body.data, meta: body.meta };
+}
+
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  return (await apiRequestWithMeta<T>(path, options)).data;
 }
 
 export function errorCodeOf(error: unknown): ClientErrorCode {
   return error instanceof ApiClientError ? error.code : "INTERNAL_ERROR";
+}
+
+// Business reason from `details: [{ reason }]` (e.g. LIST_ARCHIVED), if any.
+export function errorReasonOf(error: unknown): string | null {
+  if (!(error instanceof ApiClientError)) return null;
+  const [first] = error.details;
+  if (first && typeof first === "object" && "reason" in first) {
+    const { reason } = first as { reason: unknown };
+    return typeof reason === "string" ? reason : null;
+  }
+  return null;
+}
+
+export function newIdempotencyKey(): string {
+  return crypto.randomUUID();
 }

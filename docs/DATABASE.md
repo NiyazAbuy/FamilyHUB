@@ -47,57 +47,6 @@ All primary keys are UUID unless otherwise stated. Store timestamps as UTC `time
 - `name text NOT NULL`
 - `timezone text NOT NULL DEFAULT 'Europe/Moscow'`
 - `default_currency char(3) NOT NULL DEFAULT 'RUB'`
-- `created_by uuid FK users`
-- `created_at`, `updated_at`, `deleted_at`
-- CHECK: `name` is not blank; `default_currency` matches `^[A-Z]{3}# Database Specification — PostgreSQL
-
-All primary keys are UUID unless otherwise stated. Store timestamps as UTC `timestamptz`. Use `numeric` for quantities and money, never floating-point types. Mutable tables should include `created_at` and `updated_at`; important records should use `deleted_at` for soft deletion where appropriate. Add foreign keys, CHECK constraints, unique constraints, and indexes.
-
-## 0. Conventions (implemented in Phase 1)
-
-- PostgreSQL 18. Schema is defined with Drizzle in `src/server/db/schema/`; migrations live in `drizzle/migrations/` and are applied with `npm run db:migrate`.
-- Primary keys default to `uuidv7()` (built into PostgreSQL 18): time-ordered UUIDs with better index locality than random UUIDs.
-- `updated_at` is maintained by the `set_updated_at()` trigger on every table that has the column; application code does not set it.
-- Connections use the `UTC` session time zone.
-- Roles: `familyhub_owner` owns the schema and runs migrations; `familyhub_app` is used by the application and receives only `SELECT, INSERT, UPDATE, DELETE` on tables through default privileges. Tables that must be append-only for the application (e.g. `activity_logs`) revoke `UPDATE, DELETE` from `familyhub_app` in their migration.
-- Text CHECK constraints use `btrim(value) <> ''` for required names and identifiers.
-- Foreign keys use `ON DELETE RESTRICT` unless a child row has no meaning without its parent (sessions and settings cascade with their user).
-
-## 1. Authentication and families
-
-### users
-- `id uuid PK`
-- `telegram_sub text UNIQUE NOT NULL` — stable OIDC subject
-- `telegram_user_id bigint NULL UNIQUE` — only if verified and available
-- `username text NULL`
-- `first_name text NULL`
-- `last_name text NULL`
-- `photo_url text NULL`
-- `created_at`, `updated_at`
-- CHECK: `telegram_sub` is not blank.
-
-### user_sessions
-- `id uuid PK`
-- `user_id uuid FK users`
-- `token_hash text UNIQUE NOT NULL`
-- `expires_at timestamptz NOT NULL`
-- `revoked_at timestamptz NULL`
-- `created_at`
-- `user_id` cascades on user deletion; index on `user_id`.
-- CHECK: `expires_at > created_at`.
-
-### user_settings
-- `user_id uuid PK/FK users`
-- `theme text CHECK IN ('LIGHT','DARK','SYSTEM') DEFAULT 'SYSTEM'`
-- `locale text NOT NULL DEFAULT 'ru'`
-- `timezone text NOT NULL DEFAULT 'Europe/Moscow'`
-- `created_at`, `updated_at`
-
-### families
-- `id uuid PK`
-- `name text NOT NULL`
-- `timezone text NOT NULL DEFAULT 'Europe/Moscow'`
-- `default_currency char(3) NOT NULL DEFAULT 'RUB'`
 .
 
 ### family_members
@@ -124,82 +73,77 @@ All primary keys are UUID unless otherwise stated. Store timestamps as UTC `time
 - CHECKs: `expires_at > created_at`; `accepted_by` and `accepted_at` are both null or both set; an invitation cannot be both accepted and revoked.
 - Acceptance locks the invitation row (`SELECT ... FOR UPDATE`) so concurrent acceptances cannot both succeed; an existing active member does not consume the invitation.
 
-## 2. Product catalog and shopping
+## 2. Product catalog and shopping (implemented in Phase 4)
+
+Migrations `0002_shopping` and `0003_shopping_updated_at`. Every table below has `family_id`, and each parent exposes `UNIQUE (family_id, id)`, so children use composite foreign keys `(family_id, <parent>_id)`: the database itself rejects a reference to another family's list, product, category, or template. Unit columns accept only the codes `pcs`, `kg`, `g`, `l`, `ml`, `pack` (localized in the UI). Quantities are `numeric(12,3)` and travel through the API as decimal strings.
 
 ### product_categories
-- `id uuid PK`
-- `family_id uuid FK families`
-- `name text NOT NULL`
-- `icon text NULL`
+- `id uuid PK`, `family_id uuid FK families`
+- `name text NOT NULL` (1–60 characters)
 - `sort_order integer NOT NULL DEFAULT 0`
-- timestamps and `deleted_at`
+- `created_at`, `updated_at`, `deleted_at`
 - Unique active `(family_id, lower(name))`.
+- No starter categories are created; each family adds its own (owner decision, Phase 4).
+- Deleting a category (soft) detaches it from products and open items.
 
 ### products
-- `id uuid PK`
-- `family_id uuid FK families`
-- `name text NOT NULL`
-- `normalized_name text NOT NULL`
-- `category_id uuid FK product_categories NULL`
+- `id uuid PK`, `family_id uuid FK families`
+- `name text NOT NULL` (1–200 characters)
+- `normalized_name text NOT NULL` — trimmed, lower-cased, whitespace collapsed, «ё» → «е»
+- `category_id uuid NULL`, composite FK to `product_categories`
 - `default_unit text NULL`
-- timestamps and `deleted_at`
-- Index `(family_id, normalized_name)`.
+- `created_at`, `updated_at`, `deleted_at`
+- Unique active `(family_id, normalized_name)`.
 
 ### shopping_lists
-- `id uuid PK`
-- `family_id uuid FK families`
-- `title text NOT NULL`
+- `id uuid PK`, `family_id uuid FK families`
+- `title text NOT NULL` (1–100 characters)
 - `status text CHECK IN ('ACTIVE','ARCHIVED')`
 - `created_by uuid FK users`
-- timestamps and `deleted_at`
-- Index `(family_id,status,updated_at DESC)`.
+- `version integer NOT NULL DEFAULT 1` — optimistic concurrency
+- `created_at`, `updated_at`, `deleted_at`
+- Index `(family_id, status, updated_at DESC)`.
+- Archived lists are read-only: item changes are rejected until the list is restored.
 
 ### shopping_items
-- `id uuid PK`
-- `family_id uuid FK families`
-- `list_id uuid FK shopping_lists`
-- `product_id uuid FK products NULL`
-- `name text NOT NULL`
-- `quantity numeric(12,3) NOT NULL DEFAULT 1 CHECK (quantity > 0)`
-- `unit text NULL`
-- `note text NULL`
+- `id uuid PK`, `family_id uuid FK families`
+- `list_id uuid NOT NULL`, composite FK to `shopping_lists`
+- `product_id uuid NULL`, composite FK to `products`
+- `category_id uuid NULL`, composite FK to `product_categories` (FR-SHOP-03)
+- `name text NOT NULL` (1–200), `note text NULL` (≤1000)
+- `quantity numeric(12,3) NOT NULL DEFAULT 1 CHECK (quantity > 0)`, `unit text NULL`
 - `status text CHECK IN ('ACTIVE','PURCHASED','CANCELLED')`
-- `created_by uuid FK users`
-- `purchased_by uuid FK users NULL`
-- `purchased_at timestamptz NULL`
-- `version integer NOT NULL DEFAULT 1`
-- timestamps and `deleted_at`
-- Indexes `(list_id,status,created_at)` and `(family_id,created_at DESC)`.
+- `created_by`, `purchased_by` (FK users), `purchased_at`
+- CHECK: `status = 'PURCHASED'` exactly when `purchased_at` and `purchased_by` are set.
+- `version integer NOT NULL DEFAULT 1` — optimistic concurrency
+- `idempotency_key text NULL`, unique `(family_id, idempotency_key)` — safe retries of item creation and template application
+- `created_at`, `updated_at`, `deleted_at`
+- Indexes `(list_id, status, created_at)` and `(family_id, created_at DESC)`.
 
 ### shopping_templates
-- `id uuid PK`
-- `family_id uuid FK families`
-- `name text NOT NULL`
-- `created_by uuid FK users`
-- timestamps and `deleted_at`.
+- `id uuid PK`, `family_id uuid FK families`
+- `name text NOT NULL` (1–100), `created_by uuid FK users`
+- `created_at`, `updated_at`, `deleted_at`.
 
 ### shopping_template_items
-- `id uuid PK`
-- `template_id uuid FK shopping_templates`
-- `product_id uuid FK products NULL`
-- `name text NOT NULL`
-- `quantity numeric(12,3) NOT NULL DEFAULT 1 CHECK (quantity > 0)`
-- `unit text NULL`
+- `id uuid PK`, `family_id uuid FK families`
+- `template_id uuid NOT NULL`, composite FK to `shopping_templates` (cascade)
+- `product_id`, `category_id` — composite FKs, nullable
+- `name text NOT NULL`, `quantity numeric(12,3) NOT NULL DEFAULT 1 CHECK (quantity > 0)`, `unit text NULL`
 - `sort_order integer NOT NULL DEFAULT 0`.
 
 ### purchase_records
-- `id uuid PK`
-- `family_id uuid FK families`
-- `shopping_item_id uuid FK shopping_items NULL`
-- `purchased_by uuid FK users`
-- `purchased_at timestamptz NOT NULL`
-- `quantity numeric(12,3) NULL`
-- `unit text NULL`
-- `total_price numeric(14,2) NULL` — optional informational purchase metadata only
-- `currency char(3) NULL`
-- `idempotency_key text NOT NULL`
-- Unique `(family_id,idempotency_key)`.
-- Creating a purchase record must never automatically create an `expenses` record.
+- `id uuid PK`, `family_id uuid FK families`
+- `shopping_item_id uuid NULL`, composite FK to `shopping_items`
+- `name text NOT NULL` — snapshot, so history survives later edits
+- `purchased_by uuid FK users`, `purchased_at timestamptz NOT NULL`
+- `quantity numeric(12,3) NULL`, `unit text NULL`
+- `total_price numeric(14,2) NULL`, `currency char(3) NULL` — optional informational metadata only (not used by the UI yet)
+- `idempotency_key text NOT NULL`, unique `(family_id, idempotency_key)`
+- `cancelled_at`, `cancelled_by` — set when a purchase is undone ("Вернуть в список"); cancelled records are hidden from history
+- Unique `(shopping_item_id) WHERE cancelled_at IS NULL` — at most one effective purchase per item.
+- Index `(family_id, purchased_at DESC)`.
+- Creating a purchase record never creates an `expenses` record.
 
 ## 3. Household inventory
 
