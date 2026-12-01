@@ -1,0 +1,16 @@
+# TLS certificates are obtained and renewed automatically for APP_DOMAIN.
+{$APP_DOMAIN} {
+	encode zstd gzip
+
+	reverse_proxy web:3000 {
+		# Server-Sent Events (/api/v1/families/*/events) must not be buffered.
+		flush_interval -1
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}

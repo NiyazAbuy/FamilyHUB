@@ -26,6 +26,11 @@ export function withApiHandler<TParams = Record<string, never>>(
     request: Request,
     context: ApiHandlerContext<TParams>,
   ) => Promise<Response | NextResponse>,
+  options: {
+    // Only for endpoints that authenticate the caller another way (the
+    // Telegram webhook secret) and are never called by the browser.
+    skipOriginCheck?: boolean;
+  } = {},
 ) {
   return async (request: Request, routeContext: RouteContext<TParams>): Promise<Response> => {
     const requestId = readRequestId(request.headers) ?? crypto.randomUUID();
@@ -38,6 +43,7 @@ export function withApiHandler<TParams = Record<string, never>>(
     let response: Response;
     try {
       if (
+        !options.skipOriginCheck &&
         isStateChangingMethod(request.method) &&
         !hasTrustedOrigin(request, getServerEnv().NEXT_PUBLIC_APP_URL)
       ) {

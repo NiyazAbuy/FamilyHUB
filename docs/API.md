@@ -191,13 +191,15 @@ The server must verify private note ownership. Activity history is read-only for
 
 Parsing must not create shopping items. Only the explicit confirm endpoint may persist the reviewed items.
 
-## 11. Push and Telegram
+## 11. Push and Telegram (implemented in Phase 8)
 
-- `POST /push/subscribe`
-- `DELETE /push/subscribe`
-- `GET /notification-preferences`
-- `PATCH /notification-preferences`
-- `POST /webhooks/telegram` — verify webhook secret and deduplicate updates.
+- `GET /me/channels` → `{ telegram: { configured, connected, blocked, enabled }, push: { configured, publicKey, subscriptions, enabled }, failures }`.
+- `POST /me/telegram/link` → `201 { url }` — a one-time `https://t.me/<bot>?start=<token>` link (10 minutes). `422 TELEGRAM_NOT_CONFIGURED` without a bot.
+- `DELETE /me/telegram` → `204` — disconnects the bot.
+- `PUT /me/notification-preferences` — `{ channel: TELEGRAM|WEB_PUSH, enabled }` → `204`.
+- `POST /me/push-subscriptions` — `PushSubscription.toJSON()` (`{ endpoint, keys: { p256dh, auth } }`, https endpoint) → `204`. `DELETE` with `{ endpoint }` deactivates the caller's own subscription.
+- `POST /webhooks/telegram` — Telegram only. Requires `X-Telegram-Bot-Api-Secret-Token` equal to `TELEGRAM_WEBHOOK_SECRET` (constant-time compare; `401` otherwise), exempt from the Origin check, `404` when the bot is not in webhook mode. Duplicate `update_id`s are ignored.
+- Bot commands: `/start <token>` (linking), `/shopping` (buttons «✓» mark items bought), `/tasks` (buttons complete tasks), `/today`, `/add <text>`, `/reminders`, `/family`, `/help`. Button presses use the callback query ID as idempotency key; all actions go through the same services and membership checks as the web API.
 
 ## 11.1 Realtime (implemented in Phase 4)
 

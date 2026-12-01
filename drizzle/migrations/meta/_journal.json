@@ -71,6 +71,20 @@
       "when": 1796118997584,
       "tag": "0009_calendar_updated_at",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796122903867,
+      "tag": "0010_channels",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796122907791,
+      "tag": "0011_channels_updated_at",
+      "breakpoints": true
     }
   ]
 }

@@ -48,6 +48,8 @@ Later phases add a Telegram bot and other integrations; their variables are list
 | `npm run dev`                             | Development server                                                                           |
 | `npm run build` / `npm run start`         | Production build / server                                                                    |
 | `npm run worker`                          | Background worker: reminders and notification delivery (`-- --once` for a single pass)       |
+| `npm run telegram:setup`                  | Register bot commands and the webhook (`-- --polling` removes the webhook)                   |
+| `npm run vapid:generate`                  | Print a new VAPID key pair for Web Push                                                      |
 | `npm run lint`                            | ESLint                                                                                       |
 | `npm run typecheck`                       | Generate route types and run `tsc --noEmit`                                                  |
 | `npm run format` / `npm run format:check` | Prettier write / check                                                                       |
@@ -96,6 +98,7 @@ All user-facing strings live in `messages/ru.json` and are read through `next-in
 - `docs/DATABASE.md` — PostgreSQL data model.
 - `docs/API.md` — REST API contracts.
 - `docs/DESIGN.md` — UX/UI specification and Russian localization requirements.
+- `docs/DEPLOYMENT.md` — server deployment with Docker Compose.
 - `docs/DEVELOPMENT_PLAN.md` — phased implementation plan and current status.
 
 Build one phase at a time and verify it before starting the next.

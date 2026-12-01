@@ -56,7 +56,7 @@ Open issues carried into later phases (require decisions before the relevant pha
 - ~~`inventory_movements` idempotency~~ Resolved in Phase 5: `inventory_operations` owns the key.
 - ~~Inventory units~~ Resolved in Phase 5: one stock unit per product, no conversion.
 - ~~Duplicate recurrence models; undefined recurring-task instance generation~~ Resolved in Phase 6 for tasks (series + instances created on close). Recurrence exceptions for calendar events remain for Phase 7.
-- Missing tables: ~~in-app notification inbox~~ (`notifications`, Phase 7), processed Telegram `update_id`s. OIDC `state`/`nonce`/PKCE verifier storage (proposed: signed short-lived HttpOnly cookie).
+- Missing tables: ~~in-app notification inbox~~ (`notifications`, Phase 7), ~~processed Telegram `update_id`s~~ (`telegram_updates`, Phase 8). OIDC `state`/`nonce`/PKCE verifier storage (proposed: signed short-lived HttpOnly cookie).
 - Missing columns: ~~`shopping_items` category (FR-SHOP-03)~~ added in Phase 4; note category (FR-NOTE-02).
 - Private records with `family_id = NULL`: resolved for tasks in Phase 6 (private tasks keep `family_id`, visible to the creator only); apply the same rule to later modules.
 - ~~Child tables without `family_id`~~ Task child tables carry `family_id` since Phase 6. Originally: child tables without `family_id` complicate realtime event routing and same-family checks. Shopping tables (including template items) use `family_id` with composite foreign keys since Phase 4; apply the same pattern to later modules.
@@ -343,6 +343,20 @@ Acceptance:
 - bot does not message users who have not started it;
 - invalid push subscriptions are deactivated;
 - delivery failures are observable.
+
+Status: implemented; awaiting owner review. Verified with lint, typecheck, format check, unit, integration (linking with one-time tokens, wrong-account and reused links, redelivered updates, webhook secret, commands and buttons with idempotent presses, cross-family refusal, Telegram delivery once, retries after 5xx, blocked chats, disabled channels, Web Push delivery and 410 deactivation), and E2E tests (desktop and 320 px). The production image was built and the stack (db, migrate, web, worker) started locally; real Telegram and Web Push were not exercised (no bot token configured locally).
+
+### Phase 8 — implementation notes (approved plan)
+
+Agreed choices:
+- А. Webhook with a secret header on the server, long polling in the worker locally; one update handler deduplicated by `update_id`.
+- Б. Linking through a one-time 10-minute `t.me` link; only the Telegram account used for sign-in can be linked; no messages to users who have not started the bot or blocked it.
+- В. Commands `/shopping`, `/tasks`, `/today`, `/add`, `/reminders`, `/family`, `/help` with inline buttons.
+- Г. Channel switches per user; deliveries recorded per target; temporary failures retried, permanent ones recorded.
+- Д. Web Push with VAPID keys (`npm run vapid:generate`) and a push-only service worker (`public/sw.js`).
+- Е. Deployment files prepared (`Dockerfile`, `compose.prod.yaml`, Caddy, `docs/DEPLOYMENT.md`); deploying to the VPS is a separate step with the owner.
+
+Known limitations: one bot cannot serve the server (webhook) and a local machine (polling) at the same time; push on iPhone works only for the installed PWA (manifest arrives in Phase 11); the delivery log is visible to users only as the latest failure per channel.
 
 ## Phase 9 — Finance, notes, and activity history
 

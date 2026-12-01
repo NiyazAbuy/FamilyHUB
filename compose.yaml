@@ -1,4 +1,4 @@
-# Local development services. Production deployment is defined separately (Phase 11).
+# Local development services. The server deployment is compose.prod.yaml (docs/DEPLOYMENT.md).
 # Default passwords below are for local development only and are not secrets.
 name: familyhub
 

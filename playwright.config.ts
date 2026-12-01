@@ -38,6 +38,12 @@ export default defineConfig({
       // Telegram sign-in is not exercised end-to-end.
       TELEGRAM_OIDC_CLIENT_ID: "",
       TELEGRAM_OIDC_CLIENT_SECRET: "",
+      // The bot and Web Push stay off: a real token in .env.local is never used.
+      TELEGRAM_BOT_TOKEN: "",
+      TELEGRAM_WEBHOOK_SECRET: "",
+      VAPID_PUBLIC_KEY: "",
+      VAPID_PRIVATE_KEY: "",
+      VAPID_SUBJECT: "",
     },
   },
 });

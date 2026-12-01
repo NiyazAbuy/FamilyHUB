@@ -3,7 +3,9 @@
 // run at once; jobs claim rows with SKIP LOCKED.
 import { getDb } from "@/server/db/client";
 import { runNotificationJobs } from "@/server/jobs/notifications.job";
+import { botMode, getServerEnv } from "@/server/env";
 import { getLogger } from "@/server/logger";
+import { pollTelegramUpdates } from "@/server/telegram/polling";
 
 const TICK_MS = 15_000;
 
@@ -46,4 +48,9 @@ if (process.argv.includes("--once")) {
 } else {
   getLogger().info({ tickMs: TICK_MS }, "worker started");
   void tick();
+  // Local development: the worker also receives the bot's updates.
+  const env = getServerEnv();
+  if (env.TELEGRAM_BOT_TOKEN && botMode(env) === "polling") {
+    void pollTelegramUpdates(getDb(), () => stopping);
+  }
 }

@@ -1,0 +1,97 @@
+# Production / staging deployment on the VPS (docs/DEPLOYMENT.md).
+# Run: docker compose -f compose.prod.yaml --env-file .env.production up -d --build
+name: familyhub-prod
+
+x-app: &app
+  image: familyhub-app:latest
+  build:
+    context: .
+    args:
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?set in .env.production}
+  env_file: .env.production
+  environment:
+    DATABASE_URL: postgres://familyhub_app:${FAMILYHUB_APP_PASSWORD}@db:5432/familyhub
+  restart: unless-stopped
+  networks: [internal]
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set in .env.production}
+      POSTGRES_DB: postgres
+      FAMILYHUB_OWNER_PASSWORD: ${FAMILYHUB_OWNER_PASSWORD:?set in .env.production}
+      FAMILYHUB_APP_PASSWORD: ${FAMILYHUB_APP_PASSWORD:?set in .env.production}
+      FAMILYHUB_DATABASES: familyhub
+    volumes:
+      - db-data:/var/lib/postgresql
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    # No published ports: reachable only from the internal network.
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d familyhub"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # Applies pending migrations with the owner role, then exits.
+  migrate:
+    <<: *app
+    restart: "no"
+    environment:
+      DATABASE_MIGRATION_URL: postgres://familyhub_owner:${FAMILYHUB_OWNER_PASSWORD}@db:5432/familyhub
+    command: ["node_modules/.bin/drizzle-kit", "migrate"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    <<: *app
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    <<: *app
+    command:
+      - node_modules/.bin/tsx
+      - --conditions=react-server
+      - src/worker/index.ts
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?set in .env.production}
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [web]
+    networks: [internal]
+
+networks:
+  internal:
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:

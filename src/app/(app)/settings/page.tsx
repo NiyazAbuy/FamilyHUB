@@ -5,6 +5,10 @@ import { Suspense } from "react";
 import { LoadingState, PageShell } from "@/components/shared/page-shell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePageAuth } from "@/server/auth/page-auth";
+import { getDb } from "@/server/db/client";
+import { getChannelStatus } from "@/server/services/channels.service";
+
+import { NotificationChannels } from "./notification-channels";
 
 import { ThemePicker } from "./theme-picker";
 
@@ -27,10 +31,22 @@ export default async function SettingsPage() {
 
 async function SettingsContent() {
   const t = await getTranslations("Settings");
-  await requirePageAuth("/settings");
+  const tChannels = await getTranslations("Channels");
+  const { user } = await requirePageAuth("/settings");
+  const channels = await getChannelStatus(getDb(), user.id);
 
   return (
     <>
+      <Card id="notifications">
+        <CardHeader>
+          <CardTitle>
+            <h2>{tChannels("title")}</h2>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <NotificationChannels initial={channels} />
+        </CardContent>
+      </Card>
       <Card>
         <CardHeader>
           <CardTitle>

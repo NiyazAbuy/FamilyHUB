@@ -324,60 +324,31 @@ The original draft `reminders` table with `event_id`/`task_id` is replaced by `e
 - In-app inbox: `id`, `user_id`, `family_id`, `outbox_id uuid UNIQUE FK notification_outbox` (a reprocessed event never creates a second row), `type` (outbox event type), `title` (snapshot of the subject's title), `occurs_at`, `link` (relative path, CHECK), `read_at`, `created_at`.
 - Indexes `(user_id, created_at DESC)` and partial `(user_id) WHERE read_at IS NULL`.
 
-### notification_preferences
-- `id uuid PK`
-- `user_id uuid FK users`
-- `channel text CHECK IN ('IN_APP','WEB_PUSH','TELEGRAM')`
-- `enabled boolean NOT NULL DEFAULT true`
-- timestamps
-- Unique `(user_id,channel)`.
+### Notification channels (implemented in Phase 8)
 
-### notification_outbox (created in Phase 6)
-- `id uuid PK`
-- `family_id uuid FK families NULL`
-- `recipient_user_id uuid FK users`
-- `event_type text CHECK IN ('TASK_ASSIGNED','TASK_DUE_SOON','EVENT_REMINDER','REMINDER')` (extended by later phases)
-- `subject_type text NOT NULL`, `subject_id uuid NOT NULL` — the record the event is about; index `(subject_type, subject_id, status)` lets pending events be cancelled
-- `payload jsonb NOT NULL` — identifiers only (e.g. `{ "taskId" }`); the worker reloads the record at delivery time, so private content is never copied
-- No `channel` column: one event per recipient; the worker (Phase 8) fans it out to the recipient's enabled channels and records each attempt in `notification_deliveries`.
-- `idempotency_key text UNIQUE NOT NULL`
-- `status text CHECK IN ('PENDING','PROCESSING','SENT','RETRY','FAILED','CANCELLED')`
-- `attempts integer NOT NULL DEFAULT 0`
-- `next_attempt_at timestamptz NOT NULL DEFAULT now()`
-- `locked_at timestamptz NULL`
-- `sent_at timestamptz NULL`
-- `last_error_code text NULL`
-- timestamps
-- Index `(status,next_attempt_at)`.
-- Phase 6 events: `TASK_ASSIGNED` (key `task_assigned:<assignee row id>`, due now; not sent to the person who assigned themself) and `TASK_DUE_SOON` (key `task_due:<task>:<user>:<instant>`; recipients are the assignees, or the creator when nobody is assigned). Since Phase 7 due-date reminders escalate (owner request): an all-day task is reminded on its due day at 09:00, 15:00, 19:00, 21:00, 22:00, 23:00 and 23:30; a timed task at 09:00 on the due day (when earlier than three hours before), then 3 h, 1 h, 30 min and 10 min before (`src/lib/tasks.ts`, `dueReminderTimes`). `tasks.remind` (default true) turns them off. Phase 7 adds `EVENT_REMINDER` (key `event_reminder:<reminder>:<user>:<instant>`, enqueued by the worker) and `REMINDER` (standalone reminders). Changing the due date, assignees or status cancels stale pending reminders; re-enqueueing a cancelled key re-activates it.
+Migrations `0010_channels` and `0011_channels_updated_at`.
 
-### notification_deliveries
-- `id uuid PK`
-- `outbox_id uuid FK notification_outbox`
-- `recipient_user_id uuid FK users`
-- `channel text NOT NULL`
-- `status text NOT NULL`
-- `provider_message_id text NULL`
-- `sent_at timestamptz NULL`
-- `error_code text NULL`
-- `created_at`.
+#### notification_preferences
+- `id`, `user_id`, `channel CHECK IN ('TELEGRAM','WEB_PUSH')`, `enabled`, timestamps; unique `(user_id, channel)`.
+- No row means enabled. In-app notifications are always on, so `IN_APP` from the draft is not stored.
 
-### push_subscriptions
-- `id uuid PK`
-- `user_id uuid FK users`
-- `endpoint text UNIQUE NOT NULL`
-- `p256dh text NOT NULL`
-- `auth_secret text NOT NULL`
-- `active boolean NOT NULL DEFAULT true`
-- timestamps.
+#### notification_deliveries
+- `id`, `outbox_id FK notification_outbox`, `recipient_user_id`, `channel`, `target` (chat ID or push subscription ID), `status CHECK IN ('SENT','FAILED')`, `attempts`, `error_code` (e.g. `TELEGRAM_403`, `PUSH_410`), `provider_message_id`, `sent_at`, timestamps.
+- Unique `(outbox_id, channel, target)`: a target already `SENT` is skipped when the event is retried. Failed deliveries are the observable record of channel problems (also shown to the user in settings).
 
-### telegram_connections
-- `id uuid PK`
-- `user_id uuid FK users UNIQUE`
-- `telegram_user_id bigint UNIQUE NOT NULL`
-- `chat_id bigint NOT NULL`
-- `bot_started_at timestamptz NOT NULL`
-- timestamps.
+#### push_subscriptions
+- `id`, `user_id`, `endpoint text UNIQUE` (https only), `p256dh`, `auth_secret`, `user_agent`, `active`, `last_error_code`, timestamps.
+- Deactivated when the push service answers 404/410; re-subscribing reactivates and reassigns the endpoint.
+
+#### telegram_connections
+- `id`, `user_id UNIQUE`, `telegram_user_id bigint UNIQUE`, `chat_id bigint`, `active_family_id` (family for bot commands, re-verified on use), `pending_add_text` (`/add` waiting for a list choice), `bot_started_at`, `blocked_at` (set when Telegram reports the bot was blocked; nothing is sent then), timestamps.
+- Created only through a one-time link token (below), never from client-supplied IDs.
+
+#### telegram_link_tokens
+- `id`, `user_id`, `token_hash UNIQUE` (SHA-256; the raw token exists only in the `t.me/<bot>?start=` link), `expires_at` (10 minutes), `used_at`, `created_at`.
+
+#### telegram_updates
+- `update_id bigint PK`, `received_at`. Every processed update ID; a redelivered update is ignored (released again if handling fails, so Telegram's retry is processed).
 
 ### voice_requests
 - `id uuid PK`

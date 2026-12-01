@@ -31,6 +31,18 @@ const serverEnvSchema = z
     TELEGRAM_OIDC_CLIENT_SECRET: optional(z.string().min(1)),
     // Development/test-only sign-in without Telegram. Forbidden in production.
     ENABLE_DEV_LOGIN: booleanFlag,
+    // Telegram bot (Phase 8). Without a token the bot and its channel are off.
+    TELEGRAM_BOT_TOKEN: optional(z.string().regex(/^\d+:[A-Za-z0-9_-]{20,}$/)),
+    TELEGRAM_BOT_USERNAME: optional(z.string().regex(/^[A-Za-z0-9_]{5,32}$/)),
+    // Sent by Telegram in X-Telegram-Bot-Api-Secret-Token with every webhook call.
+    TELEGRAM_WEBHOOK_SECRET: optional(z.string().regex(/^[A-Za-z0-9_-]{16,256}$/)),
+    // webhook: Telegram calls /api/v1/webhooks/telegram (needs public HTTPS).
+    // polling: the worker fetches updates (local development).
+    TELEGRAM_BOT_MODE: optional(z.enum(["webhook", "polling"])),
+    // Web Push (VAPID). Generate with `npm run vapid:generate`.
+    VAPID_PUBLIC_KEY: optional(z.string().regex(/^[A-Za-z0-9_-]{40,}$/)),
+    VAPID_PRIVATE_KEY: optional(z.string().regex(/^[A-Za-z0-9_-]{20,}$/)),
+    VAPID_SUBJECT: optional(z.string().regex(/^(mailto:|https:\/\/).+/)),
   })
   .superRefine((env, ctx) => {
     if (env.ENABLE_DEV_LOGIN && env.APP_ENV === "production") {
@@ -38,6 +50,21 @@ const serverEnvSchema = z
         code: "custom",
         path: ["ENABLE_DEV_LOGIN"],
         message: "Development login must not be enabled in production",
+      });
+    }
+    const vapid = [env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY, env.VAPID_SUBJECT];
+    if (vapid.some(Boolean) && !vapid.every(Boolean)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["VAPID_PRIVATE_KEY"],
+        message: "VAPID public key, private key and subject must be set together",
+      });
+    }
+    if (env.TELEGRAM_BOT_TOKEN && botMode(env) === "webhook" && !env.TELEGRAM_WEBHOOK_SECRET) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["TELEGRAM_WEBHOOK_SECRET"],
+        message: "The Telegram webhook requires a secret",
       });
     }
     if (Boolean(env.TELEGRAM_OIDC_CLIENT_ID) !== Boolean(env.TELEGRAM_OIDC_CLIENT_SECRET)) {
@@ -50,6 +77,14 @@ const serverEnvSchema = z
   });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
+
+// Webhook on deployed servers; polling for local development by default.
+export function botMode(env: {
+  TELEGRAM_BOT_MODE?: "webhook" | "polling";
+  APP_ENV: string;
+}): "webhook" | "polling" {
+  return env.TELEGRAM_BOT_MODE ?? (env.APP_ENV === "development" ? "polling" : "webhook");
+}
 
 export class EnvValidationError extends Error {
   constructor(public readonly invalidKeys: string[]) {

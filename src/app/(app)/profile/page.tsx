@@ -1,4 +1,4 @@
-import { Settings } from "lucide-react";
+import { Send, Settings } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -60,6 +60,13 @@ async function ProfileContent() {
           >
             <Settings aria-hidden />
             {t("settingsLink")}
+          </Link>
+          <Link
+            href="/settings#notifications"
+            className={buttonVariants({ variant: "outline", className: "h-11 gap-2 px-4" })}
+          >
+            <Send aria-hidden />
+            {t("telegramLink")}
           </Link>
           <LogoutButton />
         </div>

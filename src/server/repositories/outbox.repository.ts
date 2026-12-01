@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, lt, lte, or, sql } from "drizzle-orm";
 
 import type { DbExecutor } from "@/server/db/client";
 import { notificationOutbox, type NotificationOutboxRow } from "@/server/db/schema";
@@ -16,15 +16,32 @@ export async function claimDueOutbox(
     .select()
     .from(notificationOutbox)
     .where(
-      and(
-        inArray(notificationOutbox.status, ["PENDING", "RETRY"]),
-        lte(notificationOutbox.nextAttemptAt, now),
+      or(
+        and(
+          inArray(notificationOutbox.status, ["PENDING", "RETRY"]),
+          lte(notificationOutbox.nextAttemptAt, now),
+        ),
+        // A worker that crashed mid-delivery leaves PROCESSING behind; take it
+        // over after the lease expires.
+        and(
+          eq(notificationOutbox.status, "PROCESSING"),
+          lt(notificationOutbox.lockedAt, new Date(now.getTime() - PROCESSING_LEASE_MS)),
+        ),
       ),
     )
     .orderBy(asc(notificationOutbox.nextAttemptAt))
     .for("update", { skipLocked: true })
     .limit(1);
   return row ?? null;
+}
+
+const PROCESSING_LEASE_MS = 5 * 60_000;
+
+export async function markOutboxProcessing(db: DbExecutor, id: string, now: Date) {
+  await db
+    .update(notificationOutbox)
+    .set({ status: "PROCESSING", lockedAt: now })
+    .where(eq(notificationOutbox.id, id));
 }
 
 export async function finishOutbox(
@@ -53,7 +70,7 @@ export async function failOutboxAttempt(db: DbExecutor, id: string, errorCode: s
     .set({
       attempts: sql`${notificationOutbox.attempts} + 1`,
       status: sql`CASE WHEN ${notificationOutbox.attempts} + 1 >= ${OUTBOX_MAX_ATTEMPTS} THEN 'FAILED' ELSE 'RETRY' END`,
-      nextAttemptAt: sql`${now}::timestamptz + (interval '1 minute' * power(2, ${notificationOutbox.attempts}))`,
+      nextAttemptAt: sql`${now.toISOString()}::timestamptz + (interval '1 minute' * power(2, ${notificationOutbox.attempts}))`,
       lastErrorCode: errorCode.slice(0, 100),
       lockedAt: null,
     })
