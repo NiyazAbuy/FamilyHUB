@@ -2,7 +2,16 @@
 # Run: docker compose -f compose.prod.yaml --env-file .env.production up -d --build
 name: familyhub-prod
 
+# Container logs rotate at 10 MB x 5 files per service.
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
 x-app: &app
+  <<: *logging
   image: familyhub-app:latest
   build:
     context: .
@@ -16,6 +25,7 @@ x-app: &app
 
 services:
   db:
+    <<: *logging
     image: postgres:18-alpine
     restart: unless-stopped
     environment:
@@ -72,7 +82,30 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  # Daily database backups into ./backups on the host (docs/DEPLOYMENT.md).
+  backup:
+    <<: *logging
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set in .env.production}
+      BACKUP_DIR: /backups
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_HOUR_UTC: ${BACKUP_HOUR_UTC:-1}
+    command: ["sh", "/scripts/run.sh"]
+    volumes:
+      - ./docker/backup:/scripts:ro
+      - ./backups:/backups
+    # After migrations: the first backup and its heartbeat need the schema.
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [internal]
+
   proxy:
+    <<: *logging
     image: caddy:2-alpine
     restart: unless-stopped
     ports:

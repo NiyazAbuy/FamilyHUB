@@ -41,6 +41,7 @@ describe("migrations", () => {
       "purchase_records",
       "push_subscriptions",
       "reminders",
+      "service_heartbeats",
       "shopping_items",
       "shopping_lists",
       "shopping_template_items",
@@ -90,6 +91,26 @@ describe("application database role", () => {
   it("cannot alter existing tables", async () => {
     await expect(appClient`ALTER TABLE users ADD COLUMN extra text`).rejects.toThrow(
       /must be owner/,
+    );
+  });
+
+  it("is not a superuser and cannot manage roles, databases or triggers", async () => {
+    const [role] = await appClient<
+      { rolsuper: boolean; rolcreaterole: boolean; rolcreatedb: boolean; rolbypassrls: boolean }[]
+    >`SELECT rolsuper, rolcreaterole, rolcreatedb, rolbypassrls FROM pg_roles WHERE rolname = current_user`;
+    expect(role).toEqual({
+      rolsuper: false,
+      rolcreaterole: false,
+      rolcreatedb: false,
+      rolbypassrls: false,
+    });
+    await expect(appClient`CREATE ROLE intruder`).rejects.toThrow(/permission denied/);
+    await expect(appClient`ALTER TABLE users DISABLE TRIGGER ALL`).rejects.toThrow(/must be owner/);
+  });
+
+  it("cannot rewrite the migration history", async () => {
+    await expect(appClient`DELETE FROM drizzle.__drizzle_migrations`).rejects.toThrow(
+      /permission denied/,
     );
   });
 });

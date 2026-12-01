@@ -52,3 +52,6 @@ next-env.d.ts
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Database backups (compose.prod.yaml backup service)
+/backups/

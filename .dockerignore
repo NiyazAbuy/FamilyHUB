@@ -10,3 +10,4 @@ coverage
 !.env.production.example
 *.log
 tsconfig.tsbuildinfo
+backups

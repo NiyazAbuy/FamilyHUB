@@ -56,6 +56,11 @@ export function withApiHandler<TParams = Record<string, never>>(
       if (isAppError(error)) {
         log.info({ code: error.code, status: error.status }, "request failed with app error");
         response = apiError(error.code, error.message, error.status, error.details);
+        const retry = error.details.find(
+          (detail): detail is { retryAfterSeconds: number } =>
+            typeof detail === "object" && detail !== null && "retryAfterSeconds" in detail,
+        );
+        if (retry) response.headers.set("Retry-After", String(retry.retryAfterSeconds));
       } else {
         log.error({ err: error }, "unhandled error");
         response = apiError("INTERNAL_ERROR", "Internal server error", 500);

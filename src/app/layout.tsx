@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 
+import { ServiceWorkerRegister } from "@/components/shared/service-worker-register";
 import { ThemeWatcher } from "@/components/theme/theme-watcher";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
@@ -24,6 +25,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { default: t("title"), template: t("titleTemplate") },
     description: t("description"),
+    applicationName: t("title"),
+    appleWebApp: { capable: true, title: t("title"), statusBarStyle: "default" },
   };
 }
 
@@ -53,6 +56,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="flex min-h-full flex-col">
         <ThemeWatcher />
+        <ServiceWorkerRegister />
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>
     </html>

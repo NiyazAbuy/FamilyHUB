@@ -42,7 +42,9 @@ Use pagination for collections. Validate all inputs with Zod. Do not expose stac
 
 ### Health
 
-- `GET /health` — public readiness check. `200` with `{ "status": "ok", "version": "...", "timestamp": "...", "checks": { "database": "ok" } }`; `503 SERVICE_UNAVAILABLE` when the database is unreachable (no connection details are exposed). Never cached.
+- `GET /health` — public readiness check. `200` with `{ "status": "ok", "version": "...", "timestamp": "...", "checks": { "database": "ok" }, "services": { "worker": "ok|stale|unknown", "backup": "ok|stale|unknown" } }`; `503 SERVICE_UNAVAILABLE` when the database is unreachable (no connection details are exposed). Never cached.
+- `GET /health?strict=1` — for external uptime monitoring (Phase 11): `503` unless the worker (heartbeat within 2 minutes) and the backups (within 26 hours) are healthy; `details` carries the service states.
+- Rate limits (Phase 11, `src/server/api/rate-limit.ts`): Telegram sign-in start and callback 30 per 10 minutes per client address; accepting invitations 20 and creating Telegram link tokens 10 per 10 minutes per user. Exceeding a limit returns `429 RATE_LIMITED` with `Retry-After`.
 
 ## 2. Authentication
 

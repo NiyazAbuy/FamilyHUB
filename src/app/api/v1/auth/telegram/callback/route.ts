@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 
 import { baseCookieOptions, LOGIN_FLOW_COOKIE } from "@/lib/auth-cookies";
 import { withApiHandler } from "@/server/api/handler";
+import { clientAddress, enforceRateLimit, RATE_LIMITS } from "@/server/api/rate-limit";
 import { openLoginFlow } from "@/server/auth/login-flow";
 import { setSessionCookie } from "@/server/auth/session";
 import { exchangeCodeForIdentity, TelegramAuthError } from "@/server/auth/telegram-oidc";
@@ -21,6 +22,7 @@ function safeEqual(a: string, b: string): boolean {
 // Handles Telegram's redirect back. Every failure sends the user to the login
 // page with a generic error code; details go to the server log only.
 export const GET = withApiHandler(async (request, { log }) => {
+  enforceRateLimit(RATE_LIMITS.signIn, clientAddress(request));
   const env = getServerEnv();
   const loginUrl = (error: string) => new URL(`/login?error=${error}`, env.NEXT_PUBLIC_APP_URL);
 

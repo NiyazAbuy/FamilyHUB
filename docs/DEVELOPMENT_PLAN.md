@@ -408,6 +408,8 @@ Acceptance:
 - audio size and MIME type are validated;
 - expired audio is deleted.
 
+Status: postponed by the owner (2026-12-01) until a speech-to-text provider is chosen. Options reviewed: Yandex SpeechKit (synchronous recognition, 30 s / 1 MB, OggOpus or LPCM), self-hosted GigaAM v3, OpenAI transcription, Groq Whisper; SaluteSpeech is closed to new clients. An LLM step for parsing speech and scanning receipts into purchases and expenses was discussed as a later phase; it needs an owner decision because expenses are manual-only (CLAUDE.md §3).
+
 ## Phase 11 — Stabilization and launch
 
 Tasks:
@@ -428,6 +430,34 @@ Acceptance:
 - migrations are reproducible;
 - backup restoration has been tested;
 - deployment and rollback instructions exist.
+
+Status: part A (everything that does not need the server) is implemented; part B (server) waits for the owner.
+
+### Phase 11 — implementation notes (approved plan)
+
+Part A — implemented:
+1. PWA: web app manifest, icons (including maskable and Apple touch), service worker registered on every page with a cached self-contained offline page; nothing else is cached.
+2. Security: Content Security Policy and other security headers; rate limits for sign-in, invitation acceptance and Telegram link tokens; access-control audit over every API route (anonymous and cross-family, SSE included, victim data verified unchanged); database role checks (no superuser, no DDL, no trigger changes, no migration history changes); `npm audit` — no production vulnerabilities (4 moderate in `drizzle-kit`'s bundled esbuild dev server, which is never started).
+3. Performance: `scripts/perf-check.mjs`; local production build p95 under 100 ms for pages and under 30 ms for API endpoints, so the delay seen on the VPS comes from the network or the server, not the application.
+4. Backups: `backup` service (daily, 14 days), `restore.sh`, rollback via the previous image; restoration verified with `scripts/backup-restore-check.sh` (42 tables identical, privileges preserved).
+5. Monitoring: heartbeats (migration `0014_service_heartbeats`), `/api/v1/health` service states and `?strict=1`, log rotation, restart policies.
+6. Documentation: `docs/DEPLOYMENT.md` (server preparation, deployment, update, rollback, backups, restore, monitoring).
+
+MVP acceptance criteria (PRD §8) and their automated tests:
+1. Sign-in and joining a family — `family.spec.ts` "two users sign in and join the same family" (development login; real Telegram sign-in is checked manually on the server).
+2. Shopping sync — `shopping.spec.ts` "two family members see each other's changes live".
+3. Multiple lots — `inventory.spec.ts`, `inventory-services.test.ts`.
+4. FIFO balances and ledger — `inventory.spec.ts` "lots are consumed FIFO and negative stock is refused", `inventory-services.test.ts`.
+5. Over-consumption and duplicates — `inventory.spec.ts` "a retried consumption is applied once", `shopping.spec.ts` "a retried purchase does not create a duplicate".
+6. Task assignment, statuses, comments — `tasks.spec.ts`.
+7. Events and reminders processed — `calendar.spec.ts`, `calendar-services.test.ts`.
+8. Notification channels — `calendar.spec.ts` (in-app), `telegram-and-push.test.ts` (Telegram and Web Push with fake providers; real delivery is checked on the server).
+9. Manual expenses in summaries — `finance-notes.spec.ts`, `finance-notes-activity.test.ts`.
+10. Private notes — `finance-notes.spec.ts`.
+11. Cross-family access — `access-audit.spec.ts`, `family.spec.ts`, per-section E2E tests.
+12. Mobile screens — every E2E test also runs in the 320 px project.
+
+Part B — waits for the owner: server preparation (firewall, SSH keys only, deployment user, automatic updates), deployment to `sitdikhub.duckdns.org`, real Telegram sign-in, bot and Web Push, accessibility from Russian networks, backup restore on the server, external uptime monitor. Phase 11 is complete only after part B.
 
 ## Phase gate
 

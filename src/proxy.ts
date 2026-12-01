@@ -34,5 +34,7 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // Everything except static assets and image optimization.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg).*)"],
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|icons/|manifest.webmanifest|sw.js).*)",
+  ],
 };

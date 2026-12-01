@@ -5,6 +5,7 @@ import { getDb } from "@/server/db/client";
 import { runNotificationJobs } from "@/server/jobs/notifications.job";
 import { botMode, getServerEnv } from "@/server/env";
 import { getLogger } from "@/server/logger";
+import { recordHeartbeat } from "@/server/repositories/system.repository";
 import { pollTelegramUpdates } from "@/server/telegram/polling";
 
 const TICK_MS = 15_000;
@@ -15,6 +16,7 @@ let timer: NodeJS.Timeout | null = null;
 async function tick() {
   const log = getLogger();
   try {
+    await recordHeartbeat(getDb(), "worker");
     const result = await runNotificationJobs(getDb());
     if (result.reminders > 0 || result.outbox > 0) log.info(result, "worker tick");
   } catch (error) {

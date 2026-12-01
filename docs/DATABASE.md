@@ -316,7 +316,10 @@ Migrations `0010_channels` and `0011_channels_updated_at`.
 #### telegram_updates
 - `update_id bigint PK`, `received_at`. Every processed update ID; a redelivered update is ignored (released again if handling fails, so Telegram's retry is processed).
 
-### voice_requests
+### service_heartbeats (implemented in Phase 11)
+- Migration `0014_service_heartbeats`. `name text PK` (`worker`, `backup`), `beat_at timestamptz`. The worker updates its row every tick; the backup service after every successful backup. Read by `/api/v1/health`.
+
+### voice_requests (planned, Phase 10 postponed)
 - `id uuid PK`
 - `user_id uuid FK users`
 - `family_id uuid FK families`
