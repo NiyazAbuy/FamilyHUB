@@ -9,6 +9,8 @@ export default getRequestConfig(async () => {
 
   return {
     locale,
+    // Default display time zone until per-user/family settings are applied.
+    timeZone: "Europe/Moscow",
     messages: (await import(`../../messages/${locale}.json`)).default,
   };
 });

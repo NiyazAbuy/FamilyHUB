@@ -3,6 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 vi.mock("@/server/logger", () => ({ getLogger: () => pino({ level: "silent" }) }));
+vi.mock("@/server/env", () => ({
+  getServerEnv: () => ({ NEXT_PUBLIC_APP_URL: "https://family.example.com" }),
+}));
 
 import { apiSuccess } from "@/lib/api/response";
 import { AppError } from "@/lib/errors/app-error";
@@ -74,6 +77,36 @@ describe("withApiHandler", () => {
       message: "Internal server error",
       details: [],
     });
+  });
+
+  it("rejects state-changing requests without a trusted Origin (CSRF)", async () => {
+    const inner = vi.fn(async () => apiSuccess({ changed: true }));
+    const handler = withApiHandler(inner);
+
+    for (const origin of [undefined, "https://evil.example"]) {
+      const response = await handler(
+        new Request("https://family.example.com/api/v1/families", {
+          method: "POST",
+          headers: origin ? { origin } : {},
+        }),
+        context,
+      );
+      expect(response.status).toBe(403);
+      expect((await response.json()).error.code).toBe("FORBIDDEN");
+    }
+    expect(inner).not.toHaveBeenCalled();
+  });
+
+  it("allows state-changing requests from the application origin", async () => {
+    const handler = withApiHandler(async () => apiSuccess({ changed: true }));
+    const response = await handler(
+      new Request("https://family.example.com/api/v1/families", {
+        method: "POST",
+        headers: { origin: "https://family.example.com" },
+      }),
+      context,
+    );
+    expect(response.status).toBe(200);
   });
 
   it("ignores malformed client request IDs and generates a new one", async () => {

@@ -26,6 +26,20 @@ export async function createFamilyWithCreator(
   });
 }
 
+// Callers must verify membership first. Returns null for deleted families.
+export async function updateFamily(
+  db: DbExecutor,
+  familyId: string,
+  patch: Partial<Pick<Family, "name" | "timezone" | "defaultCurrency">>,
+): Promise<Family | null> {
+  const [family] = await db
+    .update(families)
+    .set(patch)
+    .where(and(eq(families.id, familyId), isNull(families.deletedAt)))
+    .returning();
+  return family ?? null;
+}
+
 export async function isActiveMember(
   db: DbExecutor,
   input: { familyId: string; userId: string },

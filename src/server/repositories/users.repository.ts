@@ -3,7 +3,7 @@ import "server-only";
 import { eq, sql } from "drizzle-orm";
 
 import type { Database, DbExecutor } from "@/server/db/client";
-import { users, userSettings, type User } from "@/server/db/schema";
+import { users, userSettings, type User, type UserSettings } from "@/server/db/schema";
 
 export type TelegramProfile = {
   telegramSub: string;
@@ -25,6 +25,18 @@ export async function findUserByTelegramSub(
 ): Promise<User | null> {
   const [user] = await db.select().from(users).where(eq(users.telegramSub, telegramSub)).limit(1);
   return user ?? null;
+}
+
+export async function findUserSettings(
+  db: DbExecutor,
+  userId: string,
+): Promise<UserSettings | null> {
+  const [settings] = await db
+    .select()
+    .from(userSettings)
+    .where(eq(userSettings.userId, userId))
+    .limit(1);
+  return settings ?? null;
 }
 
 // Creates the user on first sign-in or refreshes profile fields on later sign-ins,

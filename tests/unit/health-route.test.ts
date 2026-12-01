@@ -2,7 +2,10 @@ import pino from "pino";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `connection()` requires a Next.js request scope; in unit tests it is a no-op.
-vi.mock("next/server", () => ({ connection: vi.fn(async () => undefined) }));
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  connection: vi.fn(async () => undefined),
+}));
 vi.mock("@/server/logger", () => ({ getLogger: () => pino({ level: "silent" }) }));
 vi.mock("@/server/db/client", () => ({ pingDatabase: vi.fn() }));
 

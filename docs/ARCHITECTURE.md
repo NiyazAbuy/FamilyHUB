@@ -132,6 +132,15 @@ Flow:
 
 Do not use Telegram Mini App `initData` for PWA authentication.
 
+Implementation (Phase 2, `src/server/auth/`):
+- Endpoints from Telegram's discovery document: issuer `https://oauth.telegram.org`, `/auth`, `/token`, `/.well-known/jwks.json`. Authorization code flow with PKCE `S256`, scopes `openid profile`. The client secret is sent with HTTP Basic auth.
+- The exchange and ID token validation are implemented with `jose` (not a generic OIDC client) to keep every check explicit: signature against the cached remote JWKS (key rotation supported), algorithm allow-list `RS256`, `iss`, `aud` = bot ID, `exp`/`iat` with 60 s tolerance, required `sub`.
+- `state`, `nonce`, the PKCE verifier, and the return path live in an encrypted (`A256GCM`, key derived from `AUTH_SECRET`) HttpOnly cookie for 10 minutes. `state` is compared in constant time.
+- `nonce`: Telegram does not document it. It is always sent and strictly verified when the ID token contains it; when absent, `state` + PKCE protect the flow and the callback logs that no nonce was returned.
+- Claims: `sub` → `users.telegram_sub`; `id` (from `profile`) → `users.telegram_user_id` (Telegram documents `sub` and `id` as different values). The `telegram:bot_access` scope is deferred to Phase 8.
+- Redirect URI: `<NEXT_PUBLIC_APP_URL>/api/v1/auth/telegram/callback`, registered in @BotFather. Telegram's examples use HTTPS only; local testing uses an HTTPS tunnel.
+- Development login: `POST /api/v1/auth/dev-login` exists for local development and E2E tests only. It requires `ENABLE_DEV_LOGIN=true`; environment validation refuses to start when it is combined with `APP_ENV=production`. `APP_ENV` (not `NODE_ENV`, which `next start` always sets to `production`) identifies the real production deployment.
+
 ### 5.2 Sessions
 
 - Generate a cryptographically random session token.
@@ -139,6 +148,15 @@ Do not use Telegram Mini App `initData` for PWA authentication.
 - Cookie flags: `HttpOnly`, `Secure` in production, `SameSite=Lax`, `Path=/`.
 - Enforce expiration and support revocation.
 - Rotate the session after login and relevant security events.
+
+Implementation (Phase 2):
+- 32-byte random token; SHA-256 hash stored in `user_sessions.token_hash`. A new session is created on every sign-in.
+- Cookie `__Host-fh_session` (`Secure`) when `NEXT_PUBLIC_APP_URL` is HTTPS; `fh_session` on plain-HTTP local development and E2E.
+- 30-day sliding expiry: the database expiry is pushed forward at most once a day when the session is used; `src/proxy.ts` refreshes the browser cookie lifetime on GET navigations (the database remains the source of truth for expiry and revocation).
+- Logout revokes the session in the database and clears the cookies.
+- Server Components read the session inside `<Suspense>` boundaries (required by Cache Components); `getCurrentAuth()` is memoized per request.
+- CSRF: `SameSite=Lax` plus an `Origin` check for all state-changing API requests (`withApiHandler`).
+- The active family is a cookie preference (`fh_family`), re-verified against memberships on every request.
 
 ### 5.3 Telegram Bot integration
 

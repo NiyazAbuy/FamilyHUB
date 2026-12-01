@@ -34,6 +34,17 @@ export async function findActiveSessionByTokenHash(
   return session ?? null;
 }
 
+export async function extendSession(
+  db: DbExecutor,
+  sessionId: string,
+  expiresAt: Date,
+): Promise<void> {
+  await db
+    .update(userSessions)
+    .set({ expiresAt })
+    .where(and(eq(userSessions.id, sessionId), isNull(userSessions.revokedAt)));
+}
+
 export async function revokeSession(
   db: DbExecutor,
   sessionId: string,

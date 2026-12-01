@@ -32,6 +32,13 @@ Health check: `GET http://localhost:3000/api/v1/health` (returns 503 if the data
 
 The local database container creates two databases: `familyhub` (development) and `familyhub_test` (integration tests; wiped on every test run), plus two roles: `familyhub_owner` (migrations) and `familyhub_app` (application, DML only). Passwords in `compose.yaml` and `.env.example` are local-development defaults, not secrets. `npm run db:reset` deletes all local data and recreates the database.
 
+### Signing in locally
+
+Set `AUTH_SECRET` in `.env.local` (the command to generate one is in `.env.example`).
+
+- **Development login** (no Telegram needed): set `ENABLE_DEV_LOGIN=true` and `APP_ENV=development`. The login page then shows a "Тестовый вход" form; any name creates or reuses a test user. Never enable this in production — the app refuses to start with `APP_ENV=production`.
+- **Telegram login**: create a bot in @BotFather, open _Login Widget_, and copy the Client ID and Client Secret into `TELEGRAM_OIDC_CLIENT_ID` / `TELEGRAM_OIDC_CLIENT_SECRET`. Telegram requires an HTTPS redirect URL, so expose the dev server through a tunnel (for example `cloudflared tunnel --url http://localhost:3000`), set `NEXT_PUBLIC_APP_URL` to the tunnel URL, and register `<tunnel URL>/api/v1/auth/telegram/callback` (and the tunnel origin) as allowed URLs in @BotFather.
+
 Later phases add a Telegram bot and other integrations; their variables are listed (commented out) in `.env.example`.
 
 ## Scripts

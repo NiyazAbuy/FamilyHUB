@@ -1,8 +1,9 @@
 import "server-only";
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, gt, isNull } from "drizzle-orm";
 
 import type { Database, DbExecutor } from "@/server/db/client";
+import { isUniqueViolation } from "@/server/db/errors";
 import {
   families,
   familyInvitations,
@@ -25,8 +26,29 @@ export type AcceptInvitationResult =
   | { status: "NOT_FOUND" | "EXPIRED" | "REVOKED" | "ALREADY_USED" };
 
 // Accepts a single-use invitation atomically. The invitation row is locked so
-// concurrent acceptances of the same token cannot both succeed.
+// concurrent acceptances of the same token cannot both succeed. If the same
+// user joins the family concurrently through another invitation, the unique
+// active-membership index rejects the second insert; that is reported as
+// ALREADY_MEMBER and the second invitation stays unused.
 export async function acceptInvitation(
+  db: Database,
+  input: { tokenHash: string; userId: string; now?: Date },
+): Promise<AcceptInvitationResult> {
+  try {
+    return await acceptInvitationOnce(db, input);
+  } catch (error) {
+    if (!isUniqueViolation(error, "family_members_active_unique")) throw error;
+    const [row] = await db
+      .select({ familyId: familyInvitations.familyId })
+      .from(familyInvitations)
+      .where(eq(familyInvitations.tokenHash, input.tokenHash))
+      .limit(1);
+    if (!row) throw error;
+    return { status: "ALREADY_MEMBER", familyId: row.familyId };
+  }
+}
+
+async function acceptInvitationOnce(
   db: Database,
   input: { tokenHash: string; userId: string; now?: Date },
 ): Promise<AcceptInvitationResult> {
@@ -73,6 +95,46 @@ export async function acceptInvitation(
 
     return { status: "ACCEPTED", familyId: invitation.familyId };
   });
+}
+
+// Pending = not accepted, not revoked, not expired. Callers verify membership.
+export async function listPendingInvitations(
+  db: DbExecutor,
+  familyId: string,
+  now: Date = new Date(),
+): Promise<FamilyInvitation[]> {
+  return db
+    .select()
+    .from(familyInvitations)
+    .where(
+      and(
+        eq(familyInvitations.familyId, familyId),
+        isNull(familyInvitations.acceptedAt),
+        isNull(familyInvitations.revokedAt),
+        gt(familyInvitations.expiresAt, now),
+      ),
+    )
+    .orderBy(desc(familyInvitations.createdAt));
+}
+
+export type InvitationPreview = {
+  invitation: FamilyInvitation;
+  familyName: string;
+};
+
+// Used by the invitation page; the caller holds the raw token, which proves
+// they were sent the link.
+export async function findInvitationPreview(
+  db: DbExecutor,
+  tokenHash: string,
+): Promise<InvitationPreview | null> {
+  const [row] = await db
+    .select({ invitation: familyInvitations, familyName: families.name })
+    .from(familyInvitations)
+    .innerJoin(families, eq(families.id, familyInvitations.familyId))
+    .where(and(eq(familyInvitations.tokenHash, tokenHash), isNull(families.deletedAt)))
+    .limit(1);
+  return row ?? null;
 }
 
 // Revokes a pending invitation. Scoped by family so an ID from another family

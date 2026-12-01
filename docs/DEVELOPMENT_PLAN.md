@@ -116,6 +116,26 @@ Tasks:
 - accept/revoke invitations;
 - implement family membership checks and family switching.
 
+Status: implemented; awaiting owner review. Verified with the development login: lint, typecheck, format check, unit tests (including ID token validation against locally generated keys), integration tests, E2E (desktop and 320 px). Not yet verified: a real Telegram sign-in (requires a bot in @BotFather and an HTTPS URL) and whether Telegram returns `nonce`.
+
+### Phase 2 — detailed implementation plan (approved)
+
+Agreed choices:
+- Telegram OIDC (code flow + PKCE S256, scopes `openid profile`). `sub` → `users.telegram_sub`; the `id` claim → `users.telegram_user_id`. The `telegram:bot_access` scope is deferred to Phase 8.
+- `nonce` is always sent and strictly verified when present in the ID token. Telegram does not document nonce handling; if the claim is absent, `state` + PKCE protect the flow. Actual behavior is recorded after the first real login.
+- A development/test login (`ENABLE_DEV_LOGIN=true`) is used for local development and E2E tests. The application refuses to start with it when `APP_ENV=production`.
+- Real Telegram login is verified through a temporary HTTPS tunnel when the bot is ready; otherwise on the staging server later.
+
+Steps:
+1. Environment: `APP_ENV`, `AUTH_SECRET`, `TELEGRAM_OIDC_CLIENT_ID`, `TELEGRAM_OIDC_CLIENT_SECRET`, `ENABLE_DEV_LOGIN`.
+2. Login flow state (`state`, `nonce`, PKCE verifier, return path) in a 10-minute encrypted HttpOnly cookie.
+3. Telegram OIDC login and callback with ID token signature (JWKS), `iss`, `aud`, `exp`, and `nonce` validation.
+4. Application sessions: random 32-byte token, SHA-256 hash in the database, HttpOnly/SameSite=Lax cookie (`__Host-` prefix and `Secure` over HTTPS), 30-day lifetime extended on activity, logout revokes the session.
+5. CSRF: state-changing API requests require an `Origin` matching the application URL.
+6. Families API (create, list, get, update, members), invitations API (create, list pending, revoke, accept), active family selection. Non-members receive 404.
+7. Minimal Russian pages: `/login`, `/onboarding`, `/family`, `/invite/[token]`, `/profile`.
+8. Tests: unit (token validation, flow cookie, CSRF, return path), integration (services), E2E (two users join one family, expired/revoked invitations, cross-family access, logout).
+
 Acceptance:
 - two users can sign in and join one family;
 - expired/revoked invitations cannot be accepted;
