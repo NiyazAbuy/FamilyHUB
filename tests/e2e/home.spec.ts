@@ -80,6 +80,14 @@ test.describe("Pages", () => {
       .getByRole("link", { name: new RegExp(ru.HomePage.cards.tasks.title) })
       .click();
     await expect(page).toHaveURL(/\/tasks$/);
+    await expect(page.getByRole("heading", { name: ru.Tasks.emptyTitle })).toBeVisible();
+
+    await page.goto("/");
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: new RegExp(ru.HomePage.cards.calendar.title) })
+      .click();
+    await expect(page).toHaveURL(/\/calendar$/);
     await expect(page.getByRole("heading", { name: ru.ComingSoon.title })).toBeVisible();
   });
 

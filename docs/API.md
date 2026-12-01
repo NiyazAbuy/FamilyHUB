@@ -123,21 +123,22 @@ All mutations run in one transaction with row locks; operations that change quan
 - Shopping: items carry `inInventory`; returning a purchase that was added to inventory → `422 ALREADY_IN_INVENTORY`.
 - Realtime entity `inventory` (`id` = product).
 
-## 6. Tasks
+## 6. Tasks (implemented in Phase 6)
 
-- `GET /tasks?familyId=...&status=...&assigneeId=...&from=...&to=...`
-- `POST /tasks`
-- `GET /tasks/:taskId`
-- `PATCH /tasks/:taskId` — support version-based concurrency.
-- `DELETE /tasks/:taskId`
-- `POST /tasks/:taskId/assignees`
-- `DELETE /tasks/:taskId/assignees/:userId`
-- `GET /tasks/:taskId/comments`
-- `POST /tasks/:taskId/comments`
-- `POST /tasks/:taskId/checklists`
-- `PATCH /task-checklists/:checklistId`
-- `DELETE /task-checklists/:checklistId`
-- `PUT /tasks/:taskId/recurrence`
+Private tasks of other members, tasks of other families and unknown IDs all return `404`.
+
+- `GET /families/:familyId/tasks?view=all|mine|private&status=open|completed|cancelled|all&priority=...&assigneeId=...&query=...` → `{ today, tasks }`. `mine` = assigned to me, or created by me without assignees. Each task: `id, title, visibility, status, priority, dueDate, dueTime, due (OVERDUE|TODAY|UPCOMING|LATER|NONE), completedAt, assignees[], checklist { done, total }, commentCount, recurring, creatorId, version`.
+- `POST /families/:familyId/tasks` — `{ title, description?, visibility?, priority?, dueDate?, dueTime? (HH:MM), assigneeIds?, recurrence? }` → `201 { id, created }`. Optional `Idempotency-Key`: a retry returns `200` with the same `id`. `recurrence` and `dueTime` require `dueDate`.
+- `GET /tasks/:taskId` — task with `description`, `creator`, `checklistItems`, `comments` (`mine`, `edited`), active `recurrence`, `today`.
+- `PATCH /tasks/:taskId` — `{ version, title?, description?, visibility?, priority?, status?, dueDate?, dueTime? }`. Version mismatch → `409`. Closing a recurring instance creates the next one. Errors: `ONLY_CREATOR_CAN_MAKE_PRIVATE`, `ASSIGNEES_NOT_ALLOWED`, `RECURRENCE_NEEDS_DUE_DATE`.
+- `DELETE /tasks/:taskId` → `204` (soft delete; stops the series; cancels pending notifications).
+- `PUT /tasks/:taskId/assignees` — `{ userIds }` replaces the set (replaces the drafted POST/DELETE pair). Errors: `ASSIGNEE_NOT_MEMBER`, `ASSIGNEES_NOT_ALLOWED`.
+- `PUT /tasks/:taskId/recurrence` — `{ recurrence: { freq, interval, byDay? } | null }`.
+- `POST /tasks/:taskId/checklist` — `{ title }` → `201`; more than 100 items → `CHECKLIST_LIMIT`.
+- `PATCH /task-checklist-items/:itemId` — `{ title?, isCompleted? }`; `DELETE` → `204`.
+- `POST /tasks/:taskId/comments` — `{ body }` → `201`. Comments are returned with the task (no separate list endpoint).
+- `PATCH /task-comments/:commentId` — `{ body }`; `DELETE` → `204`. Only the author: others get `403`.
+- Realtime entity `task`; events about private tasks reach their creator only.
 
 ## 7. Calendar and reminders
 
@@ -201,7 +202,8 @@ Parsing must not create shopping items. Only the explicit confirm endpoint may p
 ## 11.1 Realtime (implemented in Phase 4)
 
 - `GET /families/:familyId/events` — Server-Sent Events. Requires a session and family membership; both are re-checked every 30 seconds, and the stream ends with an `event: revoked` after logout or leaving the family.
-- Events: `event: change` with `{ "entity", "id", "op", "listId"? }`, where `entity` is `shopping_list`, `shopping_item`, `product`, `product_category`, or `shopping_template`, and `op` is `created`, `updated`, or `deleted`. Events contain no record content: clients refetch through the regular API.
+- Events: `event: change` with `{ "entity", "id", "op", "listId"? }`, where `entity` is `shopping_list`, `shopping_item`, `product`, `product_category`, `shopping_template`, `inventory` (Phase 5), or `task` (Phase 6), and `op` is `created`, `updated`, or `deleted`. Events contain no record content: clients refetch through the regular API.
+- Events may carry an internal `userId` (private records); the server delivers them only to that user and never forwards the field.
 - `event: ready` on connect (also after reconnecting, when clients refetch everything); comment heartbeats every 25 seconds.
 
 ## 12. API-wide rules

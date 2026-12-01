@@ -17,6 +17,7 @@ const eventSchema = z.object({
   id: z.uuid(),
   op: z.enum(["created", "updated", "deleted"]),
   listId: z.uuid().optional(),
+  userId: z.uuid().optional(),
 });
 
 // One LISTEN connection per server process fans PostgreSQL notifications out

@@ -60,7 +60,9 @@
       },
       "tasks": {
         "title": "Задачи",
-        "empty": "Здесь появятся задачи, которые требуют внимания."
+        "empty": "На сегодня срочных задач нет.",
+        "overdue": "{count, plural, one {# просрочена} few {# просрочены} many {# просрочено} other {# просрочено}}",
+        "today": "{count} на сегодня"
       },
       "shopping": {
         "title": "Покупки",
@@ -202,7 +204,6 @@
   "ComingSoon": {
     "title": "Раздел появится в следующих версиях",
     "descriptions": {
-      "tasks": "Семейные и личные задачи с исполнителями, сроками и комментариями.",
       "calendar": "Общий календарь событий и напоминаний.",
       "finance": "Учёт семейных расходов и бюджетов.",
       "notes": "Личные и общие заметки.",
@@ -487,6 +488,175 @@
       "soonTitle": "Истекает скоро",
       "emptyTitle": "Всё свежее",
       "emptyDescription": "Нет продуктов, срок которых истекает в ближайшие 7 дней."
+    }
+  },
+  "Tasks": {
+    "title": "Задачи",
+    "description": "Общие и личные дела семьи",
+    "newTask": "Новая задача",
+    "viewsLabel": "Какие задачи показать",
+    "views": {
+      "all": "Все",
+      "mine": "Мои",
+      "private": "Личные"
+    },
+    "statusFilter": {
+      "label": "Статус",
+      "open": "Открытые",
+      "completed": "Выполненные",
+      "cancelled": "Отменённые",
+      "all": "Все статусы"
+    },
+    "priorityFilter": {
+      "label": "Приоритет",
+      "any": "Любой приоритет"
+    },
+    "assigneeFilter": {
+      "label": "Исполнитель",
+      "any": "Любой исполнитель"
+    },
+    "searchLabel": "Поиск задач",
+    "searchPlaceholder": "Найти задачу",
+    "groups": {
+      "OVERDUE": "Просрочено",
+      "TODAY": "Сегодня",
+      "UPCOMING": "Ближайшие 7 дней",
+      "LATER": "Позже",
+      "NONE": "Без срока"
+    },
+    "emptyTitle": "Задач пока нет",
+    "emptyDescription": "Создайте первую задачу и назначьте её кому-нибудь из семьи.",
+    "nothingFound": "Ничего не найдено. Попробуйте изменить фильтры.",
+    "status": {
+      "NEW": "Новая",
+      "IN_PROGRESS": "В работе",
+      "COMPLETED": "Выполнена",
+      "CANCELLED": "Отменена"
+    },
+    "priority": {
+      "LOW": "Низкий",
+      "MEDIUM": "Обычный",
+      "HIGH": "Высокий",
+      "URGENT": "Срочно"
+    },
+    "due": {
+      "overdue": "Просрочено: {date}",
+      "today": "Сегодня",
+      "todayAt": "Сегодня, {time}",
+      "tomorrow": "Завтра",
+      "tomorrowAt": "Завтра, {time}",
+      "date": "{date}",
+      "dateAt": "{date}, {time}"
+    },
+    "actions": {
+      "start": "Начать",
+      "complete": "Выполнить",
+      "reopen": "Вернуть в работу",
+      "cancel": "Отменить задачу",
+      "startTask": "Начать «{title}»",
+      "completeTask": "Выполнить «{title}»",
+      "completed": "Задача «{title}» выполнена.",
+      "started": "Задача «{title}» в работе."
+    },
+    "private": "Личная",
+    "recurring": "Повторяется",
+    "checklistCount": "Чек-лист: {done} из {total}",
+    "commentCount": "{count, plural, one {# комментарий} few {# комментария} many {# комментариев} other {# комментария}}",
+    "unassigned": "Без исполнителя",
+    "form": {
+      "createTitle": "Новая задача",
+      "editTitle": "Изменить задачу",
+      "titleLabel": "Название",
+      "titlePlaceholder": "Например, оплатить коммуналку",
+      "titleRequired": "Введите название задачи.",
+      "descriptionLabel": "Описание",
+      "dueDateLabel": "Срок",
+      "dueTimeLabel": "Время",
+      "dueTimeHint": "Без времени — до конца дня.",
+      "priorityLabel": "Приоритет",
+      "visibilityLabel": "Кто видит",
+      "visibility": {
+        "FAMILY": "Вся семья",
+        "PRIVATE": "Только я"
+      },
+      "privateHint": "Личную задачу видите только вы, назначить её другим нельзя.",
+      "assigneesLabel": "Исполнители",
+      "me": "{name} (вы)",
+      "recurrenceLabel": "Повторять",
+      "recurrenceNeedsDate": "Чтобы задача повторялась, укажите срок.",
+      "intervalLabel": "Интервал",
+      "daysLabel": "По дням недели",
+      "submitCreate": "Создать задачу",
+      "submitEdit": "Сохранить",
+      "created": "Задача «{title}» создана."
+    },
+    "recurrence": {
+      "none": "Не повторять",
+      "DAILY": "Каждый день",
+      "WEEKLY": "Каждую неделю",
+      "MONTHLY": "Каждый месяц",
+      "YEARLY": "Каждый год",
+      "every": {
+        "DAILY": "{count, plural, one {Каждый # день} few {Каждые # дня} many {Каждые # дней} other {Каждые # дня}}",
+        "WEEKLY": "{count, plural, one {Каждую # неделю} few {Каждые # недели} many {Каждые # недель} other {Каждые # недели}}",
+        "MONTHLY": "{count, plural, one {Каждый # месяц} few {Каждые # месяца} many {Каждые # месяцев} other {Каждые # месяца}}",
+        "YEARLY": "{count, plural, one {Каждый # год} few {Каждые # года} many {Каждые # лет} other {Каждые # года}}"
+      },
+      "weekdays": {
+        "MO": "пн",
+        "TU": "вт",
+        "WE": "ср",
+        "TH": "чт",
+        "FR": "пт",
+        "SA": "сб",
+        "SU": "вс"
+      },
+      "withDays": "{rule}: {days}"
+    },
+    "detail": {
+      "back": "Все задачи",
+      "description": "Описание",
+      "assignees": "Исполнители",
+      "editAssignees": "Изменить исполнителей",
+      "checklist": "Чек-лист",
+      "checklistAdd": "Добавить",
+      "checklistLabel": "Новый пункт чек-листа",
+      "checklistPlaceholder": "Например, купить батарейки",
+      "checklistEmpty": "Пунктов пока нет.",
+      "toggleItem": "Отметить «{title}»",
+      "deleteItem": "Удалить пункт «{title}»",
+      "comments": "Комментарии",
+      "commentsEmpty": "Комментариев пока нет.",
+      "commentLabel": "Комментарий",
+      "commentPlaceholder": "Напишите комментарий",
+      "commentSubmit": "Отправить",
+      "edited": "изменён",
+      "editComment": "Изменить комментарий",
+      "deleteComment": "Удалить комментарий",
+      "deleteCommentConfirm": "Удалить комментарий?",
+      "deleteCommentText": "Комментарий исчезнет у всех членов семьи.",
+      "recurrence": "Повторение",
+      "createdBy": "Автор: {name}",
+      "edit": "Изменить",
+      "deleteTask": "Удалить задачу",
+      "deleteConfirmTitle": "Удалить задачу «{title}»?",
+      "deleteConfirmText": "Задача исчезнет у всех членов семьи.",
+      "deleteConfirmPrivate": "Задача будет удалена.",
+      "deleteConfirmRecurring": "Повторение тоже прекратится.",
+      "completedAt": "Выполнена {date}",
+      "removed": "Эту задачу удалили."
+    },
+    "assigneesSheet": {
+      "title": "Исполнители",
+      "submit": "Сохранить",
+      "leftFamily": "{name} (не в семье)"
+    },
+    "reasons": {
+      "ASSIGNEES_NOT_ALLOWED": "Личную задачу нельзя назначить другим членам семьи.",
+      "ASSIGNEE_NOT_MEMBER": "Исполнитель должен состоять в семье.",
+      "ONLY_CREATOR_CAN_MAKE_PRIVATE": "Сделать задачу личной может только её автор.",
+      "RECURRENCE_NEEDS_DUE_DATE": "Для повторяющейся задачи нужен срок.",
+      "CHECKLIST_LIMIT": "В чек-листе может быть не больше 100 пунктов."
     }
   }
 }

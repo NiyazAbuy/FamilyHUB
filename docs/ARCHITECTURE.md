@@ -234,6 +234,8 @@ Scheduled jobs:
 - outbox retry processing;
 - deletion of expired temporary voice files.
 
+Implemented in Phase 6: the `notification_outbox` table and transactional enqueueing of task events (`DATABASE.md` §4 and §7). Delivery, retries and channel fan-out arrive with the worker in Phase 8; until then events stay `PENDING`. Recurring task instances are created when the previous instance is closed, inside that transaction, so no scheduled job is needed for them.
+
 Jobs run in the dedicated `worker` process, not in HTTP request handlers. Claim work with `SELECT ... FOR UPDATE SKIP LOCKED` (or leases) so that several worker instances or restarts never process the same item twice. If any internal job endpoint is exposed over HTTP, protect it with a secret and rate limits.
 
 ## 9.1 File storage

@@ -9,6 +9,7 @@ export const REALTIME_ENTITIES = [
   "shopping_template",
   // `id` is the product whose stock changed.
   "inventory",
+  "task",
 ] as const;
 export type RealtimeEntity = (typeof REALTIME_ENTITIES)[number];
 
@@ -21,6 +22,8 @@ export type FamilyEvent = {
   op: RealtimeOperation;
   // For items: the list they belong to, so a list page can filter events.
   listId?: string;
+  // Set for private records: only this user receives the event.
+  userId?: string;
 };
 
 export const FAMILY_EVENT_NAME = "change";

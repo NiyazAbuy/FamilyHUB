@@ -55,11 +55,11 @@ Open issues carried into later phases (require decisions before the relevant pha
 - ~~Supabase RLS/Realtime authorization with application-managed sessions.~~ Resolved: self-hosting approved; realtime uses SSE + `LISTEN/NOTIFY` behind server-side membership checks (`ARCHITECTURE.md` sections 2.1 and 7).
 - ~~`inventory_movements` idempotency~~ Resolved in Phase 5: `inventory_operations` owns the key.
 - ~~Inventory units~~ Resolved in Phase 5: one stock unit per product, no conversion.
-- Duplicate recurrence models (`task_recurrences` vs `recurrence_rules`); missing recurrence exceptions for `THIS_OCCURRENCE` edits; undefined recurring-task instance generation.
+- ~~Duplicate recurrence models; undefined recurring-task instance generation~~ Resolved in Phase 6 for tasks (series + instances created on close). Recurrence exceptions for calendar events remain for Phase 7.
 - Missing tables: in-app notification inbox (read/unread), processed Telegram `update_id`s. OIDC `state`/`nonce`/PKCE verifier storage (proposed: signed short-lived HttpOnly cookie).
 - Missing columns: ~~`shopping_items` category (FR-SHOP-03)~~ added in Phase 4; note category (FR-NOTE-02).
-- Private records with `family_id = NULL`: visible across all of the user's families or scoped to one family.
-- Child tables without `family_id` (task comments/assignees) complicate realtime event routing and same-family checks. Shopping tables (including template items) use `family_id` with composite foreign keys since Phase 4; apply the same pattern to later modules.
+- Private records with `family_id = NULL`: resolved for tasks in Phase 6 (private tasks keep `family_id`, visible to the creator only); apply the same rule to later modules.
+- ~~Child tables without `family_id`~~ Task child tables carry `family_id` since Phase 6. Originally: child tables without `family_id` complicate realtime event routing and same-family checks. Shopping tables (including template items) use `family_id` with composite foreign keys since Phase 4; apply the same pattern to later modules.
 - Same-family composite foreign keys need `UNIQUE (id, family_id)` on parent tables; soft-deleted tables need partial unique indexes.
 - Multi-currency finance summaries and overlapping budgets are undefined.
 - Recipient of reminders with `user_id = NULL`; voluntary leaving a family and reassignment of tasks.
@@ -266,6 +266,26 @@ Acceptance:
 - update status and add comments;
 - cross-family task access is denied;
 - recurrence does not create duplicate instances.
+
+Status: implemented; awaiting owner review. Verified with lint, typecheck, format check, unit (recurrence rules, due states, time zones), integration (assignment, statuses, comments, conflicts, cross-family and private-task isolation, recurrence without duplicates including concurrent closing, outbox events), and E2E tests (desktop and 320 px).
+
+### Phase 6 — implementation notes (approved plan)
+
+Agreed choices:
+- А. A private task belongs to a family but is visible only to its creator and cannot be assigned to others.
+- Б. Recurrence: daily, weekly on chosen days, monthly, yearly, with an interval; requires a due date. The next instance is created when the current one is completed or cancelled, in the same transaction; duplicates are impossible.
+- В. Due date with an optional time in the family time zone; without a time the task is overdue after the day ends.
+- Г. `notification_outbox` now: "assigned to you" and "due soon" (one hour before, or 09:00 for all-day tasks). Delivery comes with Phase 8.
+- Д. Any member edits and deletes family tasks; comments are edited or deleted by their author only; a fully ticked checklist does not close the task.
+- Е. All task tables carry `family_id` with composite foreign keys; realtime events about private tasks go to their creator only.
+
+Implemented:
+1. Migrations `0006_tasks`, `0007_tasks_updated_at` (see `DATABASE.md` §4 and `notification_outbox`).
+2. `src/lib/tasks.ts` (recurrence rules, due states, time-zone conversion, reminder times) and `tasks.service.ts` (tasks, assignees, checklist, comments, recurrence, outbox, dashboard counts).
+3. API (`API.md` §6) and realtime entity `task`.
+4. UI: `/tasks` (Все/Мои/Личные, status, priority, assignee and text filters, groups Просрочено/Сегодня/Ближайшие 7 дней/Позже/Без срока, quick «Начать»/«Выполнить»), `/tasks/[taskId]` (status actions, edit form, assignees, checklist, comments, recurrence, delete); the dashboard card shows overdue and today's tasks.
+
+Known limitations: notifications are queued but not delivered until Phase 8; editing one occurrence separately from the series is not supported (editing an instance changes only that instance, the rule applies to future ones); a series is created only from the task form, not from the calendar.
 
 ## Phase 7 — Calendar and reminders
 

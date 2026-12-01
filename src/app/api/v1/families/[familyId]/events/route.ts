@@ -35,7 +35,9 @@ export const GET = withApiHandler<{ familyId: string }>(async (request, { params
       };
 
       const unsubscribe = getFamilyEventHub().subscribe(familyId, (event: FamilyEvent) => {
-        const { entity, id, op, listId } = event;
+        const { entity, id, op, listId, userId } = event;
+        // Events about private records reach their owner only.
+        if (userId && userId !== user.id) return;
         send(
           `event: ${FAMILY_EVENT_NAME}\ndata: ${JSON.stringify({ entity, id, op, listId })}\n\n`,
         );

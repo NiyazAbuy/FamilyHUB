@@ -43,6 +43,20 @@
       "when": 1796100124788,
       "tag": "0005_inventory_ledger",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796115682154,
+      "tag": "0006_tasks",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796115693446,
+      "tag": "0007_tasks_updated_at",
+      "breakpoints": true
     }
   ]
 }

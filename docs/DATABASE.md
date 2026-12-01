@@ -185,54 +185,40 @@ Operations and movements are append-only for the application: `0005` revokes `UP
 - `created_at`, `updated_at`; unique `(family_id, product_id)`.
 - `auto_add_to_shopping` from the original draft is not implemented: the app only offers adding to shopping (owner decision, Phase 5).
 
-## 4. Tasks
+## 4. Tasks (implemented in Phase 6)
+
+Migrations `0006_tasks` and `0007_tasks_updated_at`. Every task table has `family_id` and composite same-family foreign keys, as in shopping and inventory.
 
 ### tasks
-- `id uuid PK`
-- `family_id uuid FK families NULL` — null only for private tasks
-- `visibility text CHECK IN ('PRIVATE','FAMILY')`
-- `title text NOT NULL`
-- `description text NULL`
+- `id uuid PK`, `family_id uuid NOT NULL FK families`
+- `visibility text CHECK IN ('FAMILY','PRIVATE')` — a private task also belongs to a family and is visible only to its creator (owner decision А, Phase 6)
+- `title text NOT NULL` (≤200), `description text NULL` (≤5000)
 - `creator_id uuid FK users`
-- `status text CHECK IN ('NEW','IN_PROGRESS','COMPLETED','CANCELLED')`
+- `status text CHECK IN ('NEW','IN_PROGRESS','COMPLETED','CANCELLED')`; `completed_at` is set exactly when the status is `COMPLETED` (CHECK)
 - `priority text CHECK IN ('LOW','MEDIUM','HIGH','URGENT')`
-- `due_at timestamptz NULL`
-- `completed_at timestamptz NULL`
-- `version integer NOT NULL DEFAULT 1`
-- timestamps and `deleted_at`
-- CHECK: FAMILY visibility requires a non-null family_id.
-
-### task_assignees
-- `id uuid PK`
-- `task_id uuid FK tasks`
-- `user_id uuid FK users`
-- `assigned_by uuid FK users`
-- `created_at`
-- Unique `(task_id,user_id)`.
-
-### task_checklists
-- `id uuid PK`
-- `task_id uuid FK tasks`
-- `title text NOT NULL`
-- `is_completed boolean NOT NULL DEFAULT false`
-- `sort_order integer NOT NULL DEFAULT 0`
-- timestamps.
-
-### task_comments
-- `id uuid PK`
-- `task_id uuid FK tasks`
-- `user_id uuid FK users`
-- `body text NOT NULL`
-- timestamps and `deleted_at`.
+- `due_date date NULL`, `due_time time NULL` — wall-clock date and optional time in the family's time zone; a time requires a date (CHECK). A task without a time is overdue after its day ends.
+- `recurrence_id uuid NULL` (composite FK to `task_recurrences`), `occurrence_date date NULL` — set together (CHECK); unique `(recurrence_id, occurrence_date)`
+- `idempotency_key text NULL`, unique `(family_id, idempotency_key)` — optional retry-safe create
+- `version integer` (optimistic concurrency), `created_at`, `updated_at`, `deleted_at`
+- Index `(family_id, status, due_date)`.
 
 ### task_recurrences
-- `id uuid PK`
-- `task_id uuid FK tasks UNIQUE`
-- `rrule text NOT NULL`
-- `timezone text NOT NULL`
-- `next_run_at timestamptz NULL`
-- `active boolean NOT NULL DEFAULT true`
-- timestamps.
+- `id uuid PK`, `family_id uuid FK families`
+- `rrule text NOT NULL` — RFC 5545 subset: `FREQ` (DAILY, WEEKLY, MONTHLY, YEARLY), `INTERVAL` (1–99), `BYDAY` for weekly rules. Monthly/yearly dates missing in a short month fall on its last day.
+- `starts_on date NOT NULL` — the first occurrence (DTSTART)
+- `active boolean NOT NULL DEFAULT true`, `created_by`, timestamps.
+
+Recurring instances are ordinary tasks that reference the series. When an instance is completed or cancelled, the next one is created in the same transaction: the first occurrence after the instance's occurrence and due dates, and not before today. Each instance gets at most one successor (series row lock plus the unique `(recurrence_id, occurrence_date)`), so retries, concurrent closing, or reopening and closing again never create duplicates. The successor copies title, description, priority, visibility, due time, assignees who are still members, and the checklist (unticked). Removing the rule or deleting an instance deactivates the series. This replaces the original `task_recurrences.task_id` draft; calendar events keep `recurrence_rules` (Phase 7).
+
+### task_assignees
+- `id uuid PK`, `family_id`, `task_id` (composite FK), `user_id FK users`, `assigned_by FK users`, `created_at`
+- Unique `(task_id, user_id)`; index `(family_id, user_id)`. New assignees must be active members; a private task can only be assigned to its creator.
+
+### task_checklist_items
+- `id uuid PK`, `family_id`, `task_id` (composite FK), `title text` (≤200), `is_completed boolean`, `sort_order integer`, timestamps. At most 100 items per task (service rule).
+
+### task_comments
+- `id uuid PK`, `family_id`, `task_id` (composite FK), `user_id FK users`, `body text` (≤4000), timestamps, `deleted_at`. Only the author edits or deletes a comment.
 
 ## 5. Calendar and reminders
 
@@ -355,13 +341,14 @@ Operations and movements are append-only for the application: `0005` revokes `UP
 - timestamps
 - Unique `(user_id,channel)`.
 
-### notification_outbox
+### notification_outbox (created in Phase 6)
 - `id uuid PK`
 - `family_id uuid FK families NULL`
 - `recipient_user_id uuid FK users`
-- `event_type text NOT NULL`
-- `channel text CHECK IN ('IN_APP','WEB_PUSH','TELEGRAM')`
-- `payload jsonb NOT NULL`
+- `event_type text CHECK IN ('TASK_ASSIGNED','TASK_DUE_SOON')` (extended by later phases)
+- `subject_type text NOT NULL`, `subject_id uuid NOT NULL` — the record the event is about; index `(subject_type, subject_id, status)` lets pending events be cancelled
+- `payload jsonb NOT NULL` — identifiers only (e.g. `{ "taskId" }`); the worker reloads the record at delivery time, so private content is never copied
+- No `channel` column: one event per recipient; the worker (Phase 8) fans it out to the recipient's enabled channels and records each attempt in `notification_deliveries`.
 - `idempotency_key text UNIQUE NOT NULL`
 - `status text CHECK IN ('PENDING','PROCESSING','SENT','RETRY','FAILED','CANCELLED')`
 - `attempts integer NOT NULL DEFAULT 0`
@@ -371,6 +358,7 @@ Operations and movements are append-only for the application: `0005` revokes `UP
 - `last_error_code text NULL`
 - timestamps
 - Index `(status,next_attempt_at)`.
+- Phase 6 events: `TASK_ASSIGNED` (key `task_assigned:<assignee row id>`, due now; not sent to the person who assigned themself) and `TASK_DUE_SOON` (key `task_due:<task>:<user>:<instant>`, due one hour before a timed due date or at 09:00 of an all-day due date, family time zone; recipients are the assignees, or the creator when nobody is assigned). Changing the due date, assignees or status cancels stale pending reminders; re-enqueueing a cancelled key re-activates it.
 
 ### notification_deliveries
 - `id uuid PK`

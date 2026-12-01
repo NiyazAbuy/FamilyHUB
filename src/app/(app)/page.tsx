@@ -21,6 +21,7 @@ import { getDb } from "@/server/db/client";
 import { getMembers } from "@/server/services/families.service";
 import { getExpiringLots } from "@/server/services/inventory.service";
 import { getActiveItemCount } from "@/server/services/shopping.service";
+import { getTaskCounts } from "@/server/services/tasks.service";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("HomePage");
@@ -51,7 +52,7 @@ type ModuleCard = {
 // phase; until then the card states plainly that the section is coming.
 const MODULE_CARDS: readonly ModuleCard[] = [
   { key: "calendar", href: "/calendar", icon: CalendarDays },
-  { key: "tasks", href: "/tasks", icon: ListChecks },
+  { key: "tasks", href: "/tasks", icon: ListChecks, ready: true },
   { key: "shopping", href: "/shopping", icon: ShoppingCart, ready: true },
   { key: "inventory", href: "/inventory/expiring", icon: Clock, ready: true },
   { key: "activity", href: "/activity", icon: History },
@@ -66,11 +67,18 @@ async function Dashboard() {
   if (!active) redirect("/onboarding");
 
   const db = getDb();
-  const [members, shoppingCount, expiring] = await Promise.all([
+  const [members, shoppingCount, expiring, taskCounts] = await Promise.all([
     getMembers(db, user.id, active.id),
     getActiveItemCount(db, user.id, active.id),
     getExpiringLots(db, user.id, active.id),
+    getTaskCounts(db, user.id, active.id),
   ]);
+  const taskSummary = [
+    taskCounts.overdue > 0 ? t("cards.tasks.overdue", { count: taskCounts.overdue }) : null,
+    taskCounts.today > 0 ? t("cards.tasks.today", { count: taskCounts.today }) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const counts: Partial<Record<ModuleCard["key"], number>> = {
     shopping: shoppingCount,
     inventory: expiring.lots.length,
@@ -144,6 +152,14 @@ async function Dashboard() {
                     ? t(`cards.${key}.count`, { count: counts[key] ?? 0 })
                     : t(`cards.${key}.empty`)}
                 </span>
+              ) : key === "tasks" ? (
+                <span
+                  className={
+                    taskSummary ? cnTasks(taskCounts.overdue > 0) : "text-sm text-muted-foreground"
+                  }
+                >
+                  {taskSummary || t("cards.tasks.empty")}
+                </span>
               ) : (
                 <span className="text-sm text-muted-foreground">{t(`cards.${key}.empty`)}</span>
               )}
@@ -158,4 +174,8 @@ async function Dashboard() {
       </ul>
     </>
   );
+}
+
+function cnTasks(overdue: boolean) {
+  return overdue ? "text-sm font-medium text-destructive" : "text-sm font-medium";
 }
