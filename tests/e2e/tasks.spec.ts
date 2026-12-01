@@ -1,12 +1,12 @@
-import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
 import ru from "../../messages/ru.json";
 
 import {
   createFamilyViaUi,
-  createInvitationLink,
   devLogin,
   familyIdOf,
+  familyOfTwo,
   originHeaders,
   uniqueName,
 } from "./helpers";
@@ -16,23 +16,6 @@ async function signUp(page: Page, testInfo: TestInfo, name = "Анна") {
   await devLogin(page, userName);
   await createFamilyViaUi(page, uniqueName(testInfo, "Семья"));
   return userName;
-}
-
-// Anna's family with Bob as a second member.
-async function familyOfTwo(browser: Browser, testInfo: TestInfo) {
-  const anna = await (await browser.newContext()).newPage();
-  await signUp(anna, testInfo);
-  const link = await createInvitationLink(anna);
-
-  const bob = await (await browser.newContext()).newPage();
-  const bobName = uniqueName(testInfo, "Борис");
-  await bob.goto(link);
-  await bob.getByRole("link", { name: ru.Invite.login }).click();
-  await bob.getByLabel(ru.Login.devNameLabel).fill(bobName);
-  await bob.getByRole("button", { name: ru.Login.devSubmit }).click();
-  await bob.getByRole("button", { name: ru.Invite.accept }).click();
-  await expect(bob.getByText(ru.Invite.acceptedTitle)).toBeVisible();
-  return { anna, bob, bobName };
 }
 
 async function createTask(
@@ -83,6 +66,8 @@ test.describe("Tasks", () => {
     await expect(bob.getByText(ru.Tasks.status.IN_PROGRESS).first()).toBeVisible();
     await bob.getByLabel(ru.Tasks.detail.commentLabel).fill("Куплю прокладку");
     await bob.getByRole("button", { name: ru.Tasks.detail.commentSubmit }).click();
+    // The field is cleared only after the comment is saved.
+    await expect(bob.getByLabel(ru.Tasks.detail.commentLabel)).toHaveValue("");
     await expect(bob.getByText("Куплю прокладку")).toBeVisible();
 
     // Anna sees the new status and comment.

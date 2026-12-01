@@ -5,6 +5,7 @@ import { cache } from "react";
 import { getActiveFamilyForUser } from "@/server/auth/page-auth";
 import { getCurrentAuth } from "@/server/auth/session";
 import { getDb } from "@/server/db/client";
+import { getUnreadCount } from "@/server/services/notifications.service";
 import { getSettings } from "@/server/services/settings.service";
 
 // Everything the shell needs, loaded once per request and shared by the
@@ -13,9 +14,10 @@ import { getSettings } from "@/server/services/settings.service";
 export const getShellData = cache(async () => {
   const auth = await getCurrentAuth();
   if (!auth) return null;
-  const [{ active, families }, settings] = await Promise.all([
+  const [{ active, families }, settings, unread] = await Promise.all([
     getActiveFamilyForUser(auth.user.id),
     getSettings(getDb(), auth.user.id),
+    getUnreadCount(getDb(), auth.user.id),
   ]);
-  return { user: auth.user, active, families, settings };
+  return { user: auth.user, active, families, settings, unread };
 });

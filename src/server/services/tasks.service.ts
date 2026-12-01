@@ -13,7 +13,7 @@ import {
   parseRule,
   RECURRENCE_FREQUENCIES,
   RECURRENCE_INTERVAL_MAX,
-  reminderAt,
+  dueReminderTimes,
   serializeRule,
   TASK_COMMENT_MAX,
   TASK_DESCRIPTION_MAX,
@@ -101,6 +101,7 @@ export const createTaskSchema = z
     dueTime: timeSchema.nullish(),
     assigneeIds: userIdsSchema.default([]),
     recurrence: recurrenceRuleSchema.nullish(),
+    remind: z.boolean().default(true),
   })
   .strict()
   .refine((value) => !value.dueTime || value.dueDate, {
@@ -122,6 +123,7 @@ export const updateTaskSchema = z
     status: z.enum(TASK_STATUSES).optional(),
     dueDate: isoDateSchema.nullable().optional(),
     dueTime: timeSchema.nullable().optional(),
+    remind: z.boolean().optional(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 1, "At least one field is required");
@@ -174,6 +176,7 @@ export type TaskSummaryDto = {
   checklist: { done: number; total: number };
   commentCount: number;
   recurring: boolean;
+  remind: boolean;
   creatorId: string;
   version: number;
 };
@@ -262,6 +265,7 @@ async function toSummaries(
       checklist: { done: stat?.done ?? 0, total: stat?.total ?? 0 },
       commentCount: comments.find((row) => row.taskId === task.id)?.total ?? 0,
       recurring: task.recurrenceId !== null && activeRecurrences.has(task.recurrenceId),
+      remind: task.remind,
       creatorId: task.creatorId,
       version: task.version,
     };
@@ -347,26 +351,29 @@ async function notifyAssigned(
 // Keeps exactly one pending "due soon" reminder per recipient that matches the
 // task's current due date, assignees and status.
 async function syncDueReminders(db: DbExecutor, task: Task, family: Family) {
-  const remindAt =
-    task.dueDate && !isClosedStatus(task.status)
-      ? reminderAt(task.dueDate, shortTime(task.dueTime), family.timezone)
-      : null;
-  if (!remindAt) {
+  // Reminders get more frequent as the deadline approaches (dueReminderTimes).
+  const times =
+    task.remind && task.dueDate && !isClosedStatus(task.status)
+      ? dueReminderTimes(task.dueDate, shortTime(task.dueTime), family.timezone)
+      : [];
+  if (times.length === 0) {
     await cancelPendingNotifications(db, { subjectId: task.id, eventType: "TASK_DUE_SOON" });
     return;
   }
   const assignees = await listAssigneeIds(db, task.id);
   const recipients = assignees.length > 0 ? assignees : [task.creatorId];
-  const events = recipients.map((userId) => ({
-    familyId: task.familyId,
-    recipientUserId: userId,
-    eventType: "TASK_DUE_SOON" as const,
-    subjectType: "task" as const,
-    subjectId: task.id,
-    payload: { taskId: task.id },
-    idempotencyKey: `task_due:${task.id}:${userId}:${remindAt.toISOString()}`,
-    nextAttemptAt: remindAt,
-  }));
+  const events = recipients.flatMap((userId) =>
+    times.map((remindAt) => ({
+      familyId: task.familyId,
+      recipientUserId: userId,
+      eventType: "TASK_DUE_SOON" as const,
+      subjectType: "task" as const,
+      subjectId: task.id,
+      payload: { taskId: task.id },
+      idempotencyKey: `task_due:${task.id}:${userId}:${remindAt.toISOString()}`,
+      nextAttemptAt: remindAt,
+    })),
+  );
   await cancelPendingNotifications(db, {
     subjectId: task.id,
     eventType: "TASK_DUE_SOON",
@@ -399,6 +406,7 @@ async function createNextInstance(db: DbExecutor, task: Task, family: Family, us
     priority: task.priority,
     dueDate: date,
     dueTime: task.dueTime,
+    remind: task.remind,
     recurrenceId: recurrence.id,
     occurrenceDate: date,
   });
@@ -462,6 +470,7 @@ export async function createTask(
         priority: input.priority,
         dueDate: input.dueDate ?? null,
         dueTime: input.dueDate ? (input.dueTime ?? null) : null,
+        remind: input.remind,
         recurrenceId: recurrence?.id ?? null,
         occurrenceDate: recurrence ? (input.dueDate ?? null) : null,
         idempotencyKey,
@@ -515,6 +524,7 @@ export async function changeTask(
     if (fields.priority !== undefined) patch.priority = fields.priority;
     if (fields.dueDate !== undefined) patch.dueDate = fields.dueDate;
     if (fields.dueTime !== undefined) patch.dueTime = fields.dueTime;
+    if (fields.remind !== undefined) patch.remind = fields.remind;
     const dueDate = patch.dueDate !== undefined ? patch.dueDate : task.dueDate;
     if (!dueDate) patch.dueTime = null;
     if (!dueDate && task.recurrenceId) {

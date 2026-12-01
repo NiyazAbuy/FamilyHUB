@@ -73,6 +73,8 @@ export const tasks = pgTable(
     // The series occurrence this instance stands for; unique per series, so a
     // retried or concurrent close never creates a second next instance.
     occurrenceDate: date("occurrence_date", { mode: "string" }),
+    // Escalating due-date reminders (Phase 7); see dueReminderTimes.
+    remind: boolean("remind").notNull().default(true),
     // Optional client key: a retried create returns the same task.
     idempotencyKey: text("idempotency_key"),
     version: integer("version").notNull().default(1),
@@ -195,7 +197,12 @@ export const NOTIFICATION_STATUSES = [
 ] as const;
 export type NotificationStatus = (typeof NOTIFICATION_STATUSES)[number];
 
-export const NOTIFICATION_EVENT_TYPES = ["TASK_ASSIGNED", "TASK_DUE_SOON"] as const;
+export const NOTIFICATION_EVENT_TYPES = [
+  "TASK_ASSIGNED",
+  "TASK_DUE_SOON",
+  "EVENT_REMINDER",
+  "REMINDER",
+] as const;
 export type NotificationEventType = (typeof NOTIFICATION_EVENT_TYPES)[number];
 
 // Transactional outbox (docs/ARCHITECTURE.md §9): rows are written in the
@@ -232,7 +239,7 @@ export const notificationOutbox = pgTable(
     ),
     check(
       "notification_outbox_event_type_valid",
-      sql`${t.eventType} IN ('TASK_ASSIGNED', 'TASK_DUE_SOON')`,
+      sql`${t.eventType} IN ('TASK_ASSIGNED', 'TASK_DUE_SOON', 'EVENT_REMINDER', 'REMINDER')`,
     ),
     check("notification_outbox_attempts_non_negative", sql`${t.attempts} >= 0`),
   ],

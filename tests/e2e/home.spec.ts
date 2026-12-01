@@ -19,6 +19,8 @@ const SIGNED_IN_ROUTES = [
   "/shopping/history",
   "/tasks",
   "/calendar",
+  "/reminders",
+  "/notifications",
   "/inventory",
   "/inventory/expiring",
   "/finance",
@@ -88,6 +90,9 @@ test.describe("Pages", () => {
       .getByRole("link", { name: new RegExp(ru.HomePage.cards.calendar.title) })
       .click();
     await expect(page).toHaveURL(/\/calendar$/);
+    await expect(page.getByText(ru.Calendar.dayEmpty)).toBeVisible();
+
+    await page.goto("/finance");
     await expect(page.getByRole("heading", { name: ru.ComingSoon.title })).toBeVisible();
   });
 

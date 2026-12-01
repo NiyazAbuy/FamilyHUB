@@ -5,7 +5,7 @@ import {
   nextInstanceDate,
   nextOccurrence,
   parseRule,
-  reminderAt,
+  dueReminderTimes,
   serializeRule,
   weekdayOf,
   zonedToUtc,
@@ -92,19 +92,28 @@ describe("due dates", () => {
     ).not.toBe("OVERDUE");
   });
 
-  it("schedules reminders an hour before, or at 09:00 for all-day tasks", () => {
-    const now = new Date("2026-12-01T05:00:00Z");
-    expect(reminderAt("2026-12-02", "18:00", "Europe/Moscow", now)?.toISOString()).toBe(
-      "2026-12-02T14:00:00.000Z",
+  it("makes due-date reminders more frequent towards the deadline", () => {
+    const now = new Date("2026-12-01T05:00:00Z"); // 08:00 Moscow
+    const iso = (dates: Date[]) => dates.map((date) => date.toISOString());
+    // All-day task due today: 09:00, 15:00, 19:00, 21:00, 22:00, 23:00, 23:30 Moscow.
+    expect(iso(dueReminderTimes("2026-12-01", null, "Europe/Moscow", now))).toEqual(
+      ["06:00", "12:00", "16:00", "18:00", "19:00", "20:00", "20:30"].map(
+        (time) => `2026-12-01T${time}:00.000Z`,
+      ),
     );
-    expect(reminderAt("2026-12-02", null, "Europe/Moscow", now)?.toISOString()).toBe(
-      "2026-12-02T06:00:00.000Z",
+    // Timed task due 18:00 Moscow: 09:00, then 3 h, 1 h, 30 min, 10 min before.
+    expect(iso(dueReminderTimes("2026-12-01", "18:00", "Europe/Moscow", now))).toEqual(
+      ["06:00", "12:00", "14:00", "14:30", "14:50"].map((time) => `2026-12-01T${time}:00.000Z`),
     );
-    // Reminder time already passed but the task is not due yet: remind now.
-    const later = new Date("2026-12-01T07:00:00Z");
-    expect(reminderAt("2026-12-01", null, "Europe/Moscow", later)?.toISOString()).toBe(
-      later.toISOString(),
+    // Due 10:00: the morning reminder would not come before "3 hours before".
+    expect(iso(dueReminderTimes("2026-12-02", "10:00", "Europe/Moscow", now))).toEqual(
+      ["04:00", "06:00", "06:30", "06:50"].map((time) => `2026-12-02T${time}:00.000Z`),
     );
-    expect(reminderAt("2026-11-30", null, "Europe/Moscow", now)).toBeNull();
+    // Past reminder times are skipped.
+    const evening = new Date("2026-12-01T19:10:00Z"); // 22:10 Moscow
+    expect(iso(dueReminderTimes("2026-12-01", null, "Europe/Moscow", evening))).toEqual([
+      "2026-12-01T20:00:00.000Z",
+      "2026-12-01T20:30:00.000Z",
+    ]);
   });
 });

@@ -27,9 +27,7 @@ export const RECURRENCE_INTERVAL_MAX = 99;
 
 // "Upcoming" tasks are due within this many days.
 export const UPCOMING_DAYS = 7;
-// Reminder lead time before a timed due date; all-day tasks are reminded at
-// REMINDER_ALL_DAY_TIME of the due day (family time zone).
-export const REMINDER_LEAD_MINUTES = 60;
+// Morning reminder time on the due day (family time zone).
 export const REMINDER_ALL_DAY_TIME = "09:00";
 
 export function isClosedStatus(status: TaskStatus): boolean {
@@ -43,6 +41,8 @@ export type RecurrenceRule = {
   interval: number;
   // Weekly rules only; defaults to the weekday of the first occurrence.
   byDay?: Weekday[];
+  // Last possible occurrence date (inclusive); used when a series is split.
+  until?: string;
 };
 
 // Stored as an RFC 5545 RRULE subset: FREQ, INTERVAL and BYDAY (weekly).
@@ -52,6 +52,7 @@ export function serializeRule(rule: RecurrenceRule): string {
     const days = WEEKDAYS.filter((day) => rule.byDay?.includes(day));
     parts.push(`BYDAY=${days.join(",")}`);
   }
+  if (rule.until) parts.push(`UNTIL=${rule.until.replaceAll("-", "")}`);
   return parts.join(";");
 }
 
@@ -78,6 +79,11 @@ export function parseRule(rrule: string): RecurrenceRule {
       throw new Error(`Unsupported weekdays: ${rrule}`);
     }
     rule.byDay = days as Weekday[];
+  }
+  const until = fields.get("UNTIL");
+  if (until) {
+    if (!/^\d{8}$/.test(until)) throw new Error(`Unsupported UNTIL: ${rrule}`);
+    rule.until = `${until.slice(0, 4)}-${until.slice(4, 6)}-${until.slice(6, 8)}`;
   }
   return rule;
 }
@@ -234,21 +240,39 @@ export function dueState(
   return task.dueDate < today ? "NONE" : "LATER";
 }
 
-// When to remind about a due date, or null when the task is already past due.
-export function reminderAt(
+// Reminders become more frequent as the deadline approaches (owner request,
+// Phase 7). All-day tasks are due at the end of their day; times are wall-clock
+// times in the family's time zone.
+export const ALL_DAY_REMINDER_TIMES = [
+  "09:00",
+  "15:00",
+  "19:00",
+  "21:00",
+  "22:00",
+  "23:00",
+  "23:30",
+];
+export const TIMED_REMINDER_LEAD_MINUTES = [180, 60, 30, 10];
+
+// Future reminder instants for a due date, earliest first.
+export function dueReminderTimes(
   dueDate: string,
   dueTime: string | null,
   timeZone: string,
   now: Date = new Date(),
-): Date | null {
-  const due = dueTime
-    ? zonedToUtc(dueDate, dueTime, timeZone)
-    : zonedToUtc(addDays(dueDate, 1), "00:00", timeZone);
-  if (due.getTime() <= now.getTime()) return null;
-  const remind = dueTime
-    ? new Date(due.getTime() - REMINDER_LEAD_MINUTES * 60_000)
-    : zonedToUtc(dueDate, REMINDER_ALL_DAY_TIME, timeZone);
-  return remind.getTime() < now.getTime() ? now : remind;
+): Date[] {
+  let times: Date[];
+  if (dueTime) {
+    const due = zonedToUtc(dueDate, dueTime, timeZone);
+    const leads = TIMED_REMINDER_LEAD_MINUTES.map(
+      (minutes) => new Date(due.getTime() - minutes * 60_000),
+    );
+    const morning = zonedToUtc(dueDate, REMINDER_ALL_DAY_TIME, timeZone);
+    times = morning.getTime() < (leads[0]?.getTime() ?? 0) ? [morning, ...leads] : leads;
+  } else {
+    times = ALL_DAY_REMINDER_TIMES.map((time) => zonedToUtc(dueDate, time, timeZone));
+  }
+  return times.filter((time) => time.getTime() > now.getTime());
 }
 
 export { todayIn };

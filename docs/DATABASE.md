@@ -220,52 +220,39 @@ Recurring instances are ordinary tasks that reference the series. When an instan
 ### task_comments
 - `id uuid PK`, `family_id`, `task_id` (composite FK), `user_id FK users`, `body text` (≤4000), timestamps, `deleted_at`. Only the author edits or deletes a comment.
 
-## 5. Calendar and reminders
+## 5. Calendar and reminders (implemented in Phase 7)
+
+Migrations `0008_calendar` and `0009_calendar_updated_at`. Same conventions as tasks: `family_id` on every table, composite same-family foreign keys, private records visible to their creator only.
 
 ### events
-- `id uuid PK`
-- `family_id uuid FK families NULL`
-- `visibility text CHECK IN ('PRIVATE','FAMILY')`
-- `title text NOT NULL`
-- `description text NULL`
-- `start_at timestamptz NOT NULL`
-- `end_at timestamptz NULL`
-- `all_day boolean NOT NULL DEFAULT false`
-- `timezone text NOT NULL`
-- `created_by uuid FK users`
-- timestamps and `deleted_at`
-- CHECK: `end_at IS NULL OR end_at >= start_at`; FAMILY requires family_id.
+- `id uuid PK`, `family_id uuid NOT NULL FK families`
+- `visibility text CHECK IN ('FAMILY','PRIVATE')`, `kind text CHECK IN ('EVENT','BIRTHDAY')`
+- `title text NOT NULL` (≤200), `description text NULL` (≤5000)
+- `all_day boolean`; timed events use `start_at`/`end_at timestamptz` (UTC), all-day events use `start_date`/`end_date date` (end inclusive), never both (CHECK). All-day dates therefore never shift with time zones.
+- `timezone text NOT NULL` — the family time zone at save time; recurring timed events keep their wall-clock time in it (09:00 stays 09:00 across DST)
+- `rrule text NULL` — RFC 5545 subset (`FREQ`, `INTERVAL`, `BYDAY`, `UNTIL`); NULL for a single event. Birthdays are all-day and `FREQ=YEARLY`.
+- `birth_year integer NULL` — birthdays: shows the age
+- `created_by`, `version` (optimistic concurrency), timestamps, `deleted_at`.
+
+Occurrences are expanded on read for the requested range (at most 62 days) and never stored (FR-CAL-06). The generic `recurrence_rules` draft table is not used: events keep their rule in `rrule`, tasks use `task_recurrences` (§4).
 
 ### event_participants
-- `id uuid PK`
-- `event_id uuid FK events`
-- `user_id uuid FK users`
-- `created_at`
-- Unique `(event_id,user_id)`.
+- `id`, `family_id`, `event_id` (composite FK), `user_id`, `created_at`; unique `(event_id, user_id)`. Participants must be active members; a private event has none.
 
-### recurrence_rules
-- `id uuid PK`
-- `entity_type text CHECK IN ('EVENT','TASK')`
-- `entity_id uuid NOT NULL`
-- `rrule text NOT NULL`
-- `timezone text NOT NULL`
-- `next_run_at timestamptz NULL`
-- `active boolean NOT NULL DEFAULT true`
-- timestamps.
-- Because entity_id references different tables, validate ownership and existence in the service layer or use separate recurrence tables.
+### event_exceptions
+- `id`, `family_id`, `event_id` (composite FK), `occurrence_date date` (the original date), unique `(event_id, occurrence_date)`
+- `cancelled boolean`, override columns `title`, `description`, `start_at`/`end_at`, `start_date`/`end_date`.
+
+Recurring edits and deletions name a scope: `THIS_OCCURRENCE` writes an exception; `THIS_AND_FUTURE` ends the series with `UNTIL` the day before and creates a new event from the edited occurrence (exceptions on or after it are dropped); `ALL` changes the series, moving its start by as many days as the edited occurrence moved, and drops exceptions when the schedule changes.
+
+### event_reminders
+- `id`, `family_id`, `event_id` (composite FK), `offset_minutes` (0, 10, 60, 1440, 10080; for all-day events 0, 1440, 10080 days before at 09:00), unique `(event_id, offset_minutes)`
+- `next_occurrence_date`, `next_fire_at` — the next reminder of this offset; recomputed when the event changes and advanced by the worker. Index on `next_fire_at`.
 
 ### reminders
-- `id uuid PK`
-- `family_id uuid FK families NULL`
-- `user_id uuid FK users NULL` — recipient
-- `event_id uuid FK events NULL`
-- `task_id uuid FK tasks NULL`
-- `title text NULL`
-- `remind_at timestamptz NOT NULL`
-- `status text CHECK IN ('ACTIVE','SENT','CANCELLED','FAILED')`
-- `created_by uuid FK users`
-- timestamps.
-- Require an event/task reference or a standalone title.
+- Standalone personal reminders: `id`, `family_id`, `user_id` (author and only recipient), `title` (≤200), `remind_at timestamptz`, `status CHECK IN ('ACTIVE','SENT','CANCELLED')`, `version`, timestamps.
+
+The original draft `reminders` table with `event_id`/`task_id` is replaced by `event_reminders` and the escalating task reminders (§4, `notification_outbox`).
 
 ## 6. Finance
 
@@ -333,6 +320,10 @@ Recurring instances are ordinary tasks that reference the series. When an instan
 - Indexes `(family_id,created_at DESC)` and `(entity_type,entity_id)`.
 - Never store private note contents or secrets. Ordinary users cannot UPDATE/DELETE.
 
+### notifications (created in Phase 7)
+- In-app inbox: `id`, `user_id`, `family_id`, `outbox_id uuid UNIQUE FK notification_outbox` (a reprocessed event never creates a second row), `type` (outbox event type), `title` (snapshot of the subject's title), `occurs_at`, `link` (relative path, CHECK), `read_at`, `created_at`.
+- Indexes `(user_id, created_at DESC)` and partial `(user_id) WHERE read_at IS NULL`.
+
 ### notification_preferences
 - `id uuid PK`
 - `user_id uuid FK users`
@@ -345,7 +336,7 @@ Recurring instances are ordinary tasks that reference the series. When an instan
 - `id uuid PK`
 - `family_id uuid FK families NULL`
 - `recipient_user_id uuid FK users`
-- `event_type text CHECK IN ('TASK_ASSIGNED','TASK_DUE_SOON')` (extended by later phases)
+- `event_type text CHECK IN ('TASK_ASSIGNED','TASK_DUE_SOON','EVENT_REMINDER','REMINDER')` (extended by later phases)
 - `subject_type text NOT NULL`, `subject_id uuid NOT NULL` — the record the event is about; index `(subject_type, subject_id, status)` lets pending events be cancelled
 - `payload jsonb NOT NULL` — identifiers only (e.g. `{ "taskId" }`); the worker reloads the record at delivery time, so private content is never copied
 - No `channel` column: one event per recipient; the worker (Phase 8) fans it out to the recipient's enabled channels and records each attempt in `notification_deliveries`.
@@ -358,7 +349,7 @@ Recurring instances are ordinary tasks that reference the series. When an instan
 - `last_error_code text NULL`
 - timestamps
 - Index `(status,next_attempt_at)`.
-- Phase 6 events: `TASK_ASSIGNED` (key `task_assigned:<assignee row id>`, due now; not sent to the person who assigned themself) and `TASK_DUE_SOON` (key `task_due:<task>:<user>:<instant>`, due one hour before a timed due date or at 09:00 of an all-day due date, family time zone; recipients are the assignees, or the creator when nobody is assigned). Changing the due date, assignees or status cancels stale pending reminders; re-enqueueing a cancelled key re-activates it.
+- Phase 6 events: `TASK_ASSIGNED` (key `task_assigned:<assignee row id>`, due now; not sent to the person who assigned themself) and `TASK_DUE_SOON` (key `task_due:<task>:<user>:<instant>`; recipients are the assignees, or the creator when nobody is assigned). Since Phase 7 due-date reminders escalate (owner request): an all-day task is reminded on its due day at 09:00, 15:00, 19:00, 21:00, 22:00, 23:00 and 23:30; a timed task at 09:00 on the due day (when earlier than three hours before), then 3 h, 1 h, 30 min and 10 min before (`src/lib/tasks.ts`, `dueReminderTimes`). `tasks.remind` (default true) turns them off. Phase 7 adds `EVENT_REMINDER` (key `event_reminder:<reminder>:<user>:<instant>`, enqueued by the worker) and `REMINDER` (standalone reminders). Changing the due date, assignees or status cancels stale pending reminders; re-enqueueing a cancelled key re-activates it.
 
 ### notification_deliveries
 - `id uuid PK`

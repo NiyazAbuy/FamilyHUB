@@ -47,6 +47,7 @@ Later phases add a Telegram bot and other integrations; their variables are list
 | ----------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `npm run dev`                             | Development server                                                                           |
 | `npm run build` / `npm run start`         | Production build / server                                                                    |
+| `npm run worker`                          | Background worker: reminders and notification delivery (`-- --once` for a single pass)       |
 | `npm run lint`                            | ESLint                                                                                       |
 | `npm run typecheck`                       | Generate route types and run `tsc --noEmit`                                                  |
 | `npm run format` / `npm run format:check` | Prettier write / check                                                                       |

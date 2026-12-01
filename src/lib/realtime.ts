@@ -10,6 +10,10 @@ export const REALTIME_ENTITIES = [
   // `id` is the product whose stock changed.
   "inventory",
   "task",
+  "event",
+  "reminder",
+  // Sent to the recipient only (`userId`).
+  "notification",
 ] as const;
 export type RealtimeEntity = (typeof REALTIME_ENTITIES)[number];
 

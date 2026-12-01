@@ -45,6 +45,7 @@ export type TaskPatch = Partial<
     | "completedAt"
     | "recurrenceId"
     | "occurrenceDate"
+    | "remind"
   >
 >;
 
@@ -453,7 +454,7 @@ export type OutboxInsert = {
   familyId: string;
   recipientUserId: string;
   eventType: NotificationEventType;
-  subjectType: "task";
+  subjectType: "task" | "event" | "reminder";
   subjectId: string;
   payload: Record<string, string>;
   idempotencyKey: string;
@@ -478,6 +479,7 @@ export async function enqueueNotifications(db: DbExecutor, events: OutboxInsert[
 export async function cancelPendingNotifications(
   db: DbExecutor,
   input: {
+    subjectType?: "task" | "event" | "reminder";
     subjectId: string;
     eventType: NotificationEventType;
     recipientUserIds?: string[];
@@ -489,7 +491,7 @@ export async function cancelPendingNotifications(
     .set({ status: "CANCELLED" })
     .where(
       and(
-        eq(notificationOutbox.subjectType, "task"),
+        eq(notificationOutbox.subjectType, input.subjectType ?? "task"),
         eq(notificationOutbox.subjectId, input.subjectId),
         eq(notificationOutbox.eventType, input.eventType),
         inArray(notificationOutbox.status, ["PENDING", "RETRY"]),

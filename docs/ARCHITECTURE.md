@@ -234,7 +234,9 @@ Scheduled jobs:
 - outbox retry processing;
 - deletion of expired temporary voice files.
 
-Implemented in Phase 6: the `notification_outbox` table and transactional enqueueing of task events (`DATABASE.md` §4 and §7). Delivery, retries and channel fan-out arrive with the worker in Phase 8; until then events stay `PENDING`. Recurring task instances are created when the previous instance is closed, inside that transaction, so no scheduled job is needed for them.
+Implemented in Phase 6: the `notification_outbox` table and transactional enqueueing of task events (`DATABASE.md` §4 and §7).
+
+Implemented in Phase 7: the worker process (`src/worker/index.ts`, `npm run worker`; `--once` runs a single pass). Every 15 seconds it runs `src/server/jobs/notifications.job.ts`: (1) due `event_reminders` become outbox events and move to the next occurrence (reminders for occurrences that already started are skipped); (2) due outbox events are delivered to the in-app inbox (`notifications`). Each unit of work is one transaction that claims its row with `FOR UPDATE SKIP LOCKED`; `notifications.outbox_id` is unique, so an event is delivered once even if it is processed again. Delivery reloads the subject and skips deleted or closed subjects and recipients who left the family. Failures are retried with exponential backoff (1, 2, 4, 8 minutes), then marked `FAILED`. Telegram and Web Push channels are added in Phase 8. The worker runs with `tsx --conditions=react-server` so that `server-only` modules load outside Next.js; its Docker service is added in Phase 11. Recurring task instances are created when the previous instance is closed, inside that transaction, so no scheduled job is needed for them.
 
 Jobs run in the dedicated `worker` process, not in HTTP request handlers. Claim work with `SELECT ... FOR UPDATE SKIP LOCKED` (or leases) so that several worker instances or restarts never process the same item twice. If any internal job endpoint is exposed over HTTP, protect it with a secret and rate limits.
 

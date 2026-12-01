@@ -1,4 +1,12 @@
-import { expect, type APIRequestContext, type Page, type TestInfo } from "@playwright/test";
+import { execFileSync } from "node:child_process";
+
+import {
+  expect,
+  type APIRequestContext,
+  type Browser,
+  type Page,
+  type TestInfo,
+} from "@playwright/test";
 
 import ru from "../../messages/ru.json";
 
@@ -40,4 +48,39 @@ export async function familyIdOf(request: APIRequestContext): Promise<string> {
   expect(response.ok()).toBe(true);
   const body = await response.json();
   return body.data[0].id as string;
+}
+
+// Anna's new family with Bob as a second member, in separate browser contexts.
+export async function familyOfTwo(browser: Browser, testInfo: TestInfo) {
+  const anna = await (await browser.newContext()).newPage();
+  const annaName = uniqueName(testInfo, "Анна");
+  await devLogin(anna, annaName);
+  await createFamilyViaUi(anna, uniqueName(testInfo, "Семья"));
+  const link = await createInvitationLink(anna);
+
+  const bob = await (await browser.newContext()).newPage();
+  const bobName = uniqueName(testInfo, "Борис");
+  await bob.goto(link);
+  await bob.getByRole("link", { name: ru.Invite.login }).click();
+  await bob.getByLabel(ru.Login.devNameLabel).fill(bobName);
+  await bob.getByRole("button", { name: ru.Login.devSubmit }).click();
+  await bob.getByRole("button", { name: ru.Invite.accept }).click();
+  await expect(bob.getByText(ru.Invite.acceptedTitle)).toBeVisible();
+  return { anna, annaName, bob, bobName };
+}
+
+// One worker pass (reminders and the notification outbox) against the same
+// database as the E2E server.
+export function runWorkerOnce() {
+  execFileSync(
+    process.execPath,
+    [
+      "node_modules/tsx/dist/cli.mjs",
+      "--conditions=react-server",
+      "--env-file-if-exists=.env.local",
+      "src/worker/index.ts",
+      "--once",
+    ],
+    { stdio: "pipe", timeout: 60_000 },
+  );
 }

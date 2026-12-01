@@ -61,6 +61,7 @@ describe("navigation", () => {
     expect(PRIMARY_NAV.map((item) => item.key)).toEqual(["home", "shopping", "tasks", "calendar"]);
     expect(MORE_NAV.map((item) => item.key)).toEqual([
       "inventory",
+      "reminders",
       "finance",
       "notes",
       "activity",

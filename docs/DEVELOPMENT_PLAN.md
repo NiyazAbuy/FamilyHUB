@@ -56,7 +56,7 @@ Open issues carried into later phases (require decisions before the relevant pha
 - ~~`inventory_movements` idempotency~~ Resolved in Phase 5: `inventory_operations` owns the key.
 - ~~Inventory units~~ Resolved in Phase 5: one stock unit per product, no conversion.
 - ~~Duplicate recurrence models; undefined recurring-task instance generation~~ Resolved in Phase 6 for tasks (series + instances created on close). Recurrence exceptions for calendar events remain for Phase 7.
-- Missing tables: in-app notification inbox (read/unread), processed Telegram `update_id`s. OIDC `state`/`nonce`/PKCE verifier storage (proposed: signed short-lived HttpOnly cookie).
+- Missing tables: ~~in-app notification inbox~~ (`notifications`, Phase 7), processed Telegram `update_id`s. OIDC `state`/`nonce`/PKCE verifier storage (proposed: signed short-lived HttpOnly cookie).
 - Missing columns: ~~`shopping_items` category (FR-SHOP-03)~~ added in Phase 4; note category (FR-NOTE-02).
 - Private records with `family_id = NULL`: resolved for tasks in Phase 6 (private tasks keep `family_id`, visible to the creator only); apply the same rule to later modules.
 - ~~Child tables without `family_id`~~ Task child tables carry `family_id` since Phase 6. Originally: child tables without `family_id` complicate realtime event routing and same-family checks. Shopping tables (including template items) use `family_id` with composite foreign keys since Phase 4; apply the same pattern to later modules.
@@ -302,6 +302,29 @@ Acceptance:
 - all-day events do not shift dates;
 - reminders are processed once;
 - recurring-series edits use an explicit scope.
+
+Status: implemented; awaiting owner review. Verified with lint, typecheck, format check, unit (series expansion, DST, all-day dates, reminder times, escalating task reminders), integration (time zones, birthdays, the three edit scopes, conflicts, access, reminders delivered once with two concurrent workers, recurring reminders, task reminders until completion, standalone reminders), and E2E tests (desktop and 320 px, including a real worker pass).
+
+### Phase 7 — implementation notes (approved plan)
+
+Agreed choices:
+- А. Events keep their rule (`rrule`); occurrences are expanded on read; per-occurrence changes are exceptions; edits name a scope (only this / this and following / all).
+- Б. Timed events are stored in UTC with a time zone and keep their wall-clock time; all-day events are dates.
+- В. Birthdays are a separate kind: yearly, all-day, optional age.
+- Г. Several reminders per event (participants, or the author); reminders before every occurrence; standalone personal reminders on `/reminders`.
+- Д. A worker process for reminders and the outbox, safe to run in several instances.
+- Е. In-app notifications: a bell with the unread count and `/notifications`.
+- Ж. Participants and private events follow the task rules.
+- Owner addition: task due-date reminders become more frequent towards the deadline, with a «Напоминать о сроке» switch per task.
+
+Implemented:
+1. Migrations `0008_calendar`, `0009_calendar_updated_at` (see `DATABASE.md` §5, `notification_outbox`, `notifications`).
+2. `src/lib/calendar.ts` (expansion, timing, reminder times, view ranges), `events.service.ts`, `reminders.service.ts`, `notifications.service.ts`, `src/server/jobs/notifications.job.ts`, `src/worker/index.ts`.
+3. API (`API.md` §7). The calendar list lives at `/families/:familyId/calendar-events` because `/families/:familyId/events` is the realtime stream.
+4. UI: `/calendar` (month, week, list; day list under the month grid on phones), event form (all-day, end date, recurrence, participants, reminders, visibility, birthdays), `/calendar/events/[eventId]` with scope dialogs, `/reminders`, the bell and `/notifications`, the dashboard card with today's events, «Напоминать о сроке» in the task form.
+5. One shared realtime connection per family in the browser (pages and the bell subscribe to it).
+
+Known limitations: only in-app delivery (Telegram and Web Push come in Phase 8); the worker must be started separately (`npm run worker`) and has no Docker service yet; editing «all occurrences» after changing the schedule drops per-occurrence changes; the week view is a list of days, not an hourly grid.
 
 ## Phase 8 — Telegram Bot and Web Push
 

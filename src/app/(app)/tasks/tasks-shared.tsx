@@ -164,6 +164,7 @@ type FormState = {
   freq: RecurrenceFrequency | "";
   interval: string;
   byDay: Weekday[];
+  remind: boolean;
 };
 
 function initialState(task: TaskDetailDto | undefined, currentUserId: string): FormState {
@@ -179,6 +180,7 @@ function initialState(task: TaskDetailDto | undefined, currentUserId: string): F
       freq: "",
       interval: "1",
       byDay: [],
+      remind: true,
     };
   }
   return {
@@ -192,17 +194,120 @@ function initialState(task: TaskDetailDto | undefined, currentUserId: string): F
     freq: task.recurrence?.freq ?? "",
     interval: String(task.recurrence?.interval ?? 1),
     byDay: task.recurrence?.byDay ?? [],
+    remind: task.remind,
   };
 }
 
-function ruleOf(state: FormState): RecurrenceRule | null {
-  if (!state.freq || !state.dueDate) return null;
-  const interval = Math.min(Math.max(Number(state.interval) || 1, 1), RECURRENCE_INTERVAL_MAX);
-  const rule: RecurrenceRule = { freq: state.freq, interval };
-  if (state.freq === "WEEKLY") {
-    rule.byDay = state.byDay.length > 0 ? state.byDay : [weekdayOf(state.dueDate)];
+export function ruleFromFields(
+  fields: { freq: RecurrenceFrequency | ""; interval: string; byDay: Weekday[] },
+  anchorDate: string,
+): RecurrenceRule | null {
+  if (!fields.freq || !anchorDate) return null;
+  const interval = Math.min(Math.max(Number(fields.interval) || 1, 1), RECURRENCE_INTERVAL_MAX);
+  const rule: RecurrenceRule = { freq: fields.freq, interval };
+  if (fields.freq === "WEEKLY") {
+    rule.byDay = fields.byDay.length > 0 ? fields.byDay : [weekdayOf(anchorDate)];
   }
   return rule;
+}
+
+export type RecurrenceFieldValues = {
+  freq: RecurrenceFrequency | "";
+  interval: string;
+  byDay: Weekday[];
+};
+
+// Frequency, interval and weekdays; shared by the task and event forms.
+export function RecurrenceFields({
+  id,
+  label,
+  anchorDate,
+  needsDateHint,
+  value,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  anchorDate: string;
+  needsDateHint?: string;
+  value: RecurrenceFieldValues;
+  onChange: (patch: Partial<RecurrenceFieldValues>) => void;
+}) {
+  const t = useTranslations("Tasks");
+  const enabled = Boolean(anchorDate);
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <div className="flex gap-2">
+        <select
+          id={id}
+          value={value.freq}
+          disabled={!enabled}
+          onChange={(event) => onChange({ freq: event.target.value as RecurrenceFrequency | "" })}
+          className={selectClass}
+          aria-describedby={!enabled && needsDateHint ? `${id}-hint` : undefined}
+        >
+          <option value="">{t("recurrence.none")}</option>
+          {RECURRENCE_FREQUENCIES.map((freq) => (
+            <option key={freq} value={freq}>
+              {t(`recurrence.${freq}`)}
+            </option>
+          ))}
+        </select>
+        {value.freq && enabled && (
+          <Input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={RECURRENCE_INTERVAL_MAX}
+            aria-label={t("form.intervalLabel")}
+            value={value.interval}
+            onChange={(event) => onChange({ interval: event.target.value })}
+            className="h-11 w-20 shrink-0 text-base md:text-sm"
+          />
+        )}
+      </div>
+      {!enabled && needsDateHint && (
+        <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+          {needsDateHint}
+        </p>
+      )}
+      {value.freq === "WEEKLY" && enabled && (
+        <fieldset className="mt-1 flex flex-col gap-1.5">
+          <legend className="mb-1 text-sm text-muted-foreground">{t("form.daysLabel")}</legend>
+          <div className="flex flex-wrap gap-1.5">
+            {WEEKDAYS.map((day) => {
+              const current = value.byDay.length > 0 ? value.byDay : [weekdayOf(anchorDate)];
+              const selected = current.includes(day);
+              return (
+                <button
+                  key={day}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => {
+                    const next = selected ? current.filter((d) => d !== day) : [...current, day];
+                    if (next.length > 0) onChange({ byDay: next });
+                  }}
+                  className={cn(
+                    "size-11 rounded-full text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                    selected
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {t(`recurrence.weekdays.${day}`)}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+      )}
+    </div>
+  );
+}
+
+function ruleOf(state: FormState): RecurrenceRule | null {
+  return ruleFromFields(state, state.dueDate);
 }
 
 function sameRule(a: RecurrenceRule | null, b: RecurrenceRule | null) {
@@ -274,6 +379,7 @@ export function TaskFormSheet({
       visibility: state.visibility,
       dueDate: state.dueDate || null,
       dueTime: state.dueDate && state.dueTime ? state.dueTime : null,
+      remind: state.remind,
     };
     const rule = ruleOf(state);
 
@@ -453,79 +559,29 @@ export function TaskFormSheet({
           </fieldset>
         )}
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${ids}-freq`}>{t("form.recurrenceLabel")}</Label>
-          <div className="flex gap-2">
-            <select
-              id={`${ids}-freq`}
-              value={state.freq}
-              disabled={!state.dueDate}
-              onChange={(event) => set("freq", event.target.value as RecurrenceFrequency | "")}
-              className={selectClass}
-              aria-describedby={!state.dueDate ? `${ids}-freq-hint` : undefined}
-            >
-              <option value="">{t("recurrence.none")}</option>
-              {RECURRENCE_FREQUENCIES.map((freq) => (
-                <option key={freq} value={freq}>
-                  {t(`recurrence.${freq}`)}
-                </option>
-              ))}
-            </select>
-            {state.freq && state.dueDate && (
-              <Input
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={RECURRENCE_INTERVAL_MAX}
-                aria-label={t("form.intervalLabel")}
-                value={state.interval}
-                onChange={(event) => set("interval", event.target.value)}
-                className="h-11 w-20 shrink-0 text-base md:text-sm"
-              />
-            )}
-          </div>
-          {!state.dueDate && (
-            <p id={`${ids}-freq-hint`} className="text-xs text-muted-foreground">
-              {t("form.recurrenceNeedsDate")}
-            </p>
-          )}
-          {state.freq === "WEEKLY" && state.dueDate && (
-            <fieldset className="mt-1 flex flex-col gap-1.5">
-              <legend className="mb-1 text-sm text-muted-foreground">{t("form.daysLabel")}</legend>
-              <div className="flex flex-wrap gap-1.5">
-                {WEEKDAYS.map((day) => {
-                  const selected =
-                    state.byDay.length > 0
-                      ? state.byDay.includes(day)
-                      : weekdayOf(state.dueDate) === day;
-                  return (
-                    <button
-                      key={day}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => {
-                        const currentDays =
-                          state.byDay.length > 0 ? state.byDay : [weekdayOf(state.dueDate)];
-                        const next = selected
-                          ? currentDays.filter((d) => d !== day)
-                          : [...currentDays, day];
-                        if (next.length > 0) set("byDay", next);
-                      }}
-                      className={cn(
-                        "size-11 rounded-full text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-                        selected
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-muted text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      {t(`recurrence.weekdays.${day}`)}
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
-          )}
-        </div>
+        <RecurrenceFields
+          id={`${ids}-freq`}
+          label={t("form.recurrenceLabel")}
+          anchorDate={state.dueDate}
+          needsDateHint={t("form.recurrenceNeedsDate")}
+          value={state}
+          onChange={(patch) => setState((current) => ({ ...current, ...patch }))}
+        />
+
+        {state.dueDate && (
+          <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg px-2 py-2 hover:bg-muted/50">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-5 shrink-0 accent-primary"
+              checked={state.remind}
+              onChange={(event) => set("remind", event.target.checked)}
+            />
+            <span className="flex flex-col gap-0.5">
+              <span className="text-sm font-medium">{t("form.remindLabel")}</span>
+              <span className="text-xs text-muted-foreground">{t("form.remindHint")}</span>
+            </span>
+          </label>
+        )}
 
         <ErrorText message={error} />
         <Button type="submit" className="h-11" disabled={pending}>

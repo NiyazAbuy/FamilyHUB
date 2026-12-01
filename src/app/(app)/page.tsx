@@ -19,6 +19,7 @@ import { displayName } from "@/components/shared/user-avatar";
 import { getActiveFamilyForUser, requirePageAuth } from "@/server/auth/page-auth";
 import { getDb } from "@/server/db/client";
 import { getMembers } from "@/server/services/families.service";
+import { getTodayEvents } from "@/server/services/events.service";
 import { getExpiringLots } from "@/server/services/inventory.service";
 import { getActiveItemCount } from "@/server/services/shopping.service";
 import { getTaskCounts } from "@/server/services/tasks.service";
@@ -51,7 +52,7 @@ type ModuleCard = {
 // Summary cards from docs/DESIGN.md §6. Each module fills its card in its own
 // phase; until then the card states plainly that the section is coming.
 const MODULE_CARDS: readonly ModuleCard[] = [
-  { key: "calendar", href: "/calendar", icon: CalendarDays },
+  { key: "calendar", href: "/calendar", icon: CalendarDays, ready: true },
   { key: "tasks", href: "/tasks", icon: ListChecks, ready: true },
   { key: "shopping", href: "/shopping", icon: ShoppingCart, ready: true },
   { key: "inventory", href: "/inventory/expiring", icon: Clock, ready: true },
@@ -67,11 +68,12 @@ async function Dashboard() {
   if (!active) redirect("/onboarding");
 
   const db = getDb();
-  const [members, shoppingCount, expiring, taskCounts] = await Promise.all([
+  const [members, shoppingCount, expiring, taskCounts, todayEvents] = await Promise.all([
     getMembers(db, user.id, active.id),
     getActiveItemCount(db, user.id, active.id),
     getExpiringLots(db, user.id, active.id),
     getTaskCounts(db, user.id, active.id),
+    getTodayEvents(db, user.id, active.id),
   ]);
   const taskSummary = [
     taskCounts.overdue > 0 ? t("cards.tasks.overdue", { count: taskCounts.overdue }) : null,
@@ -82,6 +84,7 @@ async function Dashboard() {
   const counts: Partial<Record<ModuleCard["key"], number>> = {
     shopping: shoppingCount,
     inventory: expiring.lots.length,
+    calendar: todayEvents.occurrences.length,
   };
   const name = user.firstName ?? displayName(user);
   const today = format.dateTime(new Date(), {
@@ -142,7 +145,7 @@ async function Dashboard() {
                   className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
                 />
               </span>
-              {key === "shopping" || key === "inventory" ? (
+              {key === "shopping" || key === "inventory" || key === "calendar" ? (
                 <span
                   className={
                     (counts[key] ?? 0) > 0 ? "text-sm font-medium" : "text-sm text-muted-foreground"

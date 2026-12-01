@@ -15,6 +15,10 @@ describe("migrations", () => {
       WHERE table_schema = 'public' ORDER BY table_name`;
 
     expect(rows.map((row) => row.table_name)).toEqual([
+      "event_exceptions",
+      "event_participants",
+      "event_reminders",
+      "events",
       "families",
       "family_invitations",
       "family_members",
@@ -23,9 +27,11 @@ describe("migrations", () => {
       "inventory_operations",
       "inventory_settings",
       "notification_outbox",
+      "notifications",
       "product_categories",
       "products",
       "purchase_records",
+      "reminders",
       "shopping_items",
       "shopping_lists",
       "shopping_template_items",

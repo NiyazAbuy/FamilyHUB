@@ -35,6 +35,7 @@ const base = {
   visibility: "FAMILY" as const,
   priority: "MEDIUM" as const,
   assigneeIds: [] as string[],
+  remind: true,
 };
 
 async function expectAppError(promise: Promise<unknown>, code: string, reason?: string) {
@@ -88,9 +89,17 @@ describe("tasks", () => {
     expect(assigned[0]?.status).toBe("PENDING");
     expect(assigned[0]?.payload).toEqual({ taskId: id });
     const due = events.filter((e) => e.eventType === "TASK_DUE_SOON");
-    expect(due.map((e) => e.recipientUserId).sort()).toEqual([anna.id, bob.id].sort());
-    // 18:00 Moscow minus one hour = 14:00 UTC.
-    expect(due[0]?.nextAttemptAt.toISOString()).toBe(`${addDays(today(), 2)}T14:00:00.000Z`);
+    expect(new Set(due.map((e) => e.recipientUserId))).toEqual(new Set([anna.id, bob.id]));
+    // Due 18:00 Moscow (15:00 UTC): 09:00, then 3 h, 1 h, 30 min and 10 min before.
+    const day = addDays(today(), 2);
+    expect(
+      due
+        .filter((e) => e.recipientUserId === bob.id)
+        .map((e) => e.nextAttemptAt.toISOString())
+        .sort(),
+    ).toEqual(
+      ["06:00", "12:00", "14:00", "14:30", "14:50"].map((time) => `${day}T${time}:00.000Z`),
+    );
   });
 
   it("lets a member update the status and comment; stale versions conflict", async () => {
@@ -329,17 +338,25 @@ describe("due reminders", () => {
         .from(notificationOutbox)
         .where(and(eq(notificationOutbox.subjectId, id), eq(notificationOutbox.status, "PENDING")));
 
-    // All-day task: reminder at 09:00 Moscow (06:00 UTC) on the due day.
-    expect((await pending()).map((e) => e.nextAttemptAt.toISOString())).toEqual([
-      `${addDays(today(), 3)}T06:00:00.000Z`,
-    ]);
+    // All-day task: more and more frequent towards the end of the due day
+    // (Moscow 09:00 … 23:30 = UTC 06:00 … 20:30).
+    const schedule = (day: string) =>
+      ["06:00", "12:00", "16:00", "18:00", "19:00", "20:00", "20:30"].map(
+        (time) => `${day}T${time}:00.000Z`,
+      );
+    const times = async () => (await pending()).map((e) => e.nextAttemptAt.toISOString()).sort();
+    expect(await times()).toEqual(schedule(addDays(today(), 3)));
 
     const moved = await changeTask(db, anna.id, id, { version: 1, dueDate: addDays(today(), 5) });
-    expect((await pending()).map((e) => e.nextAttemptAt.toISOString())).toEqual([
-      `${addDays(today(), 5)}T06:00:00.000Z`,
-    ]);
+    expect(await times()).toEqual(schedule(addDays(today(), 5)));
 
-    await changeTask(db, anna.id, id, { version: moved.version, status: "COMPLETED" });
+    // Turning reminders off cancels them; turning them on restores them.
+    const off = await changeTask(db, anna.id, id, { version: moved.version, remind: false });
+    expect(await pending()).toEqual([]);
+    const on = await changeTask(db, anna.id, id, { version: off.version, remind: true });
+    expect(await times()).toEqual(schedule(addDays(today(), 5)));
+
+    await changeTask(db, anna.id, id, { version: on.version, status: "COMPLETED" });
     expect(await pending()).toEqual([]);
   });
 

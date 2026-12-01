@@ -7,6 +7,7 @@ import { ThemeSync } from "@/components/theme/theme-watcher";
 import { displayName, UserAvatar } from "@/components/shared/user-avatar";
 
 import { FamilySwitcher } from "./family-switcher";
+import { NotificationBell } from "./notification-bell";
 import { MobileNav, MobileNavView, SidebarNav, SidebarNavView } from "./navigation";
 import { PROFILE_HREF } from "./nav-items";
 import { getShellData } from "./shell-data";
@@ -41,6 +42,14 @@ async function ShellFamily({ className, compact }: { className?: string; compact
       activeId={data.active.id}
       families={data.families.map((family) => ({ id: family.id, name: family.name }))}
     />
+  );
+}
+
+async function ShellBell({ className }: { className?: string }) {
+  const data = await getShellData();
+  if (!data?.active) return null;
+  return (
+    <NotificationBell familyId={data.active.id} initialUnread={data.unread} className={className} />
   );
 }
 
@@ -98,7 +107,12 @@ export async function AppShell({ children }: { children: ReactNode }) {
       </a>
 
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-5 border-r border-sidebar-border bg-sidebar p-3 text-sidebar-foreground md:flex">
-        <BrandLink />
+        <div className="flex items-center justify-between gap-2">
+          <BrandLink />
+          <Suspense fallback={<SkeletonBlock className="size-11 rounded-full" />}>
+            <ShellBell />
+          </Suspense>
+        </div>
         <Suspense fallback={<SkeletonBlock className="h-14" />}>
           <ShellFamily className="px-1" />
         </Suspense>
@@ -117,6 +131,9 @@ export async function AppShell({ children }: { children: ReactNode }) {
           <BrandLink compact />
           <Suspense fallback={<SkeletonBlock className="h-9 flex-1" />}>
             <ShellFamily className="flex-1" compact />
+          </Suspense>
+          <Suspense fallback={<SkeletonBlock className="size-9 rounded-full" />}>
+            <ShellBell />
           </Suspense>
           <Suspense fallback={<SkeletonBlock className="size-9 rounded-full" />}>
             <HeaderAccount />

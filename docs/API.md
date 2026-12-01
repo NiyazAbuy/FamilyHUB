@@ -140,22 +140,22 @@ Private tasks of other members, tasks of other families and unknown IDs all retu
 - `PATCH /task-comments/:commentId` — `{ body }`; `DELETE` → `204`. Only the author: others get `403`.
 - Realtime entity `task`; events about private tasks reach their creator only.
 
-## 7. Calendar and reminders
+## 7. Calendar and reminders (implemented in Phase 7)
 
-- `GET /events?familyId=...&from=...&to=...`
-- `POST /events`
-- `GET /events/:eventId`
-- `PATCH /events/:eventId`
-- `DELETE /events/:eventId`
-- `POST /events/:eventId/participants`
-- `DELETE /events/:eventId/participants/:userId`
-- `PUT /events/:eventId/recurrence`
-- `GET /reminders`
-- `POST /reminders`
-- `PATCH /reminders/:reminderId`
-- `DELETE /reminders/:reminderId`
+Dates and times in requests and responses are wall-clock values in the family time zone. Private events of other members, events of other families and unknown IDs return `404`.
 
-Recurring-series edits must explicitly specify scope: `THIS_OCCURRENCE`, `THIS_AND_FUTURE`, or `ALL`.
+- `GET /families/:familyId/calendar-events?from=YYYY-MM-DD&to=YYYY-MM-DD` (at most 62 days) → `{ today, occurrences }`. Each occurrence: `eventId, occurrenceDate, title, kind, visibility, allDay, startDate, endDate, startTime, endTime, startAt, recurring, age, participants`. (The path differs from the draft `GET /events?familyId=`: `/families/:familyId/events` is the realtime stream, §11.1.)
+- `POST /families/:familyId/calendar-events` — `{ title, description?, kind (EVENT|BIRTHDAY), visibility, allDay, startDate, startTime?, endDate?, endTime?, participantIds, recurrence? { freq, interval, byDay? }, reminders: number[], showAge? }` → `201 { id, occurrenceDate }`. Errors: `START_TIME_REQUIRED`, `END_BEFORE_START`, `PARTICIPANT_NOT_MEMBER`, `PARTICIPANTS_NOT_ALLOWED`, `REMINDER_OFFSET_INVALID`.
+- `GET /events/:eventId?date=` — one occurrence (default: the next one) with `description`, `version`, `recurrence`, `seriesStartDate`, `reminders`, `showAge`.
+- `PATCH /events/:eventId` — the full event fields plus `{ version, scope (THIS_OCCURRENCE|THIS_AND_FUTURE|ALL), occurrenceDate }`; a recurring series requires `occurrenceDate` (`OCCURRENCE_REQUIRED`). Returns `{ id, occurrenceDate }` (a new `id` after `THIS_AND_FUTURE`). Version mismatch → `409`.
+- `DELETE /events/:eventId?scope=&occurrenceDate=` → `204`.
+- `GET /families/:familyId/reminders` — the current user's reminders (active and sent).
+- `POST /families/:familyId/reminders` — `{ title, date, time }` → `201`; a past time → `422 REMINDER_IN_PAST`.
+- `PATCH /reminders/:reminderId` — `{ title, date, time, version }`; `DELETE` → `204`. Other users' reminders → `404`.
+- `GET /me/notifications` → `{ unread, items }` (latest 100: `type, title, occursAt, link, read, createdAt`).
+- `POST /me/notifications/read` — `{ ids? }`; without `ids` marks all as read → `204`.
+- Realtime entities `event`, `reminder` (author only) and `notification` (recipient only).
+- Tasks (§6) accept `remind` (boolean) in create and update.
 
 ## 8. Finance
 
@@ -202,7 +202,7 @@ Parsing must not create shopping items. Only the explicit confirm endpoint may p
 ## 11.1 Realtime (implemented in Phase 4)
 
 - `GET /families/:familyId/events` — Server-Sent Events. Requires a session and family membership; both are re-checked every 30 seconds, and the stream ends with an `event: revoked` after logout or leaving the family.
-- Events: `event: change` with `{ "entity", "id", "op", "listId"? }`, where `entity` is `shopping_list`, `shopping_item`, `product`, `product_category`, `shopping_template`, `inventory` (Phase 5), or `task` (Phase 6), and `op` is `created`, `updated`, or `deleted`. Events contain no record content: clients refetch through the regular API.
+- Events: `event: change` with `{ "entity", "id", "op", "listId"? }`, where `entity` is `shopping_list`, `shopping_item`, `product`, `product_category`, `shopping_template`, `inventory` (Phase 5), `task` (Phase 6), `event`, `reminder`, or `notification` (Phase 7), and `op` is `created`, `updated`, or `deleted`. Events contain no record content: clients refetch through the regular API.
 - Events may carry an internal `userId` (private records); the server delivers them only to that user and never forwards the field.
 - `event: ready` on connect (also after reconnecting, when clients refetch everything); comment heartbeats every 25 seconds.
 

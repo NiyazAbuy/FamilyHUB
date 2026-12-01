@@ -56,7 +56,8 @@
     "cards": {
       "calendar": {
         "title": "Сегодня в календаре",
-        "empty": "Здесь появятся события на сегодня."
+        "empty": "Сегодня событий нет.",
+        "count": "{count, plural, one {# событие сегодня} few {# события сегодня} many {# событий сегодня} other {# события сегодня}}"
       },
       "tasks": {
         "title": "Задачи",
@@ -193,7 +194,9 @@
     "activity": "История",
     "settings": "Настройки",
     "family": "Семья",
-    "profile": "Профиль"
+    "profile": "Профиль",
+    "reminders": "Напоминания",
+    "notifications": "Уведомления"
   },
   "Shell": {
     "skipToContent": "Перейти к содержимому",
@@ -204,7 +207,6 @@
   "ComingSoon": {
     "title": "Раздел появится в следующих версиях",
     "descriptions": {
-      "calendar": "Общий календарь событий и напоминаний.",
       "finance": "Учёт семейных расходов и бюджетов.",
       "notes": "Личные и общие заметки.",
       "activity": "История изменений в семье."
@@ -588,7 +590,9 @@
       "daysLabel": "По дням недели",
       "submitCreate": "Создать задачу",
       "submitEdit": "Сохранить",
-      "created": "Задача «{title}» создана."
+      "created": "Задача «{title}» создана.",
+      "remindLabel": "Напоминать о сроке",
+      "remindHint": "Чем ближе срок, тем чаще напоминания: в день срока с 9:00 и до последних минут."
     },
     "recurrence": {
       "none": "Не повторять",
@@ -657,6 +661,152 @@
       "ONLY_CREATOR_CAN_MAKE_PRIVATE": "Сделать задачу личной может только её автор.",
       "RECURRENCE_NEEDS_DUE_DATE": "Для повторяющейся задачи нужен срок.",
       "CHECKLIST_LIMIT": "В чек-листе может быть не больше 100 пунктов."
+    }
+  },
+  "Calendar": {
+    "title": "Календарь",
+    "description": "События и дни рождения семьи",
+    "viewsLabel": "Вид календаря",
+    "views": {
+      "month": "Месяц",
+      "week": "Неделя",
+      "agenda": "Список"
+    },
+    "previous": "Предыдущий период",
+    "next": "Следующий период",
+    "today": "Сегодня",
+    "newEvent": "Новое событие",
+    "allDay": "Весь день",
+    "more": "ещё {count}",
+    "emptyTitle": "Событий пока нет",
+    "emptyDescription": "Добавьте встречу, поездку или день рождения.",
+    "dayEmpty": "В этот день событий нет.",
+    "periodEmpty": "В этот период событий нет.",
+    "dayEvents": "События {date}",
+    "age": "{count, plural, one {исполняется # год} few {исполняется # года} many {исполняется # лет} other {исполняется # года}}",
+    "kinds": {
+      "EVENT": "Событие",
+      "BIRTHDAY": "День рождения"
+    },
+    "private": "Личное",
+    "recurring": "Повторяется",
+    "timeRange": "{start}–{end}",
+    "untilDate": "до {date}",
+    "form": {
+      "createTitle": "Новое событие",
+      "editTitle": "Изменить событие",
+      "kindLabel": "Тип",
+      "titleLabel": "Название",
+      "titlePlaceholder": "Например, родительское собрание",
+      "birthdayNameLabel": "Чей день рождения",
+      "birthdayPlaceholder": "Например, бабушка Нина",
+      "titleRequired": "Введите название.",
+      "allDayLabel": "Весь день",
+      "startDateLabel": "Дата",
+      "startTimeLabel": "Начало",
+      "endDateLabel": "Дата окончания",
+      "endTimeLabel": "Конец",
+      "birthdayDateLabel": "Дата рождения",
+      "showAgeLabel": "Показывать возраст",
+      "startTimeRequired": "Укажите время начала или отметьте «Весь день».",
+      "descriptionLabel": "Описание",
+      "visibilityLabel": "Кто видит",
+      "visibility": {
+        "FAMILY": "Вся семья",
+        "PRIVATE": "Только я"
+      },
+      "privateHint": "Личное событие видите только вы.",
+      "participantsLabel": "Участники",
+      "participantsHint": "Напоминания получат участники, а если их нет — автор.",
+      "recurrenceLabel": "Повторять",
+      "remindersLabel": "Напомнить",
+      "submitCreate": "Создать событие",
+      "submitEdit": "Сохранить",
+      "created": "Событие «{title}» создано."
+    },
+    "offsets": {
+      "at0": "В момент начала",
+      "at10": "За 10 минут",
+      "at60": "За час",
+      "at1440": "За день",
+      "at10080": "За неделю"
+    },
+    "offsetsAllDay": {
+      "at0": "В день события, в 9:00",
+      "at1440": "За день, в 9:00",
+      "at10080": "За неделю, в 9:00"
+    },
+    "scope": {
+      "editTitle": "Изменить повторяющееся событие",
+      "deleteTitle": "Удалить повторяющееся событие",
+      "description": "Выберите, к каким событиям серии это относится.",
+      "THIS_OCCURRENCE": "Только это событие",
+      "THIS_AND_FUTURE": "Это и следующие",
+      "ALL": "Все события серии"
+    },
+    "detail": {
+      "back": "Календарь",
+      "edit": "Изменить",
+      "delete": "Удалить",
+      "deleteConfirmTitle": "Удалить «{title}»?",
+      "deleteConfirmText": "Событие исчезнет у всех членов семьи.",
+      "deleteConfirmPrivate": "Событие будет удалено.",
+      "participants": "Участники",
+      "noParticipants": "Без участников",
+      "reminders": "Напоминания",
+      "noReminders": "Без напоминаний",
+      "recurrence": "Повторение",
+      "description": "Описание"
+    },
+    "reasons": {
+      "END_BEFORE_START": "Окончание не может быть раньше начала.",
+      "START_TIME_REQUIRED": "Укажите время начала или отметьте «Весь день».",
+      "PARTICIPANTS_NOT_ALLOWED": "В личное событие нельзя добавить других участников.",
+      "PARTICIPANT_NOT_MEMBER": "Участник должен состоять в семье.",
+      "REMINDER_OFFSET_INVALID": "Выберите напоминание из списка.",
+      "OCCURRENCE_REQUIRED": "Не указано, какое событие серии изменить.",
+      "ONLY_CREATOR_CAN_MAKE_PRIVATE": "Сделать событие личным может только его автор."
+    }
+  },
+  "Reminders": {
+    "title": "Напоминания",
+    "description": "Личные напоминания — их видите только вы",
+    "newReminder": "Новое напоминание",
+    "editTitle": "Изменить напоминание",
+    "titleLabel": "О чём напомнить",
+    "titlePlaceholder": "Например, позвонить маме",
+    "titleRequired": "Напишите, о чём напомнить.",
+    "dateLabel": "Дата",
+    "timeLabel": "Время",
+    "dateRequired": "Укажите дату и время.",
+    "submit": "Добавить",
+    "save": "Сохранить",
+    "upcoming": "Предстоящие",
+    "sent": "Уже напомнили",
+    "emptyTitle": "Напоминаний нет",
+    "emptyDescription": "Добавьте напоминание — в нужное время оно придёт в уведомления.",
+    "edit": "Изменить «{title}»",
+    "delete": "Удалить «{title}»",
+    "deleteConfirm": "Удалить напоминание «{title}»?",
+    "deleteText": "Напоминание не придёт.",
+    "created": "Напоминание добавлено.",
+    "reasons": {
+      "REMINDER_IN_PAST": "Это время уже прошло. Выберите время в будущем."
+    }
+  },
+  "Notifications": {
+    "title": "Уведомления",
+    "bellLabel": "Уведомления",
+    "bellUnread": "{count, plural, one {Уведомления: # новое} few {Уведомления: # новых} many {Уведомления: # новых} other {Уведомления: # новых}}",
+    "markAllRead": "Прочитать все",
+    "emptyTitle": "Уведомлений нет",
+    "emptyDescription": "Здесь появятся назначенные вам задачи, напоминания о сроках и событиях.",
+    "unread": "Новое",
+    "types": {
+      "TASK_ASSIGNED": "Вам назначена задача",
+      "TASK_DUE_SOON": "Скоро срок задачи",
+      "EVENT_REMINDER": "Скоро событие",
+      "REMINDER": "Напоминание"
     }
   }
 }

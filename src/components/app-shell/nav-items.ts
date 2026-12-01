@@ -1,4 +1,5 @@
 import {
+  AlarmClock,
   CalendarDays,
   History,
   House,
@@ -18,6 +19,7 @@ export type NavKey =
   | "shopping"
   | "tasks"
   | "calendar"
+  | "reminders"
   | "inventory"
   | "finance"
   | "notes"
@@ -38,6 +40,7 @@ export const PRIMARY_NAV: readonly NavItem[] = [
 // Grouped under "Ещё" on mobile.
 export const MORE_NAV: readonly NavItem[] = [
   { key: "inventory", href: "/inventory", icon: Package },
+  { key: "reminders", href: "/reminders", icon: AlarmClock },
   { key: "finance", href: "/finance", icon: Wallet },
   { key: "notes", href: "/notes", icon: NotebookPen },
   { key: "activity", href: "/activity", icon: History },
