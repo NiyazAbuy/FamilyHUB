@@ -22,6 +22,7 @@ import { isUniqueViolation } from "@/server/db/errors";
 import type { ShoppingItem, ShoppingList } from "@/server/db/schema";
 import { notifyFamily } from "@/server/realtime/notify";
 import { searchProducts } from "@/server/repositories/catalog.repository";
+import { itemsInInventory } from "@/server/repositories/inventory.repository";
 import {
   cancelActivePurchase,
   countActiveItems,
@@ -141,6 +142,8 @@ export type ShoppingItemDto = {
   version: number;
   purchasedAt: string | null;
   purchasedByName: string | null;
+  // The purchase was added to household inventory.
+  inInventory: boolean;
   createdAt: string;
 };
 
@@ -155,7 +158,7 @@ function toListDto(list: ShoppingList): ShoppingListDto {
   };
 }
 
-function toItemDto(item: ShoppingItem | ItemRow): ShoppingItemDto {
+function toItemDto(item: ShoppingItem | ItemRow, inInventory = false): ShoppingItemDto {
   return {
     id: item.id,
     listId: item.listId,
@@ -169,6 +172,7 @@ function toItemDto(item: ShoppingItem | ItemRow): ShoppingItemDto {
     version: item.version,
     purchasedAt: item.purchasedAt?.toISOString() ?? null,
     purchasedByName: "purchasedByName" in item ? item.purchasedByName : null,
+    inInventory,
     createdAt: item.createdAt.toISOString(),
   };
 }
@@ -251,7 +255,15 @@ export async function createShoppingList(
 export async function getShoppingList(db: DbExecutor, userId: string, listId: string) {
   const list = await loadListForMember(db, userId, listId);
   const items = await listItems(db, list.familyId, list.id);
-  return { list: toListDto(list), familyId: list.familyId, items: items.map(toItemDto) };
+  const stocked = await itemsInInventory(
+    db,
+    items.filter((item) => item.status === "PURCHASED").map((item) => item.id),
+  );
+  return {
+    list: toListDto(list),
+    familyId: list.familyId,
+    items: items.map((item) => toItemDto(item, stocked.has(item.id))),
+  };
 }
 
 export async function changeShoppingList(
@@ -481,6 +493,10 @@ export async function restoreShoppingItem(
     if (item.status === "ACTIVE") return toItemDto(item);
 
     if (item.status === "PURCHASED") {
+      // Undoing would leave the stock-in behind; inventory is corrected separately.
+      if ((await itemsInInventory(tx, [itemId])).size > 0) {
+        throw unprocessable("ALREADY_IN_INVENTORY");
+      }
       await cancelActivePurchase(tx, { familyId: item.familyId, itemId, userId });
     }
     const updated = await updateItem(tx, {

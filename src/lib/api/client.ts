@@ -76,6 +76,13 @@ export function errorReasonOf(error: unknown): string | null {
   return null;
 }
 
+// First `details` entry, for reasons that carry values (e.g. `available`).
+export function errorDetailOf(error: unknown): Record<string, unknown> {
+  if (!(error instanceof ApiClientError)) return {};
+  const [first] = error.details;
+  return first && typeof first === "object" ? (first as Record<string, unknown>) : {};
+}
+
 export function newIdempotencyKey(): string {
   return crypto.randomUUID();
 }

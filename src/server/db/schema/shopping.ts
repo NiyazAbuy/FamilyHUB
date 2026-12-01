@@ -20,7 +20,7 @@ import { createdAt, primaryId, timestamptz, updatedAt } from "./columns";
 import { families } from "./families";
 import { users } from "./users";
 
-const unitCheck = (column: unknown) =>
+export const unitCheck = (column: unknown) =>
   sql`${column} IS NULL OR ${column} IN ('pcs', 'kg', 'g', 'l', 'ml', 'pack')`;
 
 const familyRef = () =>
@@ -63,6 +63,8 @@ export const products = pgTable(
     normalizedName: text("normalized_name").notNull(),
     categoryId: uuid("category_id"),
     defaultUnit: text("default_unit"),
+    // Unit of all inventory lots of this product; fixed by the first stock-in.
+    stockUnit: text("stock_unit"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     deletedAt: timestamptz("deleted_at"),
@@ -79,6 +81,7 @@ export const products = pgTable(
       .where(sql`${t.deletedAt} IS NULL`),
     check("products_name_valid", sql`btrim(${t.name}) <> '' AND length(${t.name}) <= 200`),
     check("products_default_unit_valid", unitCheck(t.defaultUnit)),
+    check("products_stock_unit_valid", unitCheck(t.stockUnit)),
   ],
 );
 
@@ -251,6 +254,7 @@ export const purchaseRecords = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
+    unique("purchase_records_family_id_id_unique").on(t.familyId, t.id),
     unique("purchase_records_family_idempotency_unique").on(t.familyId, t.idempotencyKey),
     foreignKey({
       name: "purchase_records_item_fk",

@@ -7,6 +7,8 @@ export const REALTIME_ENTITIES = [
   "product",
   "product_category",
   "shopping_template",
+  // `id` is the product whose stock changed.
+  "inventory",
 ] as const;
 export type RealtimeEntity = (typeof REALTIME_ENTITIES)[number];
 

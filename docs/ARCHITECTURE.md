@@ -214,6 +214,8 @@ All inventory operations must run atomically:
 
 FIFO order: `received_at`, then `created_at`, consuming only lots with positive remaining quantity. A single consumption may create movements against multiple lots in one transaction.
 
+Implementation (Phase 5): each user action is one row in `inventory_operations`, which owns the idempotency key; its movements reference it. Lots are locked with `SELECT … FOR UPDATE` in FIFO order before the available quantity is checked, so concurrent consumptions never oversell. Quantity arithmetic uses exact integer thousandths. Activity and notification outbox records are added with the modules that need them (Phases 8–9).
+
 ## 9. Notifications and background jobs
 
 User-facing HTTP requests must not wait for Telegram or Web Push delivery.

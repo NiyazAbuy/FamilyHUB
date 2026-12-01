@@ -29,6 +29,20 @@
       "when": 1796097414100,
       "tag": "0003_shopping_updated_at",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796100121100,
+      "tag": "0004_inventory",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796100124788,
+      "tag": "0005_inventory_ledger",
+      "breakpoints": true
     }
   ]
 }

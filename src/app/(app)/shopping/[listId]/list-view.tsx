@@ -1,6 +1,14 @@
 "use client";
 
-import { Archive, Check, ChevronRight, Ellipsis, RotateCcw, ShoppingBasket } from "lucide-react";
+import {
+  Archive,
+  Check,
+  ChevronRight,
+  Ellipsis,
+  Package,
+  RotateCcw,
+  ShoppingBasket,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useMemo, useRef, useState } from "react";
@@ -18,6 +26,7 @@ import {
 import type { CategoryDto } from "@/server/services/catalog.service";
 import type { ShoppingItemDto, ShoppingListDto } from "@/server/services/shopping.service";
 
+import { StockInSheet } from "../../inventory/inventory-shared";
 import { ErrorText, useErrorMessage, useQuantityFormatter } from "../shopping-shared";
 
 import { AddItemForm } from "./add-item-form";
@@ -39,6 +48,7 @@ export function ShoppingListView({
 }) {
   const t = useTranslations("Shopping.list");
   const tCommon = useTranslations("Common");
+  const tInventory = useTranslations("Inventory");
   const router = useRouter();
   const errorMessage = useErrorMessage();
   const formatQuantity = useQuantityFormatter();
@@ -51,6 +61,7 @@ export function ShoppingListView({
   const [notice, setNotice] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [actionsOpen, setActionsOpen] = useState(false);
+  const [stockingItem, setStockingItem] = useState<ShoppingItemDto | null>(null);
   // One key per item until the purchase succeeds, so a retry after a network
   // error is recognized by the server instead of buying twice.
   const purchaseKeys = useRef(new Map<string, string>());
@@ -83,6 +94,7 @@ export function ShoppingListView({
     onChange: (event) => {
       if (event.entity === "shopping_item" && event.listId === list.id) void refresh();
       if (event.entity === "shopping_list" && event.id === list.id) void refresh();
+      if (event.entity === "inventory") void refresh();
       if (event.entity === "product_category") {
         void refreshCategories();
         void refresh();
@@ -304,17 +316,37 @@ export function ShoppingListView({
                         : null}
                   </span>
                 </span>
-                {!archived && (
-                  <Button
-                    variant="ghost"
-                    className="h-11 shrink-0 gap-1.5 px-3"
-                    disabled={busyIds.has(item.id)}
-                    aria-label={t("restoreLabel", { name: item.name })}
-                    onClick={() => restore(item)}
-                  >
-                    <RotateCcw aria-hidden />
-                    {t("restore")}
-                  </Button>
+                {item.inInventory ? (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-xs font-medium text-accent-foreground">
+                    <Package aria-hidden className="size-3.5" />
+                    {t("inInventory")}
+                  </span>
+                ) : (
+                  <span className="flex shrink-0 flex-wrap justify-end">
+                    {item.status === "PURCHASED" && (
+                      <Button
+                        variant="ghost"
+                        className="h-11 gap-1.5 px-2.5"
+                        aria-label={t("toInventoryLabel", { name: item.name })}
+                        onClick={() => setStockingItem(item)}
+                      >
+                        <Package aria-hidden />
+                        <span className="hidden min-[380px]:inline">{t("toInventory")}</span>
+                      </Button>
+                    )}
+                    {!archived && (
+                      <Button
+                        variant="ghost"
+                        className="h-11 gap-1.5 px-2.5"
+                        disabled={busyIds.has(item.id)}
+                        aria-label={t("restoreLabel", { name: item.name })}
+                        onClick={() => restore(item)}
+                      >
+                        <RotateCcw aria-hidden />
+                        <span className="hidden min-[380px]:inline">{t("restore")}</span>
+                      </Button>
+                    )}
+                  </span>
                 )}
               </li>
             ))}
@@ -338,6 +370,25 @@ export function ShoppingListView({
             void refresh();
           }}
           onConflict={refresh}
+        />
+      )}
+
+      {stockingItem && (
+        <StockInSheet
+          key={stockingItem.id}
+          open
+          onOpenChange={(open) => !open && setStockingItem(null)}
+          familyId={familyId}
+          shoppingItem={{
+            id: stockingItem.id,
+            name: stockingItem.name,
+            quantity: stockingItem.quantity,
+            unit: stockingItem.unit,
+          }}
+          onDone={() => {
+            setNotice(tInventory("stockIn.done"));
+            void refresh();
+          }}
         />
       )}
 

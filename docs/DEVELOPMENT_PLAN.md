@@ -53,8 +53,8 @@ Steps:
 
 Open issues carried into later phases (require decisions before the relevant phase):
 - ~~Supabase RLS/Realtime authorization with application-managed sessions.~~ Resolved: self-hosting approved; realtime uses SSE + `LISTEN/NOTIFY` behind server-side membership checks (`ARCHITECTURE.md` sections 2.1 and 7).
-- `inventory_movements` idempotency: one FIFO consumption creates several movements with the same key, which conflicts with `UNIQUE (family_id, idempotency_key)`. Proposed: an `inventory_operations` table owns the key; movements reference the operation. Needed before Phase 5.
-- Inventory units: lots of one product may have different units; define a single base unit per product or conversion rules. Needed before Phase 5.
+- ~~`inventory_movements` idempotency~~ Resolved in Phase 5: `inventory_operations` owns the key.
+- ~~Inventory units~~ Resolved in Phase 5: one stock unit per product, no conversion.
 - Duplicate recurrence models (`task_recurrences` vs `recurrence_rules`); missing recurrence exceptions for `THIS_OCCURRENCE` edits; undefined recurring-task instance generation.
 - Missing tables: in-app notification inbox (read/unread), processed Telegram `update_id`s. OIDC `state`/`nonce`/PKCE verifier storage (proposed: signed short-lived HttpOnly cookie).
 - Missing columns: ~~`shopping_items` category (FR-SHOP-03)~~ added in Phase 4; note category (FR-NOTE-02).
@@ -230,6 +230,27 @@ Acceptance:
 - negative stock is impossible;
 - repeated idempotency key does not apply a movement twice;
 - movement ledger matches balances.
+
+Status: implemented; awaiting owner review. Verified with lint, typecheck, format check, unit, integration (FIFO, insufficient stock, retries, concurrent consumption, ledger invariant, append-only privileges, cross-family isolation), and E2E tests (desktop and 320 px).
+
+### Phase 5 — implementation notes (approved plan)
+
+Agreed choices:
+- А. An `inventory_operations` table owns the idempotency key; movements reference the operation.
+- Б. One unit per product (`products.stock_unit`), fixed by the first stock-in; no unit conversion.
+- В. Inventory is tracked for catalog products only; a free-text purchase creates its product when added to inventory.
+- Г. Expiration is a calendar date; "expiring soon" means within 7 days in the family's time zone.
+- Д. At the minimum, the app offers adding the product to a shopping list; nothing is added automatically.
+- Е. Expired stock is highlighted, never written off automatically.
+
+Implemented:
+1. Schema and migrations `0004_inventory`, `0005_inventory_ledger` (see `DATABASE.md` §3), including append-only privileges for the ledger.
+2. `inventory.service.ts`: stock-in (from a product, a new name, or a purchased item), FIFO or single-lot consumption, recount, write-off, lot date/note edits, minimums, overview, product detail, expiring lots. Quantities use exact decimal arithmetic (`src/lib/inventory.ts`, BigInt thousandths).
+3. Shopping integration: «В запасы» on purchased items (once per purchase), `inInventory` flag, undo blocked after stock-in.
+4. UI: `/inventory` (search, «Мало», expiry badges, «В покупки»), `/inventory/[productId]` (lots, use, add lot, recount, edit date, write-off, minimum, movement history), `/inventory/expiring`; the dashboard card shows lots expiring within 7 days.
+5. Realtime signals for inventory changes.
+
+Known limitations: units are not converted (g ↔ kg); movement history shows the last 50 entries; lots emptied by consumption are hidden (their movements stay in the history).
 
 ## Phase 6 — Tasks
 

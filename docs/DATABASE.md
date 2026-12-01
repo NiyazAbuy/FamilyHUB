@@ -145,46 +145,45 @@ Migrations `0002_shopping` and `0003_shopping_updated_at`. Every table below has
 - Index `(family_id, purchased_at DESC)`.
 - Creating a purchase record never creates an `expenses` record.
 
-## 3. Household inventory
+## 3. Household inventory (implemented in Phase 5)
+
+Migrations `0004_inventory` and `0005_inventory_ledger`. Same conventions as shopping: `family_id` on every table and composite same-family foreign keys. `products.stock_unit` (added in `0004`) is the single unit of all lots of a product, fixed by the first stock-in (no unit conversion). Inventory is tracked only for catalog products; adding a free-text purchase creates its product.
 
 ### inventory_lots
-- `id uuid PK`
-- `family_id uuid FK families`
-- `product_id uuid FK products`
+- `id uuid PK`, `family_id uuid FK families`
+- `product_id uuid NOT NULL`, composite FK to `products`
 - `quantity_remaining numeric(12,3) NOT NULL CHECK (quantity_remaining >= 0)`
-- `unit text NULL`
-- `received_at timestamptz NOT NULL`
-- `expires_at timestamptz NULL`
-- `note text NULL`
-- `created_by uuid FK users`
-- `version integer NOT NULL DEFAULT 1`
-- timestamps and `deleted_at`
-- Indexes `(family_id,product_id,expires_at)` and `(family_id,received_at)`.
+- `unit text NOT NULL` (unit code)
+- `received_at timestamptz NOT NULL DEFAULT now()`
+- `expires_on date NULL` — a calendar day; "expiring soon" (7 days) is computed in the family's time zone
+- `note text NULL` (≤1000), `created_by uuid FK users`, `version integer` (optimistic concurrency for date/note edits)
+- `created_at`, `updated_at`, `deleted_at`
+- Indexes `(family_id, product_id, expires_on)` and `(family_id, product_id, received_at)`.
+- The balance changes only through operations and movements.
+
+### inventory_operations
+- `id uuid PK`, `family_id uuid FK families`, `product_id` (composite FK)
+- `type text CHECK IN ('STOCK_IN','CONSUME','ADJUST','WRITE_OFF')`
+- `quantity numeric(12,3) NOT NULL CHECK (quantity >= 0)` — requested amount, or the counted amount for a recount
+- `idempotency_key text NOT NULL`, unique `(family_id, idempotency_key)` — the operation owns the key, so one FIFO consumption can create several movements (resolves the Phase 1 open issue)
+- `purchase_record_id uuid NULL`, composite FK to `purchase_records`; unique when set — a purchase is added to inventory once
+- `created_by`, `created_at`.
 
 ### inventory_movements
-- `id uuid PK`
-- `family_id uuid FK families`
-- `lot_id uuid FK inventory_lots`
+- `id uuid PK`, `family_id uuid FK families`
+- `operation_id`, `lot_id` — composite FKs
 - `type text CHECK IN ('IN','OUT','ADJUSTMENT','EXPIRED')`
-- `quantity_delta numeric(12,3) NOT NULL CHECK (quantity_delta <> 0)`
-- `reason text NULL`
-- `source_type text NULL`
-- `source_id uuid NULL`
-- `idempotency_key text NOT NULL`
-- `created_by uuid FK users`
-- `created_at`
-- Unique `(family_id,idempotency_key)`.
-- IN must be positive; OUT and EXPIRED must be negative; ADJUSTMENT may be positive or negative.
+- `quantity_delta numeric(12,3)`: IN positive; OUT and EXPIRED negative; ADJUSTMENT non-zero
+- `created_by`, `created_at`
+- Invariant (tested): for every lot, `sum(quantity_delta) = quantity_remaining`.
+
+Operations and movements are append-only for the application: `0005` revokes `UPDATE`, `DELETE`, `TRUNCATE` from `familyhub_app`.
 
 ### inventory_settings
-- `id uuid PK`
-- `family_id uuid FK families`
-- `product_id uuid FK products`
-- `minimum_quantity numeric(12,3) NOT NULL DEFAULT 0 CHECK (minimum_quantity >= 0)`
-- `unit text NULL`
-- `auto_add_to_shopping boolean NOT NULL DEFAULT false`
-- timestamps
-- Unique `(family_id,product_id)`.
+- `id uuid PK`, `family_id uuid FK families`, `product_id` (composite FK)
+- `minimum_quantity numeric(12,3) NOT NULL DEFAULT 0 CHECK (minimum_quantity >= 0)` — "Мало" when the balance is at or below a positive minimum
+- `created_at`, `updated_at`; unique `(family_id, product_id)`.
+- `auto_add_to_shopping` from the original draft is not implemented: the app only offers adding to shopping (owner decision, Phase 5).
 
 ## 4. Tasks
 

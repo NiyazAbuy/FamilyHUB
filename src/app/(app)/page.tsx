@@ -19,6 +19,7 @@ import { displayName } from "@/components/shared/user-avatar";
 import { getActiveFamilyForUser, requirePageAuth } from "@/server/auth/page-auth";
 import { getDb } from "@/server/db/client";
 import { getMembers } from "@/server/services/families.service";
+import { getExpiringLots } from "@/server/services/inventory.service";
 import { getActiveItemCount } from "@/server/services/shopping.service";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -52,7 +53,7 @@ const MODULE_CARDS: readonly ModuleCard[] = [
   { key: "calendar", href: "/calendar", icon: CalendarDays },
   { key: "tasks", href: "/tasks", icon: ListChecks },
   { key: "shopping", href: "/shopping", icon: ShoppingCart, ready: true },
-  { key: "inventory", href: "/inventory/expiring", icon: Clock },
+  { key: "inventory", href: "/inventory/expiring", icon: Clock, ready: true },
   { key: "activity", href: "/activity", icon: History },
 ];
 
@@ -65,10 +66,15 @@ async function Dashboard() {
   if (!active) redirect("/onboarding");
 
   const db = getDb();
-  const [members, shoppingCount] = await Promise.all([
+  const [members, shoppingCount, expiring] = await Promise.all([
     getMembers(db, user.id, active.id),
     getActiveItemCount(db, user.id, active.id),
+    getExpiringLots(db, user.id, active.id),
   ]);
+  const counts: Partial<Record<ModuleCard["key"], number>> = {
+    shopping: shoppingCount,
+    inventory: expiring.lots.length,
+  };
   const name = user.firstName ?? displayName(user);
   const today = format.dateTime(new Date(), {
     weekday: "long",
@@ -128,15 +134,15 @@ async function Dashboard() {
                   className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
                 />
               </span>
-              {key === "shopping" ? (
+              {key === "shopping" || key === "inventory" ? (
                 <span
                   className={
-                    shoppingCount > 0 ? "text-sm font-medium" : "text-sm text-muted-foreground"
+                    (counts[key] ?? 0) > 0 ? "text-sm font-medium" : "text-sm text-muted-foreground"
                   }
                 >
-                  {shoppingCount > 0
-                    ? t("cards.shopping.count", { count: shoppingCount })
-                    : t("cards.shopping.empty")}
+                  {(counts[key] ?? 0) > 0
+                    ? t(`cards.${key}.count`, { count: counts[key] ?? 0 })
+                    : t(`cards.${key}.empty`)}
                 </span>
               ) : (
                 <span className="text-sm text-muted-foreground">{t(`cards.${key}.empty`)}</span>

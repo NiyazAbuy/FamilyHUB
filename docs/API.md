@@ -107,18 +107,21 @@ History:
 
 Units: `pcs`, `kg`, `g`, `l`, `ml`, `pack`. Quantities are decimal strings (`"1.5"`, up to 3 decimals; a comma is accepted).
 
-## 5. Inventory
+## 5. Inventory (implemented in Phase 5)
 
-- `GET /inventory?familyId=...&query=...`
-- `GET /inventory/expiring?familyId=...&days=7`
-- `GET /inventory/history?familyId=...&productId=...`
-- `POST /inventory/lots` — requires `Idempotency-Key`.
-- `PATCH /inventory/lots/:lotId` — metadata only; do not bypass the movement ledger.
-- `POST /inventory/movements` — requires `Idempotency-Key`; accepts product, type, quantity, unit, FIFO strategy, and reason.
-- `GET /inventory/settings`
-- `PUT /inventory/settings/:productId`
+All mutations run in one transaction with row locks; operations that change quantities require `Idempotency-Key` (a repeat returns the original result with `replayed: true`; the same key for another action → `422 IDEMPOTENCY_KEY_REUSED`). Records of other families return `404`.
 
-All inventory mutations must be atomic and server-side.
+- `GET /families/:familyId/inventory?query=...` — products that were ever stocked or have a minimum: `{ productId, name, unit, balance, minimumQuantity, lowStock, nearestExpiry, expiry }`.
+- `GET /families/:familyId/inventory/expiring?days=7` — `{ today, lots }`, lots with stock expiring by `today + days` (including expired), in the family's time zone.
+- `POST /families/:familyId/inventory/stock-in` — exactly one of `productId`, `productName` (finds or creates the catalog product), `shoppingItemId` (adds that item's purchase; once per purchase); plus `quantity`, `unit?`, `expiresOn?` (YYYY-MM-DD), `note?` → `201 { productId, replayed }`. A unit different from the product's stock unit → `422 UNIT_MISMATCH` with `unit`. Errors: `ITEM_NOT_PURCHASED`, `ALREADY_IN_INVENTORY`, `PRODUCT_NOT_FOUND`.
+- `GET /inventory/products/:productId` — balance, minimum, lots with stock (FIFO order), last 50 movements.
+- `POST /inventory/products/:productId/consume` — `{ quantity, lotId? }`. FIFO by `received_at`, then `created_at`; `lotId` consumes from one lot. Not enough stock → `422 INSUFFICIENT_STOCK` with `available`; nothing changes.
+- `PUT /inventory/products/:productId/settings` — `{ minimumQuantity }` → `204`.
+- `PATCH /inventory/lots/:lotId` — `{ version, expiresOn?, note? }`; metadata only. Version mismatch → `409`.
+- `POST /inventory/lots/:lotId/adjust` — `{ actualQuantity }` (recount; may be `0`).
+- `POST /inventory/lots/:lotId/write-off` — writes off the remaining quantity (`EXPIRED` movement). Empty lot → `422 NOTHING_TO_WRITE_OFF`.
+- Shopping: items carry `inInventory`; returning a purchase that was added to inventory → `422 ALREADY_IN_INVENTORY`.
+- Realtime entity `inventory` (`id` = product).
 
 ## 6. Tasks
 
