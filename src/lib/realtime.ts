@@ -14,6 +14,10 @@ export const REALTIME_ENTITIES = [
   "reminder",
   // Sent to the recipient only (`userId`).
   "notification",
+  // Any finance change (expenses, categories, budgets); `id` is informational.
+  "finance",
+  "note",
+  "activity",
 ] as const;
 export type RealtimeEntity = (typeof REALTIME_ENTITIES)[number];
 

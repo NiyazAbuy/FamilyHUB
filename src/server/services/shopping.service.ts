@@ -21,6 +21,7 @@ import type { Database, DbExecutor } from "@/server/db/client";
 import { isUniqueViolation } from "@/server/db/errors";
 import type { ShoppingItem, ShoppingList } from "@/server/db/schema";
 import { notifyFamily } from "@/server/realtime/notify";
+import { logActivity } from "@/server/repositories/activity.repository";
 import { searchProducts } from "@/server/repositories/catalog.repository";
 import { itemsInInventory } from "@/server/repositories/inventory.repository";
 import {
@@ -248,6 +249,13 @@ export async function createShoppingList(
     await requireFamilyMembership(tx, userId, familyId);
     const list = await insertList(tx, { familyId, title: input.title, createdBy: userId });
     await notifyFamily(tx, { familyId, entity: "shopping_list", id: list.id, op: "created" });
+    await logActivity(tx, {
+      familyId,
+      userId,
+      action: "shopping_list.created",
+      entityId: list.id,
+      metadata: { title: list.title },
+    });
     return toListDto(list);
   });
 }
@@ -285,6 +293,15 @@ export async function changeShoppingList(
       patch: { title: input.title, status: input.status },
     });
     if (!updated) throw new AppError("CONFLICT", "Shopping list was changed by someone else");
+    if (list.status !== "ARCHIVED" && updated.status === "ARCHIVED") {
+      await logActivity(tx, {
+        familyId: list.familyId,
+        userId,
+        action: "shopping_list.archived",
+        entityId: listId,
+        metadata: { title: updated.title },
+      });
+    }
     await notifyFamily(tx, {
       familyId: list.familyId,
       entity: "shopping_list",
@@ -463,6 +480,13 @@ export async function purchaseShoppingItem(
         idempotencyKey,
       });
       await touchList(tx, familyId, item.listId);
+      await logActivity(tx, {
+        familyId,
+        userId,
+        action: "shopping_item.purchased",
+        entityId: itemId,
+        metadata: { title: item.name },
+      });
       await notifyFamily(tx, {
         familyId,
         entity: "shopping_item",

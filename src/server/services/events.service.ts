@@ -38,6 +38,7 @@ import { uuidSchema } from "@/lib/validation/http";
 import type { Database, DbExecutor } from "@/server/db/client";
 import type { Event, EventException, Family } from "@/server/db/schema";
 import { notifyFamily } from "@/server/realtime/notify";
+import { logActivity } from "@/server/repositories/activity.repository";
 import {
   deleteExceptions,
   findEventById,
@@ -337,6 +338,24 @@ async function lockEventForMember(db: DbExecutor, userId: string, eventId: strin
   return { event, family };
 }
 
+// Family history; private events are never recorded.
+async function logEvent(
+  db: DbExecutor,
+  event: Event,
+  userId: string,
+  action: "event.created" | "event.updated" | "event.deleted",
+  title: string = event.title,
+) {
+  if (event.visibility === "PRIVATE") return;
+  await logActivity(db, {
+    familyId: event.familyId,
+    userId,
+    action,
+    entityId: event.id,
+    metadata: { title },
+  });
+}
+
 async function signalEvent(db: DbExecutor, event: Event, op: "created" | "updated" | "deleted") {
   await notifyFamily(db, {
     familyId: event.familyId,
@@ -437,6 +456,7 @@ export async function createEvent(
     await replaceEventReminders(tx, { familyId, eventId: event.id, offsets: reminders });
     await scheduleEventReminders(tx, event);
     await signalEvent(tx, event, "created");
+    await logEvent(tx, event, userId, "event.created");
     return { id: event.id, occurrenceDate: upcomingOccurrence(event, todayIn(family.timezone)) };
   });
 }
@@ -514,6 +534,7 @@ export async function changeEvent(
       if (updated) {
         await scheduleEventReminders(tx, updated);
         await signalEvent(tx, updated, "updated");
+        await logEvent(tx, updated, userId, "event.updated", patch.title);
       }
       return { id: event.id, occurrenceDate };
     }
@@ -540,6 +561,7 @@ export async function changeEvent(
       await scheduleEventReminders(tx, created);
       await signalEvent(tx, event, "updated");
       await signalEvent(tx, created, "created");
+      await logEvent(tx, created, userId, "event.updated");
       return { id: created.id, occurrenceDate: anchorOf(created) };
     }
 
@@ -583,6 +605,7 @@ export async function changeEvent(
       await signalEvent(tx, { ...updated, visibility: "FAMILY" }, "updated");
     }
     await signalEvent(tx, updated, "updated");
+    await logEvent(tx, updated, userId, "event.updated");
     return {
       id: event.id,
       // Birthdays are edited through their first date; open the next one.
@@ -640,6 +663,7 @@ export async function removeEvent(
       });
     }
     await signalEvent(tx, event, scope === "ALL" ? "deleted" : "updated");
+    await logEvent(tx, event, userId, "event.deleted");
   });
 }
 

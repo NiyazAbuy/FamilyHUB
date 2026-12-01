@@ -93,7 +93,7 @@ test.describe("Pages", () => {
     await expect(page.getByText(ru.Calendar.dayEmpty)).toBeVisible();
 
     await page.goto("/finance");
-    await expect(page.getByRole("heading", { name: ru.ComingSoon.title })).toBeVisible();
+    await expect(page.getByRole("heading", { name: ru.Finance.emptyTitle })).toBeVisible();
   });
 
   test("every signed-in page is Russian and has no horizontal overflow", async ({

@@ -57,13 +57,13 @@ Open issues carried into later phases (require decisions before the relevant pha
 - ~~Inventory units~~ Resolved in Phase 5: one stock unit per product, no conversion.
 - ~~Duplicate recurrence models; undefined recurring-task instance generation~~ Resolved in Phase 6 for tasks (series + instances created on close). Recurrence exceptions for calendar events remain for Phase 7.
 - Missing tables: ~~in-app notification inbox~~ (`notifications`, Phase 7), ~~processed Telegram `update_id`s~~ (`telegram_updates`, Phase 8). OIDC `state`/`nonce`/PKCE verifier storage (proposed: signed short-lived HttpOnly cookie).
-- Missing columns: ~~`shopping_items` category (FR-SHOP-03)~~ added in Phase 4; note category (FR-NOTE-02).
+- Missing columns: ~~`shopping_items` category (FR-SHOP-03)~~ added in Phase 4; ~~note category (FR-NOTE-02)~~ covered by tags (Phase 9).
 - Private records with `family_id = NULL`: resolved for tasks in Phase 6 (private tasks keep `family_id`, visible to the creator only); apply the same rule to later modules.
 - ~~Child tables without `family_id`~~ Task child tables carry `family_id` since Phase 6. Originally: child tables without `family_id` complicate realtime event routing and same-family checks. Shopping tables (including template items) use `family_id` with composite foreign keys since Phase 4; apply the same pattern to later modules.
 - Same-family composite foreign keys need `UNIQUE (id, family_id)` on parent tables; soft-deleted tables need partial unique indexes.
-- Multi-currency finance summaries and overlapping budgets are undefined.
+- ~~Multi-currency finance summaries and overlapping budgets~~ Resolved in Phase 9: family currency without conversion, monthly budgets.
 - Recipient of reminders with `user_id = NULL`; voluntary leaving a family and reassignment of tasks.
-- Append-only activity log is enforced through database role privileges (`ARCHITECTURE.md` section 6); implement with the activity log in Phase 9.
+- ~~Append-only activity log~~ Implemented in Phase 9 (`REVOKE UPDATE, DELETE, TRUNCATE` for the application role).
 - API family context is passed inconsistently (`?familyId=` vs none); choose one convention.
 - Telegram OIDC (`https://oauth.telegram.org`, code flow + PKCE, RS256, `aud` = bot ID) requires an HTTPS redirect URI registered in @BotFather; local testing likely needs a tunnel.
 - Web Push on iOS requires an installed PWA.
@@ -373,6 +373,25 @@ Acceptance:
 - totals are correct by period/category;
 - private notes are invisible to other family members;
 - ordinary users cannot modify activity history.
+
+Status: implemented; awaiting owner review. Verified with lint, typecheck, format check, unit (exact money arithmetic, month ranges), integration (manual-only expenses, idempotent creation, totals by month/category/payer/budget, versions, cross-family checks, private notes hidden in lists, search and direct access, activity content and privileges), and E2E tests (desktop and 320 px).
+
+### Phase 9 — implementation notes (approved plan)
+
+Agreed choices:
+- А. Expenses in the family currency; no conversion; other currencies are reported separately.
+- Б. Monthly budgets: one overall and one per category, valid every month.
+- В. Family expense categories with optional suggested defaults; expenses are manual only; any member edits or deletes them.
+- Г. Month summary with category donut, budget progress, payers and a 6-month trend (Recharts).
+- Д. Private and family notes with tags (instead of a category), pinning and search.
+- Е. Append-only activity history written with every important shared action; private records and note contents are never logged.
+
+Implemented:
+1. Migrations `0012_finance_notes_activity`, `0013_activity_append_only`.
+2. `finance.service.ts`, `notes.service.ts`, `activity.service.ts`; activity logging added to families (joining), shopping, inventory, tasks, calendar, finance and notes.
+3. UI: `/finance` (summary, charts, budgets, categories, expenses), `/notes`, `/notes/[noteId]`, `/activity` (filters, paging); the dashboard history card shows the latest action. The "coming soon" placeholder is removed: every section is implemented.
+
+Known limitations: no currency conversion; budgets are monthly only; note search uses `ILIKE` (no Russian morphology); history entries keep the title at the time of the action.
 
 ## Phase 10 — Voice input
 

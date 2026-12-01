@@ -19,7 +19,6 @@
     "home": "Главная",
     "retry": "Попробовать снова",
     "toHome": "На главную",
-    "soon": "Скоро",
     "close": "Закрыть",
     "delete": "Удалить",
     "deleting": "Удаление…",
@@ -77,7 +76,8 @@
       },
       "activity": {
         "title": "Недавние действия",
-        "empty": "Здесь появятся последние изменения в семье."
+        "empty": "Здесь появятся последние изменения в семье.",
+        "latest": "{actor}: {action}"
       }
     }
   },
@@ -204,14 +204,6 @@
     "familyLabel": "Семья",
     "profile": "Профиль",
     "openProfile": "Открыть профиль"
-  },
-  "ComingSoon": {
-    "title": "Раздел появится в следующих версиях",
-    "descriptions": {
-      "finance": "Учёт семейных расходов и бюджетов.",
-      "notes": "Личные и общие заметки.",
-      "activity": "История изменений в семье."
-    }
   },
   "Settings": {
     "title": "Настройки",
@@ -880,5 +872,187 @@
     "pushEnabled": "Включены на этом устройстве",
     "channelEnabled": "Присылать уведомления",
     "lastFailure": "Последняя доставка не удалась: {date}"
+  },
+  "Finance": {
+    "title": "Финансы",
+    "description": "Расходы и бюджеты семьи",
+    "addExpense": "Добавить расход",
+    "previousMonth": "Предыдущий месяц",
+    "nextMonth": "Следующий месяц",
+    "spent": "Потрачено",
+    "ofBudget": "из {budget}",
+    "left": "Осталось {amount}",
+    "over": "Перерасход {amount}",
+    "noBudget": "Общий бюджет не задан",
+    "otherCurrencies": "Также в других валютах: {list}",
+    "byCategory": "По категориям",
+    "byPayer": "Кто платил",
+    "trend": "Последние 6 месяцев",
+    "expenses": "Расходы",
+    "noCategory": "Без категории",
+    "allCategories": "Все категории",
+    "allPayers": "Все участники",
+    "filterCategory": "Категория",
+    "filterPayer": "Кто платил",
+    "emptyTitle": "Расходов за этот месяц нет",
+    "emptyDescription": "Расходы вносятся вручную — покупки из списка не превращаются в расходы сами.",
+    "nothingFound": "По выбранным фильтрам расходов нет.",
+    "edit": "Изменить расход {amount}",
+    "delete": "Удалить расход {amount}",
+    "deleteConfirm": "Удалить расход {amount}?",
+    "deleteText": "Расход исчезнет из итогов у всех членов семьи.",
+    "chartLabel": "Доли категорий в расходах за месяц",
+    "trendLabel": "Расходы по месяцам",
+    "form": {
+      "createTitle": "Новый расход",
+      "editTitle": "Изменить расход",
+      "amountLabel": "Сумма, {currency}",
+      "amountRequired": "Введите сумму больше нуля, например 1250 или 99,90.",
+      "categoryLabel": "Категория",
+      "paidByLabel": "Кто платил",
+      "dateLabel": "Дата",
+      "commentLabel": "Комментарий",
+      "submitCreate": "Добавить",
+      "submitEdit": "Сохранить",
+      "me": "{name} (вы)"
+    },
+    "manage": {
+      "open": "Категории и бюджеты",
+      "title": "Категории и бюджеты",
+      "description": "Бюджет — лимит расходов на каждый месяц.",
+      "overall": "Общий бюджет на месяц",
+      "budgetLabel": "Бюджет для «{name}»",
+      "budgetPlaceholder": "Без лимита",
+      "saveBudget": "Сохранить бюджет",
+      "budgetSaved": "Бюджет сохранён.",
+      "newCategory": "Новая категория",
+      "add": "Добавить",
+      "defaults": "Добавить стандартные категории",
+      "rename": "Переименовать «{name}»",
+      "delete": "Удалить «{name}»",
+      "deleteConfirm": "Удалить категорию «{name}»?",
+      "deleteText": "Старые расходы сохранят название категории, бюджет этой категории будет удалён.",
+      "empty": "Категорий пока нет."
+    },
+    "reasons": {
+      "CATEGORY_NOT_FOUND": "Эта категория больше недоступна. Выберите другую.",
+      "PAYER_NOT_MEMBER": "Плательщик должен состоять в семье.",
+      "DUPLICATE_NAME": "Такая категория уже есть."
+    }
+  },
+  "Notes": {
+    "title": "Заметки",
+    "description": "Семейные и личные записи",
+    "newNote": "Новая заметка",
+    "searchLabel": "Поиск заметок",
+    "searchPlaceholder": "Найти по тексту или тегу",
+    "viewsLabel": "Какие заметки показать",
+    "views": {
+      "all": "Все",
+      "family": "Семейные",
+      "private": "Личные"
+    },
+    "tagsLabel": "Теги",
+    "allTags": "Все теги",
+    "pinned": "Закреплена",
+    "private": "Личная",
+    "emptyTitle": "Заметок пока нет",
+    "emptyDescription": "Сохраните важное: пароль от Wi-Fi для гостей, размеры одежды детей, рецепты.",
+    "nothingFound": "Ничего не найдено.",
+    "updated": "Изменена {date}",
+    "author": "Автор: {name}",
+    "back": "Все заметки",
+    "edit": "Изменить",
+    "pin": "Закрепить",
+    "unpin": "Открепить",
+    "delete": "Удалить",
+    "deleteConfirm": "Удалить заметку «{title}»?",
+    "deleteText": "Заметка будет удалена.",
+    "form": {
+      "createTitle": "Новая заметка",
+      "titleLabel": "Заголовок",
+      "titleRequired": "Введите заголовок.",
+      "contentLabel": "Текст",
+      "tagsLabel": "Теги",
+      "tagsHint": "Через запятую, например: дом, рецепты",
+      "visibilityLabel": "Кто видит",
+      "visibility": {
+        "FAMILY": "Вся семья",
+        "PRIVATE": "Только я"
+      },
+      "privateHint": "Личную заметку видите только вы.",
+      "pinLabel": "Закрепить вверху списка",
+      "submitCreate": "Создать",
+      "submitEdit": "Сохранить",
+      "cancel": "Отмена"
+    },
+    "reasons": {
+      "ONLY_OWNER_CAN_CHANGE_VISIBILITY": "Изменить, кто видит заметку, может только её автор."
+    }
+  },
+  "Activity": {
+    "title": "История",
+    "description": "Важные действия в семье",
+    "sectionLabel": "Раздел",
+    "allSections": "Все разделы",
+    "actorLabel": "Участник",
+    "allActors": "Все участники",
+    "fromLabel": "С",
+    "toLabel": "По",
+    "loadMore": "Показать ещё",
+    "emptyTitle": "Пока ничего не произошло",
+    "emptyDescription": "Здесь появятся покупки, выполненные задачи, расходы и другие важные действия.",
+    "nothingFound": "По выбранным фильтрам ничего нет.",
+    "unknownActor": "Бывший участник",
+    "sections": {
+      "family": "Семья",
+      "shopping": "Покупки",
+      "inventory": "Запасы",
+      "tasks": "Задачи",
+      "calendar": "Календарь",
+      "finance": "Финансы",
+      "notes": "Заметки"
+    },
+    "actions": {
+      "family": {
+        "member_joined": "Присоединение к семье"
+      },
+      "shopping_list": {
+        "created": "Новый список покупок «{title}»",
+        "archived": "Список «{title}» перенесён в архив"
+      },
+      "shopping_item": {
+        "purchased": "Куплено: {title}"
+      },
+      "inventory": {
+        "stocked": "В запасы добавлено: {title}, {quantity}",
+        "consumed": "Из запасов использовано: {title}, {quantity}",
+        "written_off": "Списано из запасов: {title}, {quantity}"
+      },
+      "task": {
+        "created": "Новая задача «{title}»",
+        "assigned": "Задача «{title}» назначена: {assignees}",
+        "completed": "Выполнена задача «{title}»",
+        "deleted": "Удалена задача «{title}»"
+      },
+      "event": {
+        "created": "Новое событие «{title}»",
+        "updated": "Изменено событие «{title}»",
+        "deleted": "Удалено событие «{title}»"
+      },
+      "expense": {
+        "created": "Добавлен расход {amount}",
+        "updated": "Изменён расход {amount}",
+        "deleted": "Удалён расход {amount}"
+      },
+      "budget": {
+        "updated": "Изменён бюджет"
+      },
+      "note": {
+        "created": "Новая заметка «{title}»",
+        "updated": "Изменена заметка «{title}»",
+        "deleted": "Удалена заметка «{title}»"
+      }
+    }
   }
 }

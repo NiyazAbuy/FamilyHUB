@@ -157,31 +157,23 @@ Dates and times in requests and responses are wall-clock values in the family ti
 - Realtime entities `event`, `reminder` (author only) and `notification` (recipient only).
 - Tasks (§6) accept `remind` (boolean) in create and update.
 
-## 8. Finance
+## 8. Finance (implemented in Phase 9)
 
-- `GET /expenses?familyId=...&from=...&to=...&categoryId=...`
-- `POST /expenses`
-- `PATCH /expenses/:expenseId`
-- `DELETE /expenses/:expenseId`
-- `GET /expense-categories`
-- `POST /expense-categories`
-- `GET /budgets`
-- `POST /budgets`
-- `PATCH /budgets/:budgetId`
-- `GET /finance/summary?period=month&date=YYYY-MM-DD`
+- `GET /families/:familyId/finance?month=YYYY-MM&categoryId=&paidBy=` → `{ month, today, currency, total, otherCurrencies, overallBudget, byCategory[{ categoryId, name, total, count, budget, percentOfBudget }], byPayer, trend (6 months), expenses, categories }`. Amounts are decimal strings.
+- `POST /families/:familyId/expenses` — `{ amount ("1 250,50" accepted), categoryId?, paidBy?, expenseDate, comment? }` → `201 { id, created }`; optional `Idempotency-Key`. Errors: `CATEGORY_NOT_FOUND`, `PAYER_NOT_MEMBER`.
+- `PATCH /expenses/:expenseId` — the same fields plus `version` (409 on mismatch); `DELETE` → `204` (soft).
+- `GET|POST /families/:familyId/expense-categories`; `POST /families/:familyId/expense-categories/defaults`; `PATCH|DELETE /families/:familyId/expense-categories/:categoryId`. Duplicate names → `DUPLICATE_NAME`.
+- `PUT /families/:familyId/budgets` — `{ categoryId | null, amount | null }` sets or removes a monthly budget.
+- Expense creation is manual only. Purchases never create expenses.
+- Realtime entity `finance`.
 
-Expense creation is manual. Do not create expenses from purchase events.
+## 9. Notes and activity (implemented in Phase 9)
 
-## 9. Notes and activity
-
-- `GET /notes?visibility=PRIVATE|FAMILY&query=...`
-- `POST /notes`
-- `GET /notes/:noteId`
-- `PATCH /notes/:noteId`
-- `DELETE /notes/:noteId`
-- `GET /activity?familyId=...&entityType=...&actorId=...&from=...&to=...`
-
-The server must verify private note ownership. Activity history is read-only for ordinary users.
+- `GET /families/:familyId/notes?view=all|family|private&query=&tag=` → `{ notes, tags }` (family notes and the caller's private notes; pinned first).
+- `POST /families/:familyId/notes` — `{ title, content, tags, visibility, isPinned }` → `201 { id }`.
+- `GET|PATCH|DELETE /notes/:noteId` — `PATCH` takes `version` (409 on mismatch); someone else's private note → `404`; changing visibility by a non-owner → `ONLY_OWNER_CAN_CHANGE_VISIBILITY`.
+- `GET /families/:familyId/activity?section=&actorId=&from=&to=&cursor=&limit=` → `{ entries, nextCursor }`. Read-only: there are no write endpoints.
+- Realtime entities `note` (private notes reach their owner only) and `activity`.
 
 ## 10. Voice
 

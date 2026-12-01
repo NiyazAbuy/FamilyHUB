@@ -254,71 +254,37 @@ Recurring edits and deletions name a scope: `THIS_OCCURRENCE` writes an exceptio
 
 The original draft `reminders` table with `event_id`/`task_id` is replaced by `event_reminders` and the escalating task reminders (§4, `notification_outbox`).
 
-## 6. Finance
+## 6. Finance (implemented in Phase 9)
+
+Migrations `0012_finance_notes_activity` and `0013_activity_append_only`.
 
 ### expense_categories
-- `id uuid PK`
-- `family_id uuid FK families`
-- `name text NOT NULL`
-- `icon text NULL`
-- timestamps and `deleted_at`
-- Unique active `(family_id,lower(name))`.
+- `id`, `family_id`, `name` (≤60), `sort_order`, timestamps, `deleted_at`; unique active `(family_id, lower(name))`; `UNIQUE (family_id, id)` for composite foreign keys.
+- Deleting a category is soft: old expenses keep its name; its budget is removed. Suggested defaults (Продукты, Дом, Транспорт, Здоровье, Дети, Развлечения, Одежда, Прочее) are added only on request.
 
 ### expenses
-- `id uuid PK`
-- `family_id uuid FK families`
-- `amount numeric(14,2) NOT NULL CHECK (amount > 0)`
-- `currency char(3) NOT NULL`
-- `category_id uuid FK expense_categories NULL`
-- `paid_by uuid FK users`
-- `expense_date date NOT NULL`
-- `comment text NULL`
-- `purchase_record_id uuid FK purchase_records NULL` — optional reference only
-- `created_by uuid FK users`
-- timestamps and `deleted_at`
-- Indexes `(family_id,expense_date DESC)` and `(family_id,category_id,expense_date)`.
+- `id`, `family_id`, `amount numeric(14,2) CHECK (amount > 0)`, `currency char(3)` (the family currency at creation; no conversion), `category_id` (composite FK, nullable), `paid_by FK users` (an active member when set), `expense_date date`, `comment` (≤1000), `created_by`, `idempotency_key` (optional, unique per family), `version`, timestamps, `deleted_at`.
+- Indexes `(family_id, expense_date DESC)` and `(family_id, category_id, expense_date)`.
+- Expenses are created only by an explicit request; purchases never create them. The draft `purchase_record_id` reference is not implemented.
 
 ### budgets
-- `id uuid PK`
-- `family_id uuid FK families`
-- `category_id uuid FK expense_categories NULL` — null means overall family budget
-- `amount numeric(14,2) NOT NULL CHECK (amount > 0)`
-- `currency char(3) NOT NULL`
-- `period_start date NOT NULL`
-- `period_end date NOT NULL`
-- timestamps
-- CHECK `period_end >= period_start`.
+- Monthly limits (owner decision Б): `id`, `family_id`, `category_id` (NULL = the whole family), `amount numeric(14,2) > 0`, `currency`, timestamps; `UNIQUE NULLS NOT DISTINCT (family_id, category_id)` — one overall budget and one per category, applied to every month, so budgets cannot overlap. Replaces the draft `period_start`/`period_end`.
+
+Totals are computed with SQL `sum()` on `NUMERIC` and combined in the application with exact integer kopecks (`src/lib/finance.ts`). Expenses in a currency other than the family currency (after a currency change) are reported separately.
 
 ## 7. Notes, activity, and integrations
 
-### notes
-- `id uuid PK`
-- `family_id uuid FK families NULL`
-- `owner_id uuid FK users`
-- `visibility text CHECK IN ('PRIVATE','FAMILY')`
-- `title text NOT NULL`
-- `content text NOT NULL DEFAULT ''`
-- `is_pinned boolean NOT NULL DEFAULT false`
-- timestamps and `deleted_at`
-- PRIVATE notes are accessible only to owner_id; FAMILY notes require family_id.
+### notes (implemented in Phase 9)
+- `id`, `family_id NOT NULL`, `owner_id`, `visibility CHECK IN ('FAMILY','PRIVATE')`, `title` (≤200), `content` (≤20 000), `is_pinned`, `version`, timestamps, `deleted_at`.
+- A private note belongs to a family but only its owner sees it (same rule as tasks and events). Any member edits a family note; only the owner changes visibility.
 
 ### note_tags
-- `id uuid PK`
-- `note_id uuid FK notes`
-- `tag text NOT NULL`
-- Unique `(note_id,lower(tag))`.
+- `id`, `family_id`, `note_id` (composite FK), `tag` (≤40); unique `(note_id, lower(tag))`. Tags replace the separate note category of FR-NOTE-02 (owner decision Д). Search uses `ILIKE` on title, content and tags.
 
-### activity_logs
-- `id uuid PK`
-- `family_id uuid FK families NULL`
-- `user_id uuid FK users NULL`
-- `action text NOT NULL`
-- `entity_type text NOT NULL`
-- `entity_id uuid NULL`
-- `metadata jsonb NOT NULL DEFAULT '{}'`
-- `created_at`
-- Indexes `(family_id,created_at DESC)` and `(entity_type,entity_id)`.
-- Never store private note contents or secrets. Ordinary users cannot UPDATE/DELETE.
+### activity_logs (implemented in Phase 9)
+- `id`, `family_id NOT NULL`, `user_id` (nullable, `ON DELETE SET NULL`), `action` (e.g. `task.completed`, see `src/lib/activity.ts`), `entity_type`, `entity_id`, `metadata jsonb` (titles, amounts, quantities), `created_at`; indexes `(family_id, created_at DESC)` and `(entity_type, entity_id)`.
+- Written in the same transaction as the action. Private tasks, events and notes are never recorded; note contents never are.
+- Append-only: migration `0013` revokes `UPDATE`, `DELETE`, `TRUNCATE` from `familyhub_app`.
 
 ### notifications (created in Phase 7)
 - In-app inbox: `id`, `user_id`, `family_id`, `outbox_id uuid UNIQUE FK notification_outbox` (a reprocessed event never creates a second row), `type` (outbox event type), `title` (snapshot of the subject's title), `occurs_at`, `link` (relative path, CHECK), `read_at`, `created_at`.

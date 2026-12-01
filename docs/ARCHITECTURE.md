@@ -214,7 +214,7 @@ All inventory operations must run atomically:
 4. Validate available quantity.
 5. Insert inventory movement records.
 6. Update lot balances.
-7. Insert required activity and notification outbox records.
+7. Insert required activity and notification outbox records (`logActivity` in `src/server/repositories/activity.repository.ts`, Phase 9; private records are not logged).
 8. Commit.
 
 FIFO order: `received_at`, then `created_at`, consuming only lots with positive remaining quantity. A single consumption may create movements against multiple lots in one transaction.

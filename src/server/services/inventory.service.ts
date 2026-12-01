@@ -30,6 +30,7 @@ import type { Database, DbExecutor } from "@/server/db/client";
 import { isUniqueViolation } from "@/server/db/errors";
 import type { InventoryLot } from "@/server/db/schema";
 import { notifyFamily } from "@/server/realtime/notify";
+import { logActivity } from "@/server/repositories/activity.repository";
 import { findProductById } from "@/server/repositories/catalog.repository";
 import {
   findActivePurchaseForItem,
@@ -341,6 +342,13 @@ export async function stockIn(
           createdBy: userId,
         },
       ]);
+      await logActivity(tx, {
+        familyId,
+        userId,
+        action: "inventory.stocked",
+        entityId: productId,
+        metadata: { title: product.name, quantity: input.quantity, unit },
+      });
       await notifyFamily(tx, { familyId, entity: "inventory", id: productId, op: "updated" });
       if (input.shoppingItemId) {
         await notifyFamily(tx, {
@@ -423,6 +431,17 @@ export async function consumeStock(
           await setLotRemaining(tx, lot.id, fromThousandths(remaining - take));
         }
         await insertMovements(tx, movements);
+        await logActivity(tx, {
+          familyId,
+          userId,
+          action: "inventory.consumed",
+          entityId: productId,
+          metadata: {
+            title: product.name,
+            quantity: input.quantity,
+            ...(product.stockUnit ? { unit: product.stockUnit } : {}),
+          },
+        });
         await notifyFamily(tx, { familyId, entity: "inventory", id: productId, op: "updated" });
         return { productId, replayed: false };
       }),
@@ -516,6 +535,16 @@ async function lotOperation(
             },
           ]);
           await setLotRemaining(tx, lotId, remaining);
+        }
+        if (type === "WRITE_OFF") {
+          const product = await findProductById(tx, productId);
+          await logActivity(tx, {
+            familyId,
+            userId,
+            action: "inventory.written_off",
+            entityId: productId,
+            metadata: { title: product?.name ?? "", quantity, unit: lot.unit },
+          });
         }
         await notifyFamily(tx, { familyId, entity: "inventory", id: productId, op: "updated" });
         return { productId, replayed: false };

@@ -5,3 +5,5 @@ export * from "./inventory";
 export * from "./tasks";
 export * from "./calendar";
 export * from "./channels";
+export * from "./finance";
+export * from "./notes";

@@ -34,6 +34,7 @@ import type { Database, DbExecutor } from "@/server/db/client";
 import { isUniqueViolation } from "@/server/db/errors";
 import type { Family, Task } from "@/server/db/schema";
 import { notifyFamily } from "@/server/realtime/notify";
+import { logActivity } from "@/server/repositories/activity.repository";
 import { listActiveMembers } from "@/server/repositories/families.repository";
 import {
   addAssignees,
@@ -325,6 +326,24 @@ async function signalTask(db: DbExecutor, task: Task, op: "created" | "updated" 
   });
 }
 
+// Family history; private tasks are never recorded.
+async function logTask(
+  db: DbExecutor,
+  task: Task,
+  userId: string,
+  action: "task.created" | "task.assigned" | "task.completed" | "task.deleted",
+  extra: Record<string, string> = {},
+) {
+  if (task.visibility === "PRIVATE") return;
+  await logActivity(db, {
+    familyId: task.familyId,
+    userId,
+    action,
+    entityId: task.id,
+    metadata: { title: task.title, ...extra },
+  });
+}
+
 async function notifyAssigned(
   db: DbExecutor,
   task: Task,
@@ -484,6 +503,7 @@ export async function createTask(
       await notifyAssigned(tx, task, added, userId);
       await syncDueReminders(tx, task, family);
       await signalTask(tx, task, "created");
+      await logTask(tx, task, userId, "task.created");
       return { id: task.id, created: true };
     });
   } catch (error) {
@@ -539,6 +559,7 @@ export async function changeTask(
     const updated = await updateTask(tx, { familyId: family.id, taskId, version, patch });
     if (!updated) throw new AppError("CONFLICT", "Task was changed by someone else");
 
+    if (patch.status === "COMPLETED") await logTask(tx, updated, userId, "task.completed");
     if (patch.status && isClosedStatus(patch.status)) {
       await createNextInstance(tx, updated, family, userId);
     }
@@ -570,6 +591,7 @@ export async function removeTask(db: Database, userId: string, taskId: string): 
     await cancelPendingNotifications(tx, { subjectId: task.id, eventType: "TASK_DUE_SOON" });
     await cancelPendingNotifications(tx, { subjectId: task.id, eventType: "TASK_ASSIGNED" });
     await signalTask(tx, task, "deleted");
+    await logTask(tx, task, userId, "task.deleted");
   });
 }
 
@@ -606,6 +628,15 @@ export async function setTaskAssignees(
       assignedBy: userId,
     });
     await notifyAssigned(tx, task, added, userId);
+    if (added.length > 0) {
+      const members = await listActiveMembers(tx, family.id);
+      const names = added
+        .map((row) => members.find((member) => member.userId === row.userId))
+        .filter((member) => member !== undefined)
+        .map((member) => personName(member))
+        .join(", ");
+      await logTask(tx, task, userId, "task.assigned", { assignees: names });
+    }
     await syncDueReminders(tx, task, family);
     await signalTask(tx, task, "updated");
     return { userIds: wanted };

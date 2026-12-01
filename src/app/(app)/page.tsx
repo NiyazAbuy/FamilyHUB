@@ -17,8 +17,11 @@ import { Suspense } from "react";
 import { LoadingState, PageShell } from "@/components/shared/page-shell";
 import { displayName } from "@/components/shared/user-avatar";
 import { getActiveFamilyForUser, requirePageAuth } from "@/server/auth/page-auth";
+
+import { ActivityLatest } from "./activity/activity-text";
 import { getDb } from "@/server/db/client";
 import { getMembers } from "@/server/services/families.service";
+import { getActivity } from "@/server/services/activity.service";
 import { getTodayEvents } from "@/server/services/events.service";
 import { getExpiringLots } from "@/server/services/inventory.service";
 import { getActiveItemCount } from "@/server/services/shopping.service";
@@ -45,36 +48,34 @@ type ModuleCard = {
   key: "calendar" | "tasks" | "shopping" | "inventory" | "activity";
   href: string;
   icon: LucideIcon;
-  // Sections not implemented yet show a "Скоро" badge.
-  ready?: boolean;
 };
 
-// Summary cards from docs/DESIGN.md §6. Each module fills its card in its own
-// phase; until then the card states plainly that the section is coming.
+// Summary cards from docs/DESIGN.md §6; each links to its section.
 const MODULE_CARDS: readonly ModuleCard[] = [
-  { key: "calendar", href: "/calendar", icon: CalendarDays, ready: true },
-  { key: "tasks", href: "/tasks", icon: ListChecks, ready: true },
-  { key: "shopping", href: "/shopping", icon: ShoppingCart, ready: true },
-  { key: "inventory", href: "/inventory/expiring", icon: Clock, ready: true },
+  { key: "calendar", href: "/calendar", icon: CalendarDays },
+  { key: "tasks", href: "/tasks", icon: ListChecks },
+  { key: "shopping", href: "/shopping", icon: ShoppingCart },
+  { key: "inventory", href: "/inventory/expiring", icon: Clock },
   { key: "activity", href: "/activity", icon: History },
 ];
 
 async function Dashboard() {
   const t = await getTranslations("HomePage");
-  const tCommon = await getTranslations("Common");
   const format = await getFormatter();
   const { user } = await requirePageAuth("/");
   const { active } = await getActiveFamilyForUser(user.id);
   if (!active) redirect("/onboarding");
 
   const db = getDb();
-  const [members, shoppingCount, expiring, taskCounts, todayEvents] = await Promise.all([
+  const [members, shoppingCount, expiring, taskCounts, todayEvents, activity] = await Promise.all([
     getMembers(db, user.id, active.id),
     getActiveItemCount(db, user.id, active.id),
     getExpiringLots(db, user.id, active.id),
     getTaskCounts(db, user.id, active.id),
     getTodayEvents(db, user.id, active.id),
+    getActivity(db, user.id, active.id, { limit: 1 }),
   ]);
+  const latest = activity.entries[0] ?? null;
   const taskSummary = [
     taskCounts.overdue > 0 ? t("cards.tasks.overdue", { count: taskCounts.overdue }) : null,
     taskCounts.today > 0 ? t("cards.tasks.today", { count: taskCounts.today }) : null,
@@ -127,7 +128,7 @@ async function Dashboard() {
       </section>
 
       <ul className="grid gap-3 sm:grid-cols-2">
-        {MODULE_CARDS.map(({ key, href, icon: Icon, ready }) => (
+        {MODULE_CARDS.map(({ key, href, icon: Icon }) => (
           <li key={key}>
             <Link
               href={href}
@@ -163,13 +164,10 @@ async function Dashboard() {
                 >
                   {taskSummary || t("cards.tasks.empty")}
                 </span>
+              ) : key === "activity" && latest ? (
+                <ActivityLatest entry={latest} />
               ) : (
                 <span className="text-sm text-muted-foreground">{t(`cards.${key}.empty`)}</span>
-              )}
-              {!ready && (
-                <span className="mt-auto self-start rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
-                  {tCommon("soon")}
-                </span>
               )}
             </Link>
           </li>

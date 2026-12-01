@@ -4,6 +4,7 @@ import { and, desc, eq, gt, isNull } from "drizzle-orm";
 
 import type { Database, DbExecutor } from "@/server/db/client";
 import { isUniqueViolation } from "@/server/db/errors";
+import { logActivity } from "./activity.repository";
 import {
   families,
   familyInvitations,
@@ -92,6 +93,12 @@ async function acceptInvitationOnce(
     await tx
       .insert(familyMembers)
       .values({ familyId: invitation.familyId, userId: input.userId, joinedAt: now });
+
+    await logActivity(tx, {
+      familyId: invitation.familyId,
+      userId: input.userId,
+      action: "family.member_joined",
+    });
 
     return { status: "ACCEPTED", familyId: invitation.familyId };
   });

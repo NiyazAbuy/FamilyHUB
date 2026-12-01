@@ -85,6 +85,20 @@
       "when": 1796122907791,
       "tag": "0011_channels_updated_at",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796125208099,
+      "tag": "0012_finance_notes_activity",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796125212062,
+      "tag": "0013_activity_append_only",
+      "breakpoints": true
     }
   ]
 }
