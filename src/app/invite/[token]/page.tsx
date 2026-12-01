@@ -1,6 +1,8 @@
 import { getFormatter, getTranslations } from "next-intl/server";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { BrandLink } from "@/components/app-shell/app-shell";
 import { LoadingState } from "@/components/shared/page-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,6 +17,7 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-4 py-12">
+      <BrandLink />
       <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
       <Suspense fallback={<LoadingState />}>
         <InviteContent params={params} />
@@ -27,6 +30,8 @@ async function InviteContent({ params }: Pick<PageProps<"/invite/[token]">, "par
   const t = await getTranslations("Invite");
   const format = await getFormatter();
   const { token } = await params;
+  // Invitation validity depends on the current time: evaluate per request.
+  await connection();
   const preview = await previewInvitation(getDb(), token);
 
   if (preview.status !== "VALID") {

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import type { NextResponse } from "next/server";
 import { cache } from "react";
 
@@ -65,6 +66,9 @@ export async function resolveSession(
 export const getCurrentAuth = cache(async (): Promise<AuthContext | null> => {
   const token = (await cookies()).get(sessionCookieName(isSecureOrigin()))?.value;
   if (!token || token.length > 128) return null;
+  // Session checks read the clock and the database, so they must run at
+  // request time, never during (runtime) prerendering or prefetching.
+  await connection();
   return resolveSession(getDb(), token);
 });
 

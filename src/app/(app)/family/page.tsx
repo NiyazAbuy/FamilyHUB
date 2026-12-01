@@ -11,7 +11,6 @@ import { getMembers } from "@/server/services/families.service";
 import { getPendingInvitations } from "@/server/services/invitations.service";
 
 import { FamilySettingsForm } from "./family-settings-form";
-import { FamilySwitcher } from "./family-switcher";
 import { InvitationsPanel } from "./invitations-panel";
 
 export default async function FamilyPage() {
@@ -30,7 +29,7 @@ async function FamilyContent() {
   const t = await getTranslations("Family");
   const format = await getFormatter();
   const { user } = await requirePageAuth("/family");
-  const { active, families } = await getActiveFamilyForUser(user.id);
+  const { active } = await getActiveFamilyForUser(user.id);
   if (!active) redirect("/onboarding");
 
   const db = getDb();
@@ -44,13 +43,6 @@ async function FamilyContent() {
 
   return (
     <>
-      {families.length > 1 && (
-        <FamilySwitcher
-          activeId={active.id}
-          families={families.map((family) => ({ id: family.id, name: family.name }))}
-        />
-      )}
-
       <Card>
         <CardHeader>
           <CardTitle>

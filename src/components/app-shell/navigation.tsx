@@ -1,0 +1,123 @@
+"use client";
+
+import { Ellipsis } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
+
+import { cn } from "cn";
+
+import {
+  isActivePath,
+  isMoreSectionActive,
+  MORE_HREF,
+  MORE_NAV,
+  PRIMARY_NAV,
+  type NavItem,
+} from "./nav-items";
+
+function SidebarLink({ item, active }: { item: NavItem; active: boolean }) {
+  const t = useTranslations("Nav");
+  const Icon = item.icon;
+  return (
+    <li>
+      <Link
+        href={item.href}
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors outline-none",
+          "focus-visible:ring-3 focus-visible:ring-ring/50",
+          active
+            ? "bg-sidebar-accent text-sidebar-accent-foreground"
+            : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+        )}
+      >
+        <Icon aria-hidden className="size-5 shrink-0" strokeWidth={active ? 2.25 : 1.75} />
+        <span className="truncate">{t(item.key)}</span>
+      </Link>
+    </li>
+  );
+}
+
+export function SidebarNav() {
+  const t = useTranslations("Nav");
+  const pathname = usePathname();
+
+  return (
+    <nav aria-label={t("mainLabel")} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
+      <ul className="flex flex-col gap-0.5">
+        {PRIMARY_NAV.map((item) => (
+          <SidebarLink key={item.key} item={item} active={isActivePath(pathname, item.href)} />
+        ))}
+      </ul>
+      <div className="flex flex-col gap-1">
+        <p className="px-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          {t("moreGroup")}
+        </p>
+        <ul className="flex flex-col gap-0.5">
+          {MORE_NAV.map((item) => (
+            <SidebarLink key={item.key} item={item} active={isActivePath(pathname, item.href)} />
+          ))}
+        </ul>
+      </div>
+    </nav>
+  );
+}
+
+export function MobileNav() {
+  const t = useTranslations("Nav");
+  const pathname = usePathname();
+
+  const items = [
+    ...PRIMARY_NAV.map((item) => ({
+      key: item.key,
+      href: item.href,
+      icon: item.icon,
+      label: t(item.key),
+      active: isActivePath(pathname, item.href),
+    })),
+    {
+      key: "more",
+      href: MORE_HREF,
+      icon: Ellipsis,
+      label: t("more"),
+      active: isMoreSectionActive(pathname),
+    },
+  ];
+
+  return (
+    <nav
+      aria-label={t("mainLabel")}
+      className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-[backdrop-filter]:bg-background/85 md:hidden"
+    >
+      <ul className="mx-auto grid max-w-lg grid-cols-5">
+        {items.map((item) => {
+          const Icon = item.icon;
+          return (
+            <li key={item.key} className="min-w-0">
+              <Link
+                href={item.href}
+                aria-current={item.active ? "page" : undefined}
+                className={cn(
+                  "flex h-16 flex-col items-center justify-center gap-1 px-0.5 text-[11px] leading-none font-medium outline-none",
+                  "focus-visible:bg-muted",
+                  item.active ? "text-primary" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <span
+                  className={cn(
+                    "flex h-7 w-12 items-center justify-center rounded-full transition-colors",
+                    item.active && "bg-accent",
+                  )}
+                >
+                  <Icon aria-hidden className="size-5" strokeWidth={item.active ? 2.25 : 1.75} />
+                </span>
+                <span className="max-w-full truncate">{item.label}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}

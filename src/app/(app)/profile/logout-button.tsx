@@ -31,7 +31,12 @@ export function LogoutButton() {
   return (
     <div className="flex flex-col gap-2">
       <FormError code={error} />
-      <Button variant="outline" className="h-11 self-start" onClick={logout} disabled={pending}>
+      <Button
+        variant="outline"
+        className="h-11 self-start px-4"
+        onClick={logout}
+        disabled={pending}
+      >
         {pending ? t("loggingOut") : t("logout")}
       </Button>
     </div>

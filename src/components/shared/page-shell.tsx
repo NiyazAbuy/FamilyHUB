@@ -1,42 +1,68 @@
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
-// Minimal page frame until the full AppShell (navigation, themes) in Phase 3.
-export async function PageShell({ title, children }: { title: string; children: ReactNode }) {
-  const t = await getTranslations("Common");
+import { BrandLink } from "@/components/app-shell/app-shell";
 
+export function PageHeader({
+  title,
+  description,
+  actions,
+}: {
+  title: string;
+  description?: ReactNode;
+  actions?: ReactNode;
+}) {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/" className="text-lg font-semibold tracking-tight">
-          {t("appName")}
-        </Link>
-        <nav className="flex gap-1 text-sm" aria-label={t("appName")}>
-          <Link className="rounded-md px-3 py-2.5 hover:bg-muted" href="/">
-            {t("home")}
-          </Link>
-          <Link className="rounded-md px-3 py-2.5 hover:bg-muted" href="/family">
-            {t("family")}
-          </Link>
-          <Link className="rounded-md px-3 py-2.5 hover:bg-muted" href="/profile">
-            {t("profile")}
-          </Link>
-        </nav>
-      </header>
+    <header className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex min-w-0 flex-col gap-1">
+        <h1 className="text-2xl font-semibold tracking-tight text-balance">{title}</h1>
+        {description && <p className="text-muted-foreground">{description}</p>}
+      </div>
+      {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
+    </header>
+  );
+}
+
+// Content frame for pages inside the application shell.
+export function PageShell({
+  title,
+  description,
+  actions,
+  children,
+}: {
+  title: string;
+  description?: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-5 md:px-8 md:py-8">
+      <PageHeader title={title} description={description} actions={actions} />
+      {children}
+    </div>
+  );
+}
+
+// Frame for pages outside the shell: login, onboarding, invitations.
+export function PublicPageShell({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-5 md:py-10">
+      <BrandLink />
       <main className="flex flex-col gap-6">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-balance">{title}</h1>
         {children}
       </main>
     </div>
   );
 }
 
-export async function LoadingState() {
+export async function LoadingState({ label }: { label?: string }) {
   const t = await getTranslations("Common");
   return (
-    <p className="text-muted-foreground" role="status" aria-live="polite">
-      {t("loading")}
-    </p>
+    <div role="status" aria-live="polite" className="flex flex-col gap-3">
+      <span className="sr-only">{label ?? t("loading")}</span>
+      <div aria-hidden className="h-24 animate-pulse rounded-xl bg-muted" />
+      <div aria-hidden className="h-24 animate-pulse rounded-xl bg-muted" />
+    </div>
   );
 }

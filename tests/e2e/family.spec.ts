@@ -149,6 +149,11 @@ test.describe("Family spaces", () => {
       data: { name: "Семья" },
     });
     expect(foreign.status()).toBe(403);
+    const settings = await context.request.patch("/api/v1/me/settings", {
+      headers: { origin: "https://evil.example" },
+      data: { theme: "DARK" },
+    });
+    expect(settings.status()).toBe(403);
 
     await context.close();
   });

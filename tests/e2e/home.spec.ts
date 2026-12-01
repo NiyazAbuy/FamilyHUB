@@ -11,6 +11,44 @@ async function expectNoHorizontalOverflow(page: Page) {
   expect(overflow, `horizontal overflow on ${page.url()}`).toBeLessThanOrEqual(0);
 }
 
+const SIGNED_IN_ROUTES = [
+  "/",
+  "/shopping",
+  "/tasks",
+  "/calendar",
+  "/inventory",
+  "/inventory/expiring",
+  "/finance",
+  "/notes",
+  "/activity",
+  "/settings",
+  "/family",
+  "/profile",
+  "/more",
+];
+
+// Visible text must be Russian: no word made only of Latin letters, except
+// the brand name, Telegram, and the UTC offset in time zone names.
+async function expectRussianText(page: Page) {
+  const text = await page.locator("body").innerText();
+  const latinWords = (text.match(/\b[A-Za-z]{3,}\b/g) ?? []).filter(
+    (word) => !["Family", "Hub", "Telegram", "UTC"].includes(word),
+  );
+  expect(latinWords, `non-Russian words on ${page.url()}`).toEqual([]);
+}
+
+function isMobile(page: Page) {
+  return (page.viewportSize()?.width ?? 1280) < 768;
+}
+
+async function signUpWithFamily(page: Page, testInfo: Parameters<typeof uniqueName>[0]) {
+  const name = uniqueName(testInfo, "Анна");
+  const familyName = uniqueName(testInfo, "Семья");
+  await devLogin(page, name);
+  await createFamilyViaUi(page, familyName);
+  return { name, familyName };
+}
+
 test.describe("Pages", () => {
   test("the login page renders in Russian", async ({ page }) => {
     await page.goto("/");
@@ -22,22 +60,29 @@ test.describe("Pages", () => {
     // Telegram is not configured in E2E, which the page states clearly.
     await expect(page.getByText(ru.Login.telegramUnavailable)).toBeVisible();
     await expectNoHorizontalOverflow(page);
+    await expectRussianText(page);
   });
 
-  test("the home page greets the signed-in user", async ({ page }, testInfo) => {
-    const name = uniqueName(testInfo, "Анна");
-    const familyName = uniqueName(testInfo, "Семья");
-    await devLogin(page, name);
-    await createFamilyViaUi(page, familyName);
+  test("the home dashboard greets the user and links to sections", async ({ page }, testInfo) => {
+    const { name, familyName } = await signUpWithFamily(page, testInfo);
 
     await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1, name: ru.HomePage.title })).toBeVisible();
     await expect(page.getByText(`Здравствуйте, ${name}!`)).toBeVisible();
-    await expect(page.getByText(`Текущая семья: ${familyName}`)).toBeVisible();
-    await expect(page.getByText(ru.HomePage.statusTitle)).toBeVisible();
-    await expectNoHorizontalOverflow(page);
+    await expect(page.getByRole("heading", { name: familyName })).toBeVisible();
+    await expect(page.getByText("1 участник")).toBeVisible();
+
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: new RegExp(ru.HomePage.cards.tasks.title) })
+      .click();
+    await expect(page).toHaveURL(/\/tasks$/);
+    await expect(page.getByRole("heading", { name: ru.ComingSoon.title })).toBeVisible();
   });
 
-  test("signed-in pages have no horizontal overflow", async ({ page }, testInfo) => {
+  test("every signed-in page is Russian and has no horizontal overflow", async ({
+    page,
+  }, testInfo) => {
     await devLogin(page, uniqueName(testInfo, "Анна"));
     await expect(page).toHaveURL(/\/onboarding$/);
     await expectNoHorizontalOverflow(page);
@@ -46,12 +91,105 @@ test.describe("Pages", () => {
     const link = await createInvitationLink(page);
     await expectNoHorizontalOverflow(page);
 
-    await page.goto("/profile");
-    await expect(page.getByRole("button", { name: ru.Profile.logout })).toBeVisible();
-    await expectNoHorizontalOverflow(page);
+    for (const route of SIGNED_IN_ROUTES) {
+      await page.goto(route);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+      await expectRussianText(page);
+    }
 
     await page.goto(link);
     await expect(page.getByRole("button", { name: ru.Invite.accept })).toBeVisible();
     await expectNoHorizontalOverflow(page);
+  });
+
+  test("unknown pages show a Russian not-found page", async ({ page }) => {
+    const response = await page.goto("/no-such-page");
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole("heading", { name: ru.NotFound.title })).toBeVisible();
+  });
+});
+
+test.describe("Navigation", () => {
+  test("main navigation reaches every section", async ({ page }, testInfo) => {
+    await signUpWithFamily(page, testInfo);
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: ru.Nav.mainLabel }).locator("visible=true");
+
+    for (const key of ["shopping", "tasks", "calendar"] as const) {
+      await nav.getByRole("link", { name: ru.Nav[key] }).click();
+      await expect(page).toHaveURL(new RegExp(`/${key}$`));
+      await expect(page.getByRole("heading", { level: 1, name: ru.Nav[key] })).toBeVisible();
+      await expect(nav.getByRole("link", { name: ru.Nav[key] })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+    }
+
+    // "Ещё" groups the secondary sections on mobile; the sidebar lists them on desktop.
+    if (isMobile(page)) {
+      await nav.getByRole("link", { name: ru.Nav.more }).click();
+      await expect(page).toHaveURL(/\/more$/);
+      await page.getByRole("link", { name: ru.Nav.inventory }).click();
+    } else {
+      await nav.getByRole("link", { name: ru.Nav.inventory }).click();
+    }
+    await expect(page).toHaveURL(/\/inventory$/);
+    await expect(page.getByRole("heading", { level: 1, name: ru.Nav.inventory })).toBeVisible();
+
+    await nav.getByRole("link", { name: ru.Nav.home }).click();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test("placeholder sections still require sign-in", async ({ page }) => {
+    await page.goto("/shopping");
+    await expect(page).toHaveURL(/\/login\?returnTo=%2Fshopping$/);
+  });
+});
+
+test.describe("Theme", () => {
+  test("the chosen theme applies immediately and persists", async ({ page }, testInfo) => {
+    await signUpWithFamily(page, testInfo);
+    await page.goto("/settings");
+    const html = page.locator("html");
+    const saved = () =>
+      page.waitForResponse(
+        (response) => response.url().endsWith("/api/v1/me/settings") && response.ok(),
+      );
+
+    let save = saved();
+    await page.getByText(ru.Settings.themes.DARK).click();
+    await save;
+    await expect(html).toHaveClass(/\bdark\b/);
+    await expect(page.getByRole("radio", { name: ru.Settings.themes.DARK })).toBeChecked();
+
+    await page.reload();
+    await expect(html).toHaveClass(/\bdark\b/);
+    await expect(page.getByRole("radio", { name: ru.Settings.themes.DARK })).toBeChecked();
+
+    // The preference is stored in the profile, so a fresh browser storage
+    // (another device) picks it up after sign-in.
+    await page.evaluate(() => window.localStorage.clear());
+    await page.goto("/");
+    await expect(html).toHaveClass(/\bdark\b/);
+
+    await page.goto("/settings");
+    save = saved();
+    await page.getByText(ru.Settings.themes.LIGHT).click();
+    await save;
+    await expect(html).not.toHaveClass(/\bdark\b/);
+    await page.reload();
+    await expect(html).not.toHaveClass(/\bdark\b/);
+  });
+
+  test("the system theme follows the device setting", async ({ page }, testInfo) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await signUpWithFamily(page, testInfo);
+    await page.goto("/settings");
+    await expect(page.getByRole("radio", { name: ru.Settings.themes.SYSTEM })).toBeChecked();
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+
+    await page.emulateMedia({ colorScheme: "light" });
+    await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
   });
 });

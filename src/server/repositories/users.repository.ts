@@ -39,6 +39,23 @@ export async function findUserSettings(
   return settings ?? null;
 }
 
+export type UserSettingsPatch = Partial<Pick<UserSettings, "theme">>;
+
+// Upsert keeps this safe even if the settings row is missing for a legacy user.
+export async function updateUserSettings(
+  db: DbExecutor,
+  userId: string,
+  patch: UserSettingsPatch,
+): Promise<UserSettings> {
+  const [settings] = await db
+    .insert(userSettings)
+    .values({ userId, ...patch })
+    .onConflictDoUpdate({ target: userSettings.userId, set: patch })
+    .returning();
+  if (!settings) throw new Error("User settings upsert returned no row");
+  return settings;
+}
+
 // Creates the user on first sign-in or refreshes profile fields on later sign-ins,
 // and guarantees a settings row exists. Runs in one transaction.
 export async function upsertUserFromTelegram(

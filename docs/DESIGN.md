@@ -18,6 +18,8 @@ Family Hub should feel calm, modern, friendly, and practical. Use a clean mobile
 
 Support Light, Dark, and System. Use CSS variables/design tokens rather than hardcoding colors in components. Aim for WCAG AA contrast.
 
+Implementation: the preference (`LIGHT`, `DARK`, `SYSTEM`) is stored in the user's profile and mirrored in the browser; an inline script applies it before the first paint. Theme-aware colors come only from the tokens in `src/app/globals.css`.
+
 Visual direction:
 - Light: warm off-white background, bright surfaces, graphite text, muted green accent.
 - Dark: deep graphite background, elevated dark surfaces, soft light text, subdued green accent.
@@ -43,6 +45,9 @@ The “Ещё” section contains:
 
 ### Desktop
 Sidebar with primary sections, family switcher, and user profile.
+
+### Sections not yet implemented
+Sections planned for later phases appear in the navigation. Their pages state that the section is coming in a later version; they never show invented data.
 
 ## 5. Main routes
 

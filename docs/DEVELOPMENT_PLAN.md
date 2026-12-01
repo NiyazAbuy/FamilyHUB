@@ -41,7 +41,7 @@ Steps:
 2. Scaffold Next.js (App Router, TypeScript, `src/` directory) without overwriting `docs/`, `CLAUDE.md`, or `README.md`.
 3. TypeScript `strict: true` plus `noUncheckedIndexedAccess`.
 4. ESLint flat config (`eslint-config-next`), Prettier with the Tailwind plugin. Scripts: `dev`, `build`, `start`, `lint`, `typecheck`, `format`, `format:check`, `test`, `test:e2e`.
-5. Tailwind CSS v4 and shadcn/ui with design tokens as CSS variables for light and dark themes (per `DESIGN.md`); base primitives only. The theme switcher is Phase 3.
+5. Tailwind CSS v4 and shadcn/ui with design tokens as CSS variables for light and dark themes (per `DESIGN.md`); base primitives only. The theme switcher was added in Phase 3.
 6. Localization: `next-intl`, `src/i18n/`, `messages/ru.json`. No user-facing strings hardcoded in components.
 7. Folder structure per `ARCHITECTURE.md`, created only where code exists.
 8. Server-only environment validation with Zod (`src/server/env.ts`) and `.env.example`.
@@ -159,6 +159,24 @@ Acceptance:
 - theme preference persists;
 - no horizontal overflow;
 - all visible UI is Russian by default.
+
+Status: implemented; awaiting owner review. Verified with lint, typecheck, format check, unit, integration, and E2E tests (desktop and 320 px).
+
+### Phase 3 — implementation notes (approved plan)
+
+Agreed choices:
+- Sections that arrive in later phases are already in the navigation. Their pages require sign-in and an active family and state honestly that the section is coming; each later phase replaces its placeholder.
+- The theme preference is stored in `user_settings.theme` and mirrored in `localStorage` (`fh-theme`). An inline script in `<head>` applies it before the first paint (no flash). The profile value wins over the browser copy, so the theme follows the user across devices. A small in-house store is used instead of `next-themes`.
+
+Implemented:
+1. Route group `src/app/(app)` with `AppShell`: desktop sidebar (brand, family switcher, sections, account), mobile top bar (brand, family switcher, avatar) and bottom navigation (Главная, Покупки, Задачи, Календарь, Ещё). `/more` lists the secondary sections and the profile. Skip link, `aria-current`, 44 px targets, safe-area insets.
+2. Themes: Light/Dark/System on `/settings`, `PATCH /api/v1/me/settings`, system changes and other tabs are followed live.
+3. Shared components: `PageShell`/`PageHeader`, `PublicPageShell`, `EmptyState`, `ErrorState`, `LoadingState` (skeleton), `UserAvatar`, `FamilySwitcher`; Russian `error.tsx` (inside the shell) and `not-found.tsx`.
+4. Home dashboard: greeting with the date in the family time zone, family card with member count and an invite link, summary cards for calendar, tasks, shopping, expiring products, and activity, each linking to its section.
+5. Session resolution calls `connection()` so it never runs during prerendering or prefetching (it reads the clock and the database).
+6. Tests: unit (theme resolution and the pre-paint script, navigation structure), integration (settings service), E2E (navigation on desktop and mobile, theme persistence across reloads and fresh storage, system theme, every signed-in route checked for Russian text and horizontal overflow, Russian 404 page, CSRF on the settings API).
+
+Known limitations: Telegram profile photos are not shown yet (initials avatar); toasts, bottom sheets, and dialogs arrive with the modules that need them.
 
 ## Phase 4 — Shopping
 
