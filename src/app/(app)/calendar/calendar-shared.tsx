@@ -159,15 +159,21 @@ function addHour(time: string) {
   return `${String(Math.min(hours + 1, 23)).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
 }
 
-function initialState(event: EventDetailDto | undefined, defaultDate: string): FormState {
+export type EventDefaults = { title?: string; startTime?: string };
+
+function initialState(
+  event: EventDetailDto | undefined,
+  defaultDate: string,
+  defaults: EventDefaults = {},
+): FormState {
   if (!event) {
     return {
       kind: "EVENT",
-      title: "",
+      title: defaults.title ?? "",
       description: "",
       allDay: false,
       startDate: defaultDate,
-      startTime: "",
+      startTime: defaults.startTime ?? "",
       endDate: "",
       endTime: "",
       visibility: "FAMILY",
@@ -208,6 +214,7 @@ export function EventFormSheet({
   currentUserId,
   event,
   defaultDate,
+  defaults,
   onDone,
   onConflict,
 }: {
@@ -218,6 +225,8 @@ export function EventFormSheet({
   currentUserId: string;
   event?: EventDetailDto;
   defaultDate: string;
+  // Prefilled values for a new event (from the quick-add sheet).
+  defaults?: EventDefaults;
   onDone: (result: { id: string; occurrenceDate: string; title: string }) => void;
   onConflict?: () => void;
 }) {
@@ -227,7 +236,7 @@ export function EventFormSheet({
   const errorMessage = useCalendarErrorMessage();
   const offsetLabel = useOffsetLabel();
   const ids = useId();
-  const [state, setState] = useState(() => initialState(event, defaultDate));
+  const [state, setState] = useState(() => initialState(event, defaultDate, defaults));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [scopeOpen, setScopeOpen] = useState(false);

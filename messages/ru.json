@@ -187,8 +187,6 @@
     "more": "Ещё",
     "home": "Главная",
     "shopping": "Покупки",
-    "tasks": "Задачи",
-    "calendar": "Календарь",
     "inventory": "Запасы",
     "finance": "Финансы",
     "notes": "Заметки",
@@ -196,8 +194,9 @@
     "settings": "Настройки",
     "family": "Семья",
     "profile": "Профиль",
-    "reminders": "Напоминания",
-    "notifications": "Уведомления"
+    "notifications": "Уведомления",
+    "plan": "План",
+    "add": "Добавить"
   },
   "Shell": {
     "skipToContent": "Перейти к содержимому",
@@ -279,7 +278,8 @@
       "create": "Создать",
       "creating": "Создание…",
       "toBuy": "{count, plural, =0 {Всё куплено} one {# к покупке} few {# к покупке} many {# к покупке} other {# к покупке}}",
-      "purchased": "куплено: {count}"
+      "purchased": "куплено: {count}",
+      "pageTitle": "Списки покупок"
     },
     "list": {
       "archivedBanner": "Список в архиве — только просмотр.",
@@ -302,7 +302,7 @@
       "emptyTitle": "Список пуст",
       "emptyDescription": "Добавьте первую позицию — название и количество.",
       "allBought": "Всё куплено!",
-      "doneTitle": "Куплено и отменено ({count})",
+      "doneTitle": "Куплено и отменено · {count}",
       "purchasedBy": "Купил(а) {name}",
       "cancelled": "Отменено",
       "markPurchased": "Отметить «{name}» купленным",
@@ -313,11 +313,12 @@
       "liveHint": "Изменения других членов семьи появляются автоматически.",
       "toInventory": "В запасы",
       "toInventoryLabel": "Добавить «{name}» в запасы",
-      "inInventory": "В запасах"
+      "inInventory": "В запасах",
+      "switcherLabel": "Списки покупок"
     },
     "add": {
       "nameLabel": "Что купить",
-      "namePlaceholder": "Например, молоко",
+      "namePlaceholder": "Например, молоко 2 л",
       "nameRequired": "Введите название.",
       "quantityLabel": "Количество",
       "unitLabel": "Единица",
@@ -327,7 +328,8 @@
       "fromCatalog": "из каталога",
       "duplicate": "«{name}» уже есть в списке.",
       "increase": "Увеличить количество",
-      "addAnyway": "Всё равно добавить"
+      "addAnyway": "Всё равно добавить",
+      "submitLabel": "Добавить в список"
     },
     "item": {
       "title": "Позиция",
@@ -381,6 +383,14 @@
       "emptyDescription": "Отметьте позицию в списке как «Куплено» — она появится здесь.",
       "by": "{name}",
       "inList": "Список «{title}»"
+    },
+    "menu": {
+      "title": "Покупки",
+      "allLists": "Все списки и архив",
+      "templates": "Шаблоны",
+      "catalog": "Каталог",
+      "history": "История покупок",
+      "back": "Покупки"
     }
   },
   "Inventory": {
@@ -616,7 +626,7 @@
       "withDays": "{rule}: {days}"
     },
     "detail": {
-      "back": "Все задачи",
+      "back": "План",
       "description": "Описание",
       "assignees": "Исполнители",
       "editAssignees": "Изменить исполнителей",
@@ -743,7 +753,7 @@
       "ALL": "Все события серии"
     },
     "detail": {
-      "back": "Календарь",
+      "back": "План",
       "edit": "Изменить",
       "delete": "Удалить",
       "deleteConfirmTitle": "Удалить «{title}»?",
@@ -1059,5 +1069,84 @@
         "deleted": "Удалена заметка «{title}»"
       }
     }
+  },
+  "QuickAdd": {
+    "title": "Добавить",
+    "kindLabel": "Что добавить",
+    "kinds": {
+      "item": "Покупка",
+      "task": "Задача",
+      "event": "Событие",
+      "reminder": "Напоминание"
+    },
+    "loading": "Загрузка списков…",
+    "noLists": "Списков покупок пока нет.",
+    "defaultListTitle": "Покупки",
+    "createDefaultList": "Создать список «{title}»",
+    "listLabel": "В список",
+    "itemAdded": "«{name}» — в списке «{list}».",
+    "dateLabel": "Дата",
+    "timeLabel": "Время",
+    "optional": "необязательно",
+    "submit": "Добавить",
+    "adding": "Добавление…",
+    "allFields": "Все поля",
+    "open": "Открыть",
+    "task": {
+      "titleLabel": "Что сделать",
+      "placeholder": "Например, оплатить квартиру",
+      "titleRequired": "Напишите, что нужно сделать.",
+      "urgent": "Срочно",
+      "added": "Задача «{title}» добавлена."
+    },
+    "event": {
+      "titleLabel": "Событие",
+      "placeholder": "Например, родительское собрание",
+      "titleRequired": "Введите название события.",
+      "dateRequired": "Укажите дату события.",
+      "added": "Событие «{title}» добавлено."
+    },
+    "reminder": {
+      "titleLabel": "О чём напомнить",
+      "placeholder": "Например, передать показания счётчиков",
+      "titleRequired": "Напишите, о чём напомнить.",
+      "timeRequired": "Укажите дату и время напоминания.",
+      "added": "Напоминание «{title}» добавлено."
+    }
+  },
+  "Plan": {
+    "title": "План",
+    "modesLabel": "Вид плана",
+    "modes": {
+      "feed": "Лента",
+      "month": "Месяц"
+    },
+    "chipsLabel": "Что показывать",
+    "chips": {
+      "all": "Все",
+      "mine": "Мои",
+      "tasks": "Задачи",
+      "events": "События"
+    },
+    "filters": "Фильтры",
+    "filtersActive": "Фильтры: {count}",
+    "filtersTitle": "Фильтры задач",
+    "privateOnly": "Только личные задачи",
+    "applyFilters": "Готово",
+    "resetFilters": "Сбросить",
+    "overdue": "Просрочено · {count}",
+    "todayHeading": "Сегодня · {date}",
+    "tomorrowHeading": "Завтра · {date}",
+    "later": "Позже · {count}",
+    "noDate": "Без срока · {count}",
+    "todayEmpty": "На сегодня ничего не запланировано.",
+    "dayEmpty": "В этот день ничего нет.",
+    "showMore": "Показать ещё {count} дней",
+    "moreInMonth": "Дальше — в режиме «Месяц».",
+    "emptyTitle": "План пуст",
+    "emptyDescription": "Нажмите «＋», чтобы добавить задачу, событие или напоминание.",
+    "nothingFound": "Ничего не найдено.",
+    "found": "{count, plural, one {Найдена # задача} few {Найдено # задачи} many {Найдено # задач} other {Найдено # задачи}}",
+    "reminderMeta": "Напоминание · {time}"
   }
 }

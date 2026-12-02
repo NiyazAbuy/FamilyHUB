@@ -57,7 +57,7 @@ export function EventDetailView({
       );
     } catch (err) {
       if (errorCodeOf(err) === "NOT_FOUND") {
-        router.replace("/calendar");
+        router.replace("/plan?view=month");
         return;
       }
       setError(errorMessage(err));
@@ -77,7 +77,7 @@ export function EventDetailView({
     try {
       const query = new URLSearchParams({ scope, occurrenceDate: event.occurrenceDate });
       await apiRequest(`/events/${event.eventId}?${query.toString()}`, { method: "DELETE" });
-      router.replace("/calendar");
+      router.replace("/plan?view=month");
     } catch (err) {
       setError(errorMessage(err));
     } finally {

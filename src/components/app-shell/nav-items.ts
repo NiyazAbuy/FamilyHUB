@@ -1,9 +1,7 @@
 import {
-  AlarmClock,
-  CalendarDays,
+  CalendarCheck,
   History,
   House,
-  ListChecks,
   NotebookPen,
   Package,
   Settings,
@@ -17,9 +15,7 @@ import {
 export type NavKey =
   | "home"
   | "shopping"
-  | "tasks"
-  | "calendar"
-  | "reminders"
+  | "plan"
   | "inventory"
   | "finance"
   | "notes"
@@ -27,25 +23,31 @@ export type NavKey =
   | "settings"
   | "family";
 
-export type NavItem = { key: NavKey; href: string; icon: LucideIcon };
+// `also` lists other paths that belong to the section (old addresses and
+// detail pages), so the section stays highlighted on them.
+export type NavItem = { key: NavKey; href: string; icon: LucideIcon; also?: readonly string[] };
 
-// Shown in the mobile bottom bar (plus "Ещё") and at the top of the sidebar.
+// Shown in the mobile bottom bar (around the «＋» button, plus «Ещё») and at
+// the top of the sidebar.
 export const PRIMARY_NAV: readonly NavItem[] = [
   { key: "home", href: "/", icon: House },
   { key: "shopping", href: "/shopping", icon: ShoppingCart },
-  { key: "tasks", href: "/tasks", icon: ListChecks },
-  { key: "calendar", href: "/calendar", icon: CalendarDays },
+  {
+    key: "plan",
+    href: "/plan",
+    icon: CalendarCheck,
+    also: ["/tasks", "/calendar", "/reminders"],
+  },
 ];
 
 // Grouped under "Ещё" on mobile.
 export const MORE_NAV: readonly NavItem[] = [
   { key: "inventory", href: "/inventory", icon: Package },
-  { key: "reminders", href: "/reminders", icon: AlarmClock },
   { key: "finance", href: "/finance", icon: Wallet },
   { key: "notes", href: "/notes", icon: NotebookPen },
   { key: "activity", href: "/activity", icon: History },
-  { key: "settings", href: "/settings", icon: Settings },
   { key: "family", href: "/family", icon: Users },
+  { key: "settings", href: "/settings", icon: Settings },
 ];
 
 export const MORE_HREF = "/more";
@@ -54,6 +56,10 @@ export const PROFILE_HREF = "/profile";
 export function isActivePath(pathname: string, href: string): boolean {
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export function isItemActive(pathname: string, item: NavItem): boolean {
+  return [item.href, ...(item.also ?? [])].some((href) => isActivePath(pathname, href));
 }
 
 // "Ещё" is highlighted for its own page, its sections, and the profile.

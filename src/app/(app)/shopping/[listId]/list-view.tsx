@@ -9,9 +9,12 @@ import {
   RotateCcw,
   ShoppingBasket,
 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { cn } from "cn";
 
 import { useFamilyEvents } from "@/components/realtime/use-family-events";
 import { EmptyState } from "@/components/shared/states";
@@ -24,10 +27,19 @@ import {
   newIdempotencyKey,
 } from "@/lib/api/client";
 import type { CategoryDto } from "@/server/services/catalog.service";
-import type { ShoppingItemDto, ShoppingListDto } from "@/server/services/shopping.service";
+import type {
+  ShoppingItemDto,
+  ShoppingListDto,
+  ShoppingListSummaryDto,
+} from "@/server/services/shopping.service";
 
 import { StockInSheet } from "../../inventory/inventory-shared";
-import { ErrorText, useErrorMessage, useQuantityFormatter } from "../shopping-shared";
+import {
+  ErrorText,
+  rememberShoppingList,
+  useErrorMessage,
+  useQuantityFormatter,
+} from "../shopping-shared";
 
 import { AddItemForm } from "./add-item-form";
 import { ItemSheet } from "./item-sheet";
@@ -40,14 +52,16 @@ export function ShoppingListView({
   initialList,
   initialItems,
   initialCategories,
+  initialLists,
 }: {
   familyId: string;
   initialList: ShoppingListDto;
   initialItems: ShoppingItemDto[];
   initialCategories: CategoryDto[];
+  // The family's active lists, for the switcher.
+  initialLists: ShoppingListSummaryDto[];
 }) {
   const t = useTranslations("Shopping.list");
-  const tCommon = useTranslations("Common");
   const tInventory = useTranslations("Inventory");
   const router = useRouter();
   const errorMessage = useErrorMessage();
@@ -56,6 +70,7 @@ export function ShoppingListView({
   const [list, setList] = useState(initialList);
   const [items, setItems] = useState(initialItems);
   const [categories, setCategories] = useState(initialCategories);
+  const [lists, setLists] = useState(initialLists);
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -67,6 +82,11 @@ export function ShoppingListView({
   const purchaseKeys = useRef(new Map<string, string>());
 
   const archived = list.status === "ARCHIVED";
+
+  // «Покупки» opens on the list used last.
+  useEffect(() => {
+    if (!archived) rememberShoppingList(list.id);
+  }, [list.id, archived]);
 
   const refresh = useCallback(async () => {
     try {
@@ -82,6 +102,18 @@ export function ShoppingListView({
     }
   }, [list.id, router, errorMessage]);
 
+  const refreshLists = useCallback(async () => {
+    try {
+      setLists(
+        await apiRequest<ShoppingListSummaryDto[]>(
+          `/families/${familyId}/shopping-lists?status=ACTIVE`,
+        ),
+      );
+    } catch {
+      // The switcher keeps the last known lists; the list itself still works.
+    }
+  }, [familyId]);
+
   const refreshCategories = useCallback(async () => {
     try {
       setCategories(await apiRequest<CategoryDto[]>(`/families/${familyId}/product-categories`));
@@ -94,6 +126,9 @@ export function ShoppingListView({
     onChange: (event) => {
       if (event.entity === "shopping_item" && event.listId === list.id) void refresh();
       if (event.entity === "shopping_list" && event.id === list.id) void refresh();
+      if (event.entity === "shopping_list" || event.entity === "shopping_item") {
+        void refreshLists();
+      }
       if (event.entity === "inventory") void refresh();
       if (event.entity === "product_category") {
         void refreshCategories();
@@ -103,6 +138,7 @@ export function ShoppingListView({
     onReconnect: () => {
       void refresh();
       void refreshCategories();
+      void refreshLists();
     },
   });
 
@@ -163,21 +199,62 @@ export function ShoppingListView({
     }
   }
 
-  const { groups, done } = useMemo(() => groupItems(items, categories), [items, categories]);
-  const activeCount = groups.reduce((sum, group) => sum + group.items.length, 0);
+  const { active, done } = useMemo(() => splitItems(items), [items]);
+  const activeCount = active.length;
   const editingItem = items.find((item) => item.id === editingId) ?? null;
+
+  const switcher = lists.length > 1 || (archived && lists.length > 0);
 
   return (
     <>
-      <header className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-balance break-words">
+      <header className="flex items-center gap-2">
+        {switcher ? (
+          <>
+            <h1 className="sr-only">{list.title}</h1>
+            <nav
+              aria-label={t("switcherLabel")}
+              className="-mx-1 min-w-0 flex-1 overflow-x-auto px-1"
+            >
+              <ul className="flex gap-1.5">
+                {lists.map((other) => {
+                  const current = other.id === list.id;
+                  return (
+                    <li key={other.id} className="shrink-0">
+                      <Link
+                        href={`/shopping/${other.id}`}
+                        aria-current={current ? "page" : undefined}
+                        className={cn(
+                          "inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                          current
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "bg-background text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        <span className="max-w-40 truncate">{other.title}</span>
+                        {other.activeCount > 0 && (
+                          <span className={cn("tabular-nums", current ? "opacity-80" : "")}>
+                            {other.activeCount}
+                          </span>
+                        )}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
+          </>
+        ) : (
+          <h1 className="min-w-0 flex-1 truncate text-xl font-semibold tracking-tight md:text-2xl">
             {list.title}
+            {activeCount > 0 && (
+              <span className="ml-2 text-base font-medium text-muted-foreground tabular-nums">
+                {activeCount}
+              </span>
+            )}
           </h1>
-          <p className="text-sm text-muted-foreground">{t("liveHint")}</p>
-        </div>
+        )}
         <Button
-          variant="outline"
+          variant="ghost"
           className="size-11 shrink-0"
           aria-label={t("actions")}
           onClick={() => setActionsOpen(true)}
@@ -189,44 +266,23 @@ export function ShoppingListView({
       {archived && (
         <div
           role="status"
-          className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed bg-muted/50 p-4"
+          className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed bg-muted/50 p-3"
         >
           <Archive aria-hidden className="size-5 text-muted-foreground" />
-          <p className="flex-1 font-medium">{t("archivedBanner")}</p>
+          <p className="flex-1 font-medium">
+            {list.title}: {t("archivedBanner")}
+          </p>
           <Button variant="outline" className="h-11 px-4" onClick={() => setActionsOpen(true)}>
             {t("restoreList")}
           </Button>
         </div>
       )}
 
-      {!archived && (
-        <AddItemForm
-          familyId={familyId}
-          listId={list.id}
-          items={items}
-          categories={categories}
-          onAdded={(item) => {
-            setItems((current) =>
-              current.some((existing) => existing.id === item.id) ? current : [...current, item],
-            );
-            void refresh();
-          }}
-          onItemUpdated={(item) => {
-            replaceItem(item);
-            void refresh();
-          }}
-        />
-      )}
-
-      <ErrorText message={error} />
       <p role="status" aria-live="polite" className="text-sm text-muted-foreground empty:hidden">
         {notice}
       </p>
 
-      <section aria-labelledby="to-buy-title" className="flex flex-col gap-3">
-        <h2 id="to-buy-title" className="text-lg font-semibold">
-          {t("toBuyTitle")} ({activeCount})
-        </h2>
+      <section aria-label={t("toBuyTitle")} className="flex flex-col">
         {activeCount === 0 ? (
           <EmptyState
             icon={ShoppingBasket}
@@ -234,58 +290,45 @@ export function ShoppingListView({
             description={items.length === 0 ? t("emptyDescription") : undefined}
           />
         ) : (
-          groups.map((group) => (
-            <div key={group.id ?? "none"} className="flex flex-col gap-1.5">
-              <h3 className="px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                {group.name ?? tCommon("noCategory")}
-              </h3>
-              <ul className="divide-y overflow-hidden rounded-xl border bg-card">
-                {group.items.map((item) => (
-                  <li key={item.id} className="flex items-center gap-1 pr-1 pl-2">
-                    <button
-                      type="button"
-                      disabled={archived || busyIds.has(item.id)}
-                      onClick={() => purchase(item)}
-                      aria-label={t("markPurchased", { name: item.name })}
-                      className="group flex size-11 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
-                    >
-                      <span className="flex size-6 items-center justify-center rounded-full border-2 border-primary/60 transition-colors group-hover:bg-accent group-disabled:border-muted-foreground/40">
-                        <Check
-                          aria-hidden
-                          className="size-3.5 text-primary opacity-0 transition-opacity group-hover:opacity-100"
-                        />
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={archived}
-                      onClick={() => setEditingId(item.id)}
-                      aria-label={t("openItem", { name: item.name })}
-                      className="flex min-h-14 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-default"
-                    >
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="font-medium break-words">{item.name}</span>
-                        {item.note && (
-                          <span className="text-sm break-words text-muted-foreground">
-                            {item.note}
-                          </span>
-                        )}
-                      </span>
-                      <span className="shrink-0 text-sm font-medium text-muted-foreground tabular-nums">
-                        {formatQuantity(item.quantity, item.unit)}
-                      </span>
-                      {!archived && (
-                        <ChevronRight
-                          aria-hidden
-                          className="size-4 shrink-0 text-muted-foreground"
-                        />
-                      )}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))
+          <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+            {active.map((item) => (
+              <li key={item.id} className="flex items-center gap-1 pr-1 pl-1">
+                <button
+                  type="button"
+                  disabled={archived || busyIds.has(item.id)}
+                  onClick={() => purchase(item)}
+                  aria-label={t("markPurchased", { name: item.name })}
+                  className="group flex size-11 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
+                >
+                  <span className="flex size-6 items-center justify-center rounded-full border-2 border-primary/60 transition-colors group-hover:bg-accent group-disabled:border-muted-foreground/40">
+                    <Check
+                      aria-hidden
+                      className="size-3.5 text-primary opacity-0 transition-opacity group-hover:opacity-100"
+                    />
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  disabled={archived}
+                  onClick={() => setEditingId(item.id)}
+                  aria-label={t("openItem", { name: item.name })}
+                  className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-lg px-1 py-1.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-default"
+                >
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="break-words">{item.name}</span>
+                    {item.note && (
+                      <span className="text-xs break-words text-muted-foreground">{item.note}</span>
+                    )}
+                  </span>
+                  {(item.quantity !== "1" || item.unit) && (
+                    <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+                      {formatQuantity(item.quantity, item.unit)}
+                    </span>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
 
@@ -354,6 +397,29 @@ export function ShoppingListView({
         </details>
       )}
 
+      {!archived && (
+        <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 -mx-4 mt-auto border-t bg-background/95 px-4 pt-2 pb-3 backdrop-blur supports-[backdrop-filter]:bg-background/85 md:bottom-0 md:-mx-8 md:px-8">
+          <ErrorText message={error} />
+          <AddItemForm
+            familyId={familyId}
+            listId={list.id}
+            items={items}
+            categories={categories}
+            onAdded={(item) => {
+              setItems((current) =>
+                current.some((existing) => existing.id === item.id) ? current : [...current, item],
+              );
+              void refresh();
+            }}
+            onItemUpdated={(item) => {
+              replaceItem(item);
+              void refresh();
+            }}
+          />
+        </div>
+      )}
+      {archived && <ErrorText message={error} />}
+
       {editingItem && (
         <ItemSheet
           key={editingItem.id}
@@ -409,32 +475,11 @@ export function ShoppingListView({
   );
 }
 
-type Group = { id: string | null; name: string | null; items: ShoppingItemDto[] };
-
-// Active items grouped by category (catalog order, "Без категории" last);
-// purchased and cancelled items listed newest first.
-function groupItems(items: ShoppingItemDto[], categories: CategoryDto[]) {
-  const byCategory = new Map<string | null, ShoppingItemDto[]>();
-  const done: ShoppingItemDto[] = [];
-  const known = new Set(categories.map((category) => category.id));
-
-  for (const item of items) {
-    if (item.status !== "ACTIVE") {
-      done.push(item);
-      continue;
-    }
-    const key = item.categoryId && known.has(item.categoryId) ? item.categoryId : null;
-    byCategory.set(key, [...(byCategory.get(key) ?? []), item]);
-  }
-
-  const groups: Group[] = [];
-  for (const category of categories) {
-    const groupItems = byCategory.get(category.id);
-    if (groupItems) groups.push({ id: category.id, name: category.name, items: groupItems });
-  }
-  const uncategorized = byCategory.get(null);
-  if (uncategorized) groups.push({ id: null, name: null, items: uncategorized });
-
+// Items still to buy in the order they were added (a plain list, like a note
+// on paper); purchased and cancelled items newest first.
+function splitItems(items: ShoppingItemDto[]) {
+  const active = items.filter((item) => item.status === "ACTIVE");
+  const done = items.filter((item) => item.status !== "ACTIVE");
   done.sort((a, b) => (b.purchasedAt ?? b.createdAt).localeCompare(a.purchasedAt ?? a.createdAt));
-  return { groups, done };
+  return { active, done };
 }

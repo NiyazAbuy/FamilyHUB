@@ -8,7 +8,7 @@ import { getActiveFamilyForUser, requirePageAuth } from "@/server/auth/page-auth
 import { getDb } from "@/server/db/client";
 import { getPurchaseHistory } from "@/server/services/shopping.service";
 
-import { ShoppingTabs } from "../shopping-shared";
+import { ShoppingBackLink } from "../shopping-shared";
 
 import { HistoryView } from "./history-view";
 
@@ -21,8 +21,7 @@ export default async function PurchaseHistoryPage() {
   const t = await getTranslations("Shopping.history");
 
   return (
-    <PageShell title={t("title")} description={t("description")}>
-      <ShoppingTabs />
+    <PageShell back={<ShoppingBackLink />} title={t("title")} description={t("description")}>
       <Suspense fallback={<LoadingState />}>
         <HistoryContent />
       </Suspense>

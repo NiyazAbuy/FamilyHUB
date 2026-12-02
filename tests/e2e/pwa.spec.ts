@@ -39,7 +39,10 @@ test.describe("PWA and browser security", () => {
   test("without a network, page navigations show the offline page", async ({ page, context }) => {
     const problems: string[] = [];
     page.on("console", (message) => {
-      if (message.type() === "error") problems.push(message.text());
+      // Requests failing because the network is off are expected here.
+      if (message.type() === "error" && !message.text().includes("ERR_INTERNET_DISCONNECTED")) {
+        problems.push(message.text());
+      }
     });
 
     await page.goto("/login");
@@ -49,7 +52,7 @@ test.describe("PWA and browser security", () => {
     });
 
     await context.setOffline(true);
-    await page.goto("/tasks");
+    await page.goto("/plan");
     await expect(page.getByRole("heading", { name: ru.Offline.title })).toBeVisible();
     await expect(page.getByRole("button", { name: ru.Offline.retry })).toBeVisible();
     await context.setOffline(false);

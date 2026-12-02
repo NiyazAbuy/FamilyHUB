@@ -14,29 +14,34 @@ export function PageHeader({
 }) {
   return (
     <header className="flex flex-wrap items-start justify-between gap-3">
-      <div className="flex min-w-0 flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-balance">{title}</h1>
-        {description && <p className="text-muted-foreground">{description}</p>}
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <h1 className="text-xl font-semibold tracking-tight text-balance md:text-2xl">{title}</h1>
+        {description && <p className="text-sm text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
     </header>
   );
 }
 
-// Content frame for pages inside the application shell.
+// Content frame for pages inside the application shell. Compact on phones:
+// content starts right under a short heading (docs/DESIGN.md §10).
 export function PageShell({
   title,
   description,
   actions,
+  back,
   children,
 }: {
   title: string;
   description?: ReactNode;
   actions?: ReactNode;
+  // A back link shown above the heading.
+  back?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-5 md:px-8 md:py-8">
+    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-4 py-4 md:gap-6 md:px-8 md:py-8">
+      {back && <div className="-mb-2 md:-mb-4">{back}</div>}
       <PageHeader title={title} description={description} actions={actions} />
       {children}
     </div>

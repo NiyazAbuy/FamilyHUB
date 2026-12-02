@@ -7,8 +7,10 @@ import { useTranslations } from "next-intl";
 
 import { cn } from "cn";
 
+import { QuickAddNavButton } from "@/components/quick-add/quick-add-context";
+
 import {
-  isActivePath,
+  isItemActive,
   isMoreSectionActive,
   MORE_HREF,
   MORE_NAV,
@@ -52,7 +54,7 @@ export function SidebarNavView({ pathname }: { pathname: string }) {
     <nav aria-label={t("mainLabel")} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
       <ul className="flex flex-col gap-0.5">
         {PRIMARY_NAV.map((item) => (
-          <SidebarLink key={item.key} item={item} active={isActivePath(pathname, item.href)} />
+          <SidebarLink key={item.key} item={item} active={isItemActive(pathname, item)} />
         ))}
       </ul>
       <div className="flex flex-col gap-1">
@@ -61,7 +63,7 @@ export function SidebarNavView({ pathname }: { pathname: string }) {
         </p>
         <ul className="flex flex-col gap-0.5">
           {MORE_NAV.map((item) => (
-            <SidebarLink key={item.key} item={item} active={isActivePath(pathname, item.href)} />
+            <SidebarLink key={item.key} item={item} active={isItemActive(pathname, item)} />
           ))}
         </ul>
       </div>
@@ -76,55 +78,53 @@ export function MobileNav() {
 export function MobileNavView({ pathname }: { pathname: string }) {
   const t = useTranslations("Nav");
 
-  const items = [
-    ...PRIMARY_NAV.map((item) => ({
-      key: item.key,
-      href: item.href,
-      icon: item.icon,
-      label: t(item.key),
-      active: isActivePath(pathname, item.href),
-    })),
-    {
-      key: "more",
-      href: MORE_HREF,
-      icon: Ellipsis,
-      label: t("more"),
-      active: isMoreSectionActive(pathname),
-    },
-  ];
+  const link = (item: { key: string; href: string; icon: NavItem["icon"]; active: boolean }) => {
+    const Icon = item.icon;
+    return (
+      <li key={item.key} className="min-w-0">
+        <Link
+          href={item.href}
+          aria-current={item.active ? "page" : undefined}
+          className={cn(
+            "flex h-16 flex-col items-center justify-center gap-1 px-0.5 text-[11px] leading-none font-medium outline-none",
+            "focus-visible:bg-muted",
+            item.active ? "text-primary" : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          <span
+            className={cn(
+              "flex h-7 w-12 items-center justify-center rounded-full transition-colors",
+              item.active && "bg-accent",
+            )}
+          >
+            <Icon aria-hidden className="size-5" strokeWidth={item.active ? 2.25 : 1.75} />
+          </span>
+          <span className="max-w-full truncate">{t(item.key as Parameters<typeof t>[0])}</span>
+        </Link>
+      </li>
+    );
+  };
+  const primary = PRIMARY_NAV.map((item) => ({ ...item, active: isItemActive(pathname, item) }));
+  const more = {
+    key: "more",
+    href: MORE_HREF,
+    icon: Ellipsis,
+    active: isMoreSectionActive(pathname),
+  };
 
+  // Главная · Покупки · ＋ · План · Ещё
   return (
     <nav
       aria-label={t("mainLabel")}
       className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-[backdrop-filter]:bg-background/85 md:hidden"
     >
-      <ul className="mx-auto grid max-w-lg grid-cols-5">
-        {items.map((item) => {
-          const Icon = item.icon;
-          return (
-            <li key={item.key} className="min-w-0">
-              <Link
-                href={item.href}
-                aria-current={item.active ? "page" : undefined}
-                className={cn(
-                  "flex h-16 flex-col items-center justify-center gap-1 px-0.5 text-[11px] leading-none font-medium outline-none",
-                  "focus-visible:bg-muted",
-                  item.active ? "text-primary" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <span
-                  className={cn(
-                    "flex h-7 w-12 items-center justify-center rounded-full transition-colors",
-                    item.active && "bg-accent",
-                  )}
-                >
-                  <Icon aria-hidden className="size-5" strokeWidth={item.active ? 2.25 : 1.75} />
-                </span>
-                <span className="max-w-full truncate">{item.label}</span>
-              </Link>
-            </li>
-          );
-        })}
+      <ul className="mx-auto grid max-w-lg grid-cols-5 items-center">
+        {primary.slice(0, 2).map(link)}
+        <li className="flex justify-center">
+          <QuickAddNavButton pathname={pathname} />
+        </li>
+        {primary.slice(2).map(link)}
+        {link(more)}
       </ul>
     </nav>
   );

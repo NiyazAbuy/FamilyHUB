@@ -172,7 +172,7 @@ async function buildContent(db: DbExecutor, row: NotificationOutboxRow): Promise
           patch: { status: "SENT" },
         });
       }
-      return { title: reminder.title, occursAt: reminder.remindAt, link: "/reminders", timeZone };
+      return { title: reminder.title, occursAt: reminder.remindAt, link: "/plan", timeZone };
     }
   }
 }

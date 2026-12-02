@@ -45,3 +45,59 @@ export function normalizeDecimal(value: string): string {
 }
 
 export const unitSchema = z.enum(UNIT_CODES);
+
+// Unit words people type after a quantity: «молоко 2 л», «сыр 300 г», «яйца 10 шт».
+const UNIT_WORDS: ReadonlyArray<[RegExp, UnitCode]> = [
+  [/^(шт|штук[аи]?|штуки)$/, "pcs"],
+  [/^(кг|кило|килограмм(а|ов)?)$/, "kg"],
+  [/^(г|гр|грамм(а|ов)?)$/, "g"],
+  [/^(мл|миллилитр(а|ов)?)$/, "ml"],
+  [/^(л|литр(а|ов)?)$/, "l"],
+  [/^(уп|упак|упаковк[аиу]|упаковок|пач|пачк[аиу]|пачек)$/, "pack"],
+];
+
+function unitOf(word: string): UnitCode | null {
+  const normalized = word.toLowerCase().replace(/\.$/, "");
+  return UNIT_WORDS.find(([pattern]) => pattern.test(normalized))?.[1] ?? null;
+}
+
+export type ShoppingEntry = { name: string; quantity: string | null; unit: UnitCode | null };
+
+const NUMBER = String.raw`(\d{1,9}(?:[.,]\d{1,3})?)`;
+const TRAILING = new RegExp(String.raw`^(.+?)\s+${NUMBER}\s*([\p{L}.]+)?$`, "u");
+const LEADING = new RegExp(String.raw`^${NUMBER}\s*([\p{L}.]+)?\s+(.+)$`, "u");
+
+// Splits one typed line into a name, a quantity and a unit: «молоко 2 л»,
+// «2 л молока», «яйца 10». Text that does not fit stays the name as typed.
+export function parseShoppingEntry(text: string): ShoppingEntry {
+  const line = text.trim().replace(/\s+/g, " ");
+  const plain: ShoppingEntry = { name: line, quantity: null, unit: null };
+
+  const trailing = TRAILING.exec(line);
+  if (trailing) {
+    const [, name = "", number = "", word] = trailing;
+    const unit = word ? unitOf(word) : null;
+    // «Кола 0.5 Zero»: an unknown word after the number belongs to the name.
+    if (!word || unit) return withQuantity(name, number, unit) ?? plain;
+  }
+  const leading = LEADING.exec(line);
+  if (leading) {
+    const [, number = "", word, rest = ""] = leading;
+    const unit = word ? unitOf(word) : null;
+    if (unit) return withQuantity(rest, number, unit) ?? plain;
+    if (!word) return withQuantity(rest, number, null) ?? plain;
+    return withQuantity(`${word} ${rest}`, number, null) ?? plain;
+  }
+  return plain;
+}
+
+function withQuantity(name: string, number: string, unit: UnitCode | null): ShoppingEntry | null {
+  const quantity = quantitySchema.safeParse(number);
+  if (!quantity.success || !name.trim()) return null;
+  return { name: name.trim(), quantity: quantity.data, unit };
+}
+
+// The list «Покупки» opens on: the one the user looked at last. Not sensitive
+// (a list ID of the user's own family), so it lives in a plain cookie that the
+// server reads before rendering.
+export const SHOPPING_LIST_COOKIE = "fh_shopping_list";

@@ -84,3 +84,55 @@ export function runWorkerOnce() {
     { stdio: "pipe", timeout: 60_000 },
   );
 }
+
+type QuickAddKind = keyof typeof ru.QuickAdd.kinds;
+
+// Opens the «＋» sheet (the round button on phones, «Добавить» in the
+// sidebar on wider screens) and picks what to add.
+export async function openQuickAdd(page: Page, kind: QuickAddKind) {
+  await page
+    .getByRole("button", { name: ru.Nav.add, exact: true })
+    .locator("visible=true")
+    .first()
+    .click();
+  const sheet = page.getByRole("dialog", { name: ru.QuickAdd.title });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("radio", { name: ru.QuickAdd.kinds[kind] }).click();
+  return sheet;
+}
+
+// The full task form, opened through «＋» → «Задача» → «Все поля».
+export async function openTaskForm(page: Page) {
+  const sheet = await openQuickAdd(page, "task");
+  await sheet.getByRole("button", { name: ru.QuickAdd.allFields }).click();
+  const dialog = page.getByRole("dialog", { name: ru.Tasks.form.createTitle });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+// The full event form, opened through «＋» → «Событие» → «Все поля».
+export async function openEventForm(page: Page) {
+  const sheet = await openQuickAdd(page, "event");
+  await sheet.getByRole("button", { name: ru.QuickAdd.allFields }).click();
+  const dialog = page.getByRole("dialog", { name: ru.Calendar.form.createTitle });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+// Creates a shopping list and opens it.
+export async function createShoppingList(page: Page, title: string) {
+  await page.goto("/shopping/lists");
+  await page.getByLabel(ru.Shopping.lists.newListLabel).fill(title);
+  await page.getByRole("button", { name: ru.Shopping.lists.create }).click();
+  await page
+    .getByRole("link", { name: new RegExp(title) })
+    .first()
+    .click();
+  await expect(page.getByRole("heading", { level: 1, name: new RegExp(title) })).toBeAttached();
+}
+
+// Adds an item through the field at the bottom of an open list.
+export async function addShoppingItem(page: Page, text: string) {
+  await page.getByLabel(ru.Shopping.add.nameLabel).fill(text);
+  await page.getByRole("button", { name: ru.Shopping.add.submitLabel, exact: true }).click();
+}

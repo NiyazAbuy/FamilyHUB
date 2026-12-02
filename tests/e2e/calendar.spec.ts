@@ -7,6 +7,8 @@ import {
   devLogin,
   familyIdOf,
   familyOfTwo,
+  openEventForm,
+  openQuickAdd,
   originHeaders,
   runWorkerOnce,
   uniqueName,
@@ -18,9 +20,8 @@ function moscowDate(offsetDays = 0) {
 }
 
 async function openNewEvent(page: Page) {
-  await page.goto("/calendar");
-  await page.getByRole("button", { name: ru.Calendar.newEvent }).click();
-  return page.getByRole("dialog");
+  await page.goto("/plan");
+  return openEventForm(page);
 }
 
 test.describe("Calendar", () => {
@@ -42,7 +43,7 @@ test.describe("Calendar", () => {
       anna.getByText(ru.Calendar.offsets.at60, { exact: true }).filter({ visible: true }),
     ).toBeVisible();
 
-    await bob.goto("/calendar");
+    await bob.goto("/plan");
     await expect(bob.getByRole("link", { name: /Родительское собрание/ })).toBeVisible();
 
     await anna.context().close();
@@ -74,7 +75,7 @@ test.describe("Calendar", () => {
       page.getByText(new RegExp(`· ${ru.Calendar.allDay}`)).filter({ visible: true }),
     ).toBeVisible();
 
-    await page.goto("/calendar");
+    await page.goto("/plan?view=month");
     await expect(page.getByRole("link", { name: /Поездка на дачу/ })).toBeVisible();
     await expect(page.getByRole("link", { name: /Бабушка Нина/ })).toBeVisible();
     await page.goto("/");
@@ -110,7 +111,7 @@ test.describe("Calendar", () => {
     await page.goto(`/calendar/events/${id}?date=${moscowDate(4)}`);
     await page.getByRole("button", { name: ru.Calendar.detail.delete }).click();
     await page.getByRole("button", { name: ru.Calendar.scope.THIS_AND_FUTURE }).click();
-    await expect(page).toHaveURL(/\/calendar$/);
+    await expect(page).toHaveURL(/\/plan\?view=month$/);
 
     const list = await page.request.get(
       `/api/v1/families/${familyId}/calendar-events?from=${start}&to=${moscowDate(10)}`,
@@ -149,22 +150,27 @@ test.describe("Reminders and notifications", () => {
   }, testInfo) => {
     await devLogin(page, uniqueName(testInfo, "Анна"));
     await createFamilyViaUi(page, uniqueName(testInfo, "Семья"));
-    await page.goto("/reminders");
+    await page.goto("/plan");
+    const sheet = await openQuickAdd(page, "reminder");
 
-    await page.getByLabel(ru.Reminders.titleLabel).fill("Позвонить маме");
-    await page.getByLabel(ru.Reminders.dateLabel).fill(moscowDate(1));
-    await page.getByLabel(ru.Reminders.timeLabel).fill("10:00");
-    await page.getByRole("button", { name: ru.Reminders.submit }).click();
-    await expect(page.getByText(ru.Reminders.created)).toBeVisible();
-    await expect(page.getByText("Позвонить маме")).toBeVisible();
+    await sheet.getByLabel(ru.QuickAdd.reminder.titleLabel).fill("Позвонить маме");
+    await sheet.getByLabel(ru.QuickAdd.dateLabel).fill(moscowDate(1));
+    await sheet.getByLabel(ru.QuickAdd.timeLabel).fill("10:00");
+    await sheet.getByRole("button", { name: ru.QuickAdd.submit, exact: true }).click();
+    await expect(sheet.getByText("Напоминание «Позвонить маме» добавлено.")).toBeVisible();
 
-    await page.getByLabel(ru.Reminders.titleLabel).fill("Вчерашнее");
-    await page.getByLabel(ru.Reminders.dateLabel).fill(moscowDate(-1));
-    await page.getByLabel(ru.Reminders.timeLabel).fill("10:00");
-    await page.getByRole("button", { name: ru.Reminders.submit }).click();
-    await expect(page.getByText(ru.Reminders.reasons.REMINDER_IN_PAST)).toBeVisible();
+    await sheet.getByLabel(ru.QuickAdd.reminder.titleLabel).fill("Вчерашнее");
+    await sheet.getByLabel(ru.QuickAdd.dateLabel).fill(moscowDate(-1));
+    await sheet.getByRole("button", { name: ru.QuickAdd.submit, exact: true }).click();
+    await expect(sheet.getByText(ru.Reminders.reasons.REMINDER_IN_PAST)).toBeVisible();
     // The input is kept after the error.
-    await expect(page.getByLabel(ru.Reminders.titleLabel)).toHaveValue("Вчерашнее");
+    await expect(sheet.getByLabel(ru.QuickAdd.reminder.titleLabel)).toHaveValue("Вчерашнее");
+
+    // The reminder is in «План» for tomorrow.
+    await page.keyboard.press("Escape");
+    await expect(
+      page.getByRole("button", { name: ru.Reminders.edit.replace("{title}", "Позвонить маме") }),
+    ).toBeVisible();
   });
 
   test("the worker delivers an assignment to the bell and the inbox", async ({
@@ -184,7 +190,7 @@ test.describe("Reminders and notifications", () => {
 
     runWorkerOnce();
 
-    await bob.goto("/tasks");
+    await bob.goto("/plan");
     const bell = bob.getByRole("link", { name: /Уведомления: 1 новое/ }).locator("visible=true");
     await expect(bell).toBeVisible();
     await bell.click();

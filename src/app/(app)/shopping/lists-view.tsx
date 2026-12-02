@@ -2,6 +2,7 @@
 
 import { Archive, ChevronRight, ListPlus, ShoppingCart } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useState, type FormEvent } from "react";
 
@@ -26,6 +27,7 @@ export function ShoppingListsView({
 }) {
   const t = useTranslations("Shopping.lists");
   const errorMessage = useErrorMessage();
+  const router = useRouter();
   const [lists, setLists] = useState(initialLists);
   const [archived, setArchived] = useState(initialArchived);
   const [title, setTitle] = useState("");
@@ -71,6 +73,8 @@ export function ShoppingListsView({
       });
       setTitle("");
       await refresh();
+      // On an empty «Покупки» the page switches to the new list.
+      router.refresh();
     } catch (err) {
       setError(errorMessage(errorCodeOf(err), errorReasonOf(err)));
     } finally {

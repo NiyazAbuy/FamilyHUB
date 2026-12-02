@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { AppError } from "@/lib/errors/app-error";
-import { normalizeDecimal, normalizeName, quantitySchema } from "@/lib/shopping";
+import {
+  normalizeDecimal,
+  normalizeName,
+  parseShoppingEntry,
+  quantitySchema,
+} from "@/lib/shopping";
 import { readIdempotencyKey } from "@/lib/validation/http";
 
 import ru from "../../messages/ru.json";
@@ -58,5 +63,47 @@ describe("Idempotency-Key header", () => {
 describe("shopping messages", () => {
   it("names every unit in Russian", () => {
     expect(Object.keys(ru.Shopping.units).sort()).toEqual(["g", "kg", "l", "ml", "pack", "pcs"]);
+  });
+});
+
+describe("one-line shopping entry", () => {
+  it("reads a quantity and a unit after the name", () => {
+    expect(parseShoppingEntry("молоко 2 л")).toEqual({ name: "молоко", quantity: "2", unit: "l" });
+    expect(parseShoppingEntry("Сыр 300г")).toEqual({ name: "Сыр", quantity: "300", unit: "g" });
+    expect(parseShoppingEntry("яйца 10 шт")).toEqual({ name: "яйца", quantity: "10", unit: "pcs" });
+    expect(parseShoppingEntry("мука 1,5 кг")).toEqual({
+      name: "мука",
+      quantity: "1.5",
+      unit: "kg",
+    });
+    expect(parseShoppingEntry("бананы 3")).toEqual({ name: "бананы", quantity: "3", unit: null });
+  });
+
+  it("reads a quantity before the name", () => {
+    expect(parseShoppingEntry("2 л молока")).toEqual({ name: "молока", quantity: "2", unit: "l" });
+    expect(parseShoppingEntry("3 пачки масла")).toEqual({
+      name: "масла",
+      quantity: "3",
+      unit: "pack",
+    });
+    expect(parseShoppingEntry("2 батона")).toEqual({ name: "батона", quantity: "2", unit: null });
+  });
+
+  it("keeps text that is not a quantity in the name", () => {
+    expect(parseShoppingEntry("Хлеб")).toEqual({ name: "Хлеб", quantity: null, unit: null });
+    expect(parseShoppingEntry("  батарейки   АА ")).toEqual({
+      name: "батарейки АА",
+      quantity: null,
+      unit: null,
+    });
+    // An unknown word after the number belongs to the name.
+    expect(parseShoppingEntry("Кола 0,5 Zero")).toEqual({
+      name: "Кола 0,5 Zero",
+      quantity: null,
+      unit: null,
+    });
+    // Zero is not a quantity.
+    expect(parseShoppingEntry("вода 0")).toEqual({ name: "вода 0", quantity: null, unit: null });
+    expect(parseShoppingEntry("")).toEqual({ name: "", quantity: null, unit: null });
   });
 });

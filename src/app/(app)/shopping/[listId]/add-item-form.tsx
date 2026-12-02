@@ -1,12 +1,13 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
+import { cn } from "cn";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   apiRequest,
   apiRequestWithMeta,
@@ -14,16 +15,16 @@ import {
   errorReasonOf,
   newIdempotencyKey,
 } from "@/lib/api/client";
-import { normalizeDecimal, normalizeName, quantitySchema, type UnitCode } from "@/lib/shopping";
+import { normalizeDecimal, normalizeName, parseShoppingEntry } from "@/lib/shopping";
 import type { CategoryDto } from "@/server/services/catalog.service";
 import type { ShoppingItemDto, SuggestionDto } from "@/server/services/shopping.service";
 
-import { ErrorText, UnitSelect, useErrorMessage } from "../shopping-shared";
+import { ErrorText, useErrorMessage } from "../shopping-shared";
 
 const SUGGESTION_DELAY_MS = 200;
 
-// Adding takes two actions: type a name, press "Добавить" (or Enter).
-// Quantity defaults to 1; unit and catalog link are optional.
+// One field: «молоко 2 л» becomes «молоко», 2, «л»; Enter adds it. Quantity
+// defaults to 1. Unit, category and note can be changed later in the item.
 export function AddItemForm({
   familyId,
   listId,
@@ -31,6 +32,8 @@ export function AddItemForm({
   categories,
   onAdded,
   onItemUpdated,
+  autoFocus = false,
+  className,
 }: {
   familyId: string;
   listId: string;
@@ -38,16 +41,15 @@ export function AddItemForm({
   categories: CategoryDto[];
   onAdded: (item: ShoppingItemDto) => void;
   onItemUpdated: (item: ShoppingItemDto) => void;
+  autoFocus?: boolean;
+  className?: string;
 }) {
   const t = useTranslations("Shopping.add");
-  const tItem = useTranslations("Shopping.item");
   const errorMessage = useErrorMessage();
   const ids = useId();
   const nameInput = useRef<HTMLInputElement>(null);
 
-  const [name, setName] = useState("");
-  const [quantity, setQuantity] = useState("1");
-  const [unit, setUnit] = useState<UnitCode | null>(null);
+  const [text, setText] = useState("");
   const [picked, setPicked] = useState<SuggestionDto | null>(null);
   const [suggestions, setSuggestions] = useState<SuggestionDto[]>([]);
   const [duplicate, setDuplicate] = useState<ShoppingItemDto | null>(null);
@@ -56,8 +58,10 @@ export function AddItemForm({
   // Reused until the item is created, so a retry never adds it twice.
   const pendingKey = useRef<string | null>(null);
 
+  const entry = parseShoppingEntry(text);
+  const query = entry.name;
+
   useEffect(() => {
-    const query = name.trim();
     if (!query || picked) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
@@ -76,14 +80,12 @@ export function AddItemForm({
       controller.abort();
       clearTimeout(timer);
     };
-  }, [name, picked, familyId]);
+  }, [query, picked, familyId]);
 
-  const visibleSuggestions = name.trim() && !picked ? suggestions : [];
+  const visibleSuggestions = query && !picked ? suggestions : [];
 
   function resetForm() {
-    setName("");
-    setQuantity("1");
-    setUnit(null);
+    setText("");
     setPicked(null);
     setSuggestions([]);
     setDuplicate(null);
@@ -92,34 +94,39 @@ export function AddItemForm({
   }
 
   function pick(suggestion: SuggestionDto) {
-    setName(suggestion.name);
+    // Keep a typed quantity: «молоко 2» + suggestion «Молоко» → «Молоко 2».
+    const typed = text.trim().replace(/\s+/g, " ");
+    if (entry.quantity && typed.startsWith(entry.name)) {
+      setText(`${suggestion.name}${typed.slice(entry.name.length)}`);
+    } else if (entry.quantity && typed.endsWith(entry.name)) {
+      setText(`${typed.slice(0, typed.length - entry.name.length)}${suggestion.name}`);
+    } else {
+      setText(suggestion.name);
+    }
     setPicked(suggestion);
-    if (suggestion.unit) setUnit(suggestion.unit);
     setSuggestions([]);
+    nameInput.current?.focus();
   }
 
   async function submit(event: FormEvent, options: { force?: boolean } = {}) {
     event.preventDefault();
-    const trimmed = name.trim();
-    if (!trimmed) {
+    // «сыр» is stored as «Сыр», like the rest of the list.
+    const name = entry.name.charAt(0).toLocaleUpperCase("ru-RU") + entry.name.slice(1);
+    if (!name) {
       setError(t("nameRequired"));
-      return;
-    }
-    const parsedQuantity = quantitySchema.safeParse(quantity);
-    if (!parsedQuantity.success) {
-      setError(tItem("quantityInvalid"));
       return;
     }
 
     const existing = items.find(
-      (item) => item.status === "ACTIVE" && normalizeName(item.name) === normalizeName(trimmed),
+      (item) => item.status === "ACTIVE" && normalizeName(item.name) === normalizeName(name),
     );
     if (existing && !options.force) {
       setDuplicate(existing);
       return;
     }
 
-    const fromSuggestion = picked?.name === trimmed ? picked : null;
+    const fromSuggestion =
+      picked && normalizeName(picked.name) === normalizeName(name) ? picked : null;
     const suggestedCategory =
       fromSuggestion?.categoryId && categories.some((c) => c.id === fromSuggestion.categoryId)
         ? fromSuggestion.categoryId
@@ -135,9 +142,9 @@ export function AddItemForm({
           method: "POST",
           idempotencyKey: pendingKey.current,
           body: {
-            name: trimmed,
-            quantity: parsedQuantity.data,
-            unit,
+            name,
+            quantity: entry.quantity ?? "1",
+            unit: entry.unit ?? fromSuggestion?.unit ?? null,
             productId: fromSuggestion?.productId ?? null,
             // Omitted when unknown, so the server falls back to the product's category.
             ...(suggestedCategory ? { categoryId: suggestedCategory } : {}),
@@ -155,10 +162,8 @@ export function AddItemForm({
 
   async function increaseExisting() {
     if (!duplicate) return;
-    const parsedQuantity = quantitySchema.safeParse(quantity);
-    if (!parsedQuantity.success) return;
     const total = normalizeDecimal(
-      (Number(duplicate.quantity) + Number(parsedQuantity.data)).toFixed(3),
+      (Number(duplicate.quantity) + Number(entry.quantity ?? "1")).toFixed(3),
     );
     setPending(true);
     setError(null);
@@ -180,70 +185,8 @@ export function AddItemForm({
     <form
       onSubmit={(event) => submit(event)}
       noValidate
-      className="flex flex-col gap-3 rounded-xl border bg-card p-3 sm:p-4"
+      className={cn("flex flex-col gap-2", className)}
     >
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${ids}-name`}>{t("nameLabel")}</Label>
-        <Input
-          ref={nameInput}
-          id={`${ids}-name`}
-          value={name}
-          maxLength={200}
-          autoComplete="off"
-          placeholder={t("namePlaceholder")}
-          aria-controls={visibleSuggestions.length > 0 ? `${ids}-suggestions` : undefined}
-          onChange={(event) => {
-            setName(event.target.value);
-            setPicked(null);
-            setDuplicate(null);
-          }}
-          className="h-11 text-base md:text-sm"
-        />
-        {visibleSuggestions.length > 0 && (
-          <ul
-            id={`${ids}-suggestions`}
-            aria-label={t("suggestions")}
-            className="flex flex-wrap gap-1.5"
-          >
-            {visibleSuggestions.map((suggestion) => (
-              <li key={`${suggestion.productId ?? "past"}-${suggestion.name}`}>
-                <button
-                  type="button"
-                  onClick={() => pick(suggestion)}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full border bg-background px-3 text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
-                >
-                  {suggestion.name}
-                  {suggestion.productId && (
-                    <span className="text-xs text-muted-foreground">· {t("fromCatalog")}</span>
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <div className="flex flex-wrap items-end gap-2">
-        <div className="flex w-24 flex-col gap-1.5">
-          <Label htmlFor={`${ids}-quantity`}>{t("quantityLabel")}</Label>
-          <Input
-            id={`${ids}-quantity`}
-            value={quantity}
-            inputMode="decimal"
-            onChange={(event) => setQuantity(event.target.value)}
-            className="h-11 text-base md:text-sm"
-          />
-        </div>
-        <div className="flex w-24 flex-col gap-1.5">
-          <Label htmlFor={`${ids}-unit`}>{t("unitLabel")}</Label>
-          <UnitSelect id={`${ids}-unit`} value={unit} onChange={setUnit} />
-        </div>
-        <Button type="submit" className="h-11 flex-1 gap-2 px-4" disabled={pending}>
-          <Plus aria-hidden />
-          {pending ? t("adding") : t("submit")}
-        </Button>
-      </div>
-
       {duplicate && (
         <div
           role="alert"
@@ -273,6 +216,59 @@ export function AddItemForm({
       )}
 
       <ErrorText message={error} />
+
+      {visibleSuggestions.length > 0 && (
+        <ul
+          id={`${ids}-suggestions`}
+          aria-label={t("suggestions")}
+          className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5"
+        >
+          {visibleSuggestions.map((suggestion) => (
+            <li key={`${suggestion.productId ?? "past"}-${suggestion.name}`} className="shrink-0">
+              <button
+                type="button"
+                onClick={() => pick(suggestion)}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border bg-background px-3 text-sm whitespace-nowrap outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                {suggestion.name}
+                {suggestion.productId && (
+                  <span className="text-xs text-muted-foreground">· {t("fromCatalog")}</span>
+                )}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="flex items-center gap-2">
+        <Input
+          ref={nameInput}
+          id={`${ids}-name`}
+          aria-label={t("nameLabel")}
+          value={text}
+          maxLength={220}
+          autoComplete="off"
+          enterKeyHint="send"
+          autoFocus={autoFocus}
+          placeholder={t("namePlaceholder")}
+          aria-controls={visibleSuggestions.length > 0 ? `${ids}-suggestions` : undefined}
+          onChange={(event) => {
+            setText(event.target.value);
+            setPicked(null);
+            setDuplicate(null);
+            setError(null);
+          }}
+          className="h-11 flex-1 text-base md:text-sm"
+        />
+        <Button
+          type="submit"
+          className="size-11 shrink-0 rounded-full"
+          disabled={pending}
+          aria-label={pending ? t("adding") : t("submitLabel")}
+        >
+          <ArrowUp aria-hidden className="size-5" />
+        </Button>
+      </div>
     </form>
   );
 }

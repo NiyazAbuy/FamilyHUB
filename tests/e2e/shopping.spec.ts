@@ -7,23 +7,21 @@ import {
   createInvitationLink,
   devLogin,
   familyIdOf,
+  addShoppingItem,
+  createShoppingList,
   originHeaders,
   uniqueName,
 } from "./helpers";
 
 async function createList(page: Page, title: string) {
-  await page.goto("/shopping");
-  await page.getByLabel(ru.Shopping.lists.newListLabel).fill(title);
-  await page.getByRole("button", { name: ru.Shopping.lists.create }).click();
-  await page.getByRole("link", { name: new RegExp(title) }).click();
-  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  await createShoppingList(page, title);
+  await expect(page).toHaveURL(/\/shopping\/[0-9a-f-]{36}$/);
   return page.url();
 }
 
+// «Молоко 2» is parsed into the name «Молоко» and the quantity 2.
 async function addItem(page: Page, name: string, quantity?: string) {
-  await page.getByLabel(ru.Shopping.add.nameLabel).fill(name);
-  if (quantity) await page.getByLabel(ru.Shopping.add.quantityLabel).fill(quantity);
-  await page.getByRole("button", { name: ru.Shopping.add.submit, exact: true }).click();
+  await addShoppingItem(page, quantity ? `${name} ${quantity}` : name);
   await expect(itemButton(page, name)).toBeVisible();
 }
 
@@ -40,19 +38,19 @@ test.describe("Shopping", () => {
 
     await addItem(page, "Хлеб бородинский");
     await addItem(page, "Молоко", "2");
-    await expect(page.getByText(`${ru.Shopping.list.toBuyTitle} (2)`)).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Продукты\s*2$/);
 
     await purchaseButton(page, "Молоко").click();
     await expect(purchaseButton(page, "Молоко")).toHaveCount(0);
-    await expect(page.getByText(`${ru.Shopping.list.toBuyTitle} (1)`)).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Продукты\s*1$/);
 
-    await page.getByText("Куплено и отменено (1)").click();
+    await page.getByText("Куплено и отменено · 1").click();
     await page.getByRole("button", { name: "Вернуть «Молоко» в список" }).click();
     await expect(purchaseButton(page, "Молоко")).toBeVisible();
 
     // A duplicate name offers to increase the quantity instead.
     await page.getByLabel(ru.Shopping.add.nameLabel).fill("молоко");
-    await page.getByRole("button", { name: ru.Shopping.add.submit, exact: true }).click();
+    await page.getByRole("button", { name: ru.Shopping.add.submitLabel, exact: true }).click();
     await page.getByRole("button", { name: ru.Shopping.add.increase }).click();
     await expect(itemButton(page, "Молоко")).toContainText("3");
   });
@@ -71,7 +69,7 @@ test.describe("Shopping", () => {
     await bob.getByRole("button", { name: ru.Invite.accept }).click();
     await expect(bob.getByText(ru.Invite.acceptedTitle)).toBeVisible();
     await bob.goto(listUrl);
-    await expect(bob.getByRole("heading", { level: 1, name: "Общий список" })).toBeVisible();
+    await expect(bob.getByRole("heading", { level: 1, name: /Общий список/ })).toBeVisible();
 
     // Alice adds; Bob sees it without reloading.
     await addItem(alice, "Яблоки");
@@ -80,7 +78,7 @@ test.describe("Shopping", () => {
     // Bob buys; Alice sees it move to the purchased section.
     await purchaseButton(bob, "Яблоки").click();
     await expect(purchaseButton(alice, "Яблоки")).toHaveCount(0, { timeout: 10_000 });
-    await expect(alice.getByText("Куплено и отменено (1)")).toBeVisible();
+    await expect(alice.getByText("Куплено и отменено · 1")).toBeVisible();
 
     await alice.context().close();
     await bob.context().close();
@@ -157,16 +155,24 @@ test.describe("Shopping", () => {
 
     await page.goto("/shopping/catalog");
     await page.getByLabel(ru.Shopping.catalog.newCategoryLabel).fill("Молочное");
-    await page.getByRole("button", { name: ru.Shopping.catalog.add }).first().click();
+    await page
+      .getByRole("main")
+      .getByRole("button", { name: ru.Shopping.catalog.add })
+      .first()
+      .click();
     await expect(page.locator("li").getByText("Молочное", { exact: true })).toBeVisible();
     await page.getByLabel(ru.Shopping.catalog.newProductLabel).fill("Кефир");
-    await page.getByRole("button", { name: ru.Shopping.catalog.add }).nth(1).click();
+    await page
+      .getByRole("main")
+      .getByRole("button", { name: ru.Shopping.catalog.add })
+      .nth(1)
+      .click();
     await expect(page.locator("li").getByText("Кефир", { exact: true })).toBeVisible();
 
     await createList(page, "Неделя");
     await page.getByLabel(ru.Shopping.add.nameLabel).fill("Кеф");
     await page.getByRole("button", { name: /Кефир/ }).click();
-    await page.getByRole("button", { name: ru.Shopping.add.submit, exact: true }).click();
+    await page.getByRole("button", { name: ru.Shopping.add.submitLabel, exact: true }).click();
     await expect(itemButton(page, "Кефир")).toBeVisible();
 
     await page.getByRole("button", { name: ru.Shopping.list.actions }).click();

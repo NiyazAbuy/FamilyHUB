@@ -8,7 +8,7 @@ import { getActiveFamilyForUser, requirePageAuth } from "@/server/auth/page-auth
 import { getDb } from "@/server/db/client";
 import { getCategories, getProducts } from "@/server/services/catalog.service";
 
-import { ShoppingTabs } from "../shopping-shared";
+import { ShoppingBackLink } from "../shopping-shared";
 
 import { CatalogView } from "./catalog-view";
 
@@ -21,8 +21,11 @@ export default async function CatalogPage() {
   const t = await getTranslations("Shopping");
 
   return (
-    <PageShell title={t("catalog.title")} description={t("catalog.description")}>
-      <ShoppingTabs />
+    <PageShell
+      back={<ShoppingBackLink />}
+      title={t("catalog.title")}
+      description={t("catalog.description")}
+    >
       <Suspense fallback={<LoadingState />}>
         <CatalogContent />
       </Suspense>

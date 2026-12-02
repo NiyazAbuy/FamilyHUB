@@ -155,3 +155,7 @@ export function rangeFor(mode: CalendarMode, cursor: string) {
   }
   return { from: cursor, to: addDays(cursor, AGENDA_DAYS - 1) };
 }
+
+// «План» shows this many days ahead, and twice as many after «Показать ещё»
+// (the events API serves at most EVENT_RANGE_MAX_DAYS per request).
+export const PLAN_FEED_DAYS = 30;

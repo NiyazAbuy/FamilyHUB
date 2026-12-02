@@ -7,6 +7,7 @@ import {
   devLogin,
   familyIdOf,
   familyOfTwo,
+  openTaskForm,
   originHeaders,
   uniqueName,
 } from "./helpers";
@@ -23,9 +24,8 @@ async function createTask(
   title: string,
   options: { assignee?: string; dueDate?: string; repeat?: string; private?: boolean } = {},
 ) {
-  await page.goto("/tasks");
-  await page.getByRole("button", { name: ru.Tasks.newTask }).click();
-  const dialog = page.getByRole("dialog");
+  await page.goto("/plan");
+  const dialog = await openTaskForm(page);
   await dialog.getByLabel(ru.Tasks.form.titleLabel).fill(title);
   if (options.dueDate) await dialog.getByLabel(ru.Tasks.form.dueDateLabel).fill(options.dueDate);
   if (options.repeat) {
@@ -56,13 +56,11 @@ test.describe("Tasks", () => {
       anna.getByText(bobName, { exact: true }).filter({ visible: true }).first(),
     ).toBeVisible();
 
-    // Bob finds it under «Мои» and starts it from the list.
-    await bob.goto("/tasks");
-    await bob.getByRole("button", { name: ru.Tasks.views.mine }).click();
-    await bob.getByRole("button", { name: "Начать «Починить кран»" }).click();
-    await expect(bob.getByText("Задача «Починить кран» в работе.")).toBeVisible();
-
+    // Bob finds it in «План» under «Мои» and starts it.
+    await bob.goto("/plan");
+    await bob.getByRole("button", { name: ru.Plan.chips.mine, exact: true }).click();
     await bob.getByRole("link", { name: /Починить кран/ }).click();
+    await bob.getByRole("button", { name: ru.Tasks.actions.start, exact: true }).click();
     await expect(bob.getByText(ru.Tasks.status.IN_PROGRESS).first()).toBeVisible();
     await bob.getByLabel(ru.Tasks.detail.commentLabel).fill("Куплю прокладку");
     await bob.getByRole("button", { name: ru.Tasks.detail.commentSubmit }).click();
@@ -83,7 +81,10 @@ test.describe("Tasks", () => {
     await signUp(page, testInfo);
     await createTask(page, "Собрать чемодан");
     await page.getByLabel(ru.Tasks.detail.checklistLabel).fill("Зарядка");
-    await page.getByRole("button", { name: ru.Tasks.detail.checklistAdd }).click();
+    await page
+      .getByRole("main")
+      .getByRole("button", { name: ru.Tasks.detail.checklistAdd })
+      .click();
     await Promise.all([
       page.waitForResponse((r) => r.url().includes("/task-checklist-items/") && r.ok()),
       page.getByLabel("Отметить «Зарядка»").check(),
@@ -92,14 +93,17 @@ test.describe("Tasks", () => {
     // Ticking every item does not close the task.
     await expect(page.getByText(ru.Tasks.status.NEW).first()).toBeVisible();
 
-    await page.goto("/tasks");
-    await expect(page.getByText("Чек-лист: 1 из 1")).toBeVisible();
+    await page.goto("/plan");
+    await expect(page.getByText("1/1")).toBeVisible();
     await page.getByRole("button", { name: "Выполнить «Собрать чемодан»" }).click();
-    await expect(page.getByText(ru.Tasks.emptyTitle)).toBeVisible();
+    await expect(page.getByText(ru.Plan.emptyTitle)).toBeVisible();
 
+    // Completed tasks are found through the filters.
+    await page.getByRole("button", { name: ru.Plan.filters }).click();
     await page
       .getByLabel(ru.Tasks.statusFilter.label)
       .selectOption({ label: ru.Tasks.statusFilter.completed });
+    await page.getByRole("button", { name: ru.Plan.applyFilters }).click();
     await expect(page.getByRole("link", { name: /Собрать чемодан/ })).toBeVisible();
   });
 
@@ -134,10 +138,9 @@ test.describe("Tasks", () => {
     expect(tasks).toHaveLength(2);
     expect(tasks.filter((task) => task.id !== taskId).map((task) => task.status)).toEqual(["NEW"]);
 
-    await page.goto("/tasks");
-    await expect(
-      page.getByRole("heading", { name: `${ru.Tasks.groups.UPCOMING} (1)` }),
-    ).toBeVisible();
+    // «План» shows the next instance (tomorrow) once.
+    await page.goto("/plan");
+    await expect(page.getByRole("link", { name: /Полить цветы/ })).toHaveCount(1);
   });
 
   test("other families and other members cannot open private or foreign tasks", async ({
@@ -149,7 +152,7 @@ test.describe("Tasks", () => {
 
     await bob.goto(privateUrl);
     await expect(bob.getByRole("heading", { name: ru.NotFound.title })).toBeVisible();
-    await bob.goto("/tasks");
+    await bob.goto("/plan");
     await expect(bob.getByRole("link", { name: /Общая задача/ })).toBeVisible();
     await expect(bob.getByRole("link", { name: /Подарок Борису/ })).toHaveCount(0);
 

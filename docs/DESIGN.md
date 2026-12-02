@@ -28,23 +28,30 @@ Visual direction:
 ## 4. Navigation
 
 ### Mobile
-Bottom navigation:
+Bottom navigation (Phase 12):
 1. Главная
 2. Покупки
-3. Задачи
-4. Календарь
+3. ＋ — a round button that opens the quick-add sheet
+4. План — tasks, calendar events, birthdays, and personal reminders together
 5. Ещё
 
-The “Ещё” section contains:
+The “Ещё” section (tiles in two columns) contains:
 - Запасы
 - Финансы
 - Заметки
 - История
-- Настройки
 - Семья
+- Настройки
+- Профиль
 
 ### Desktop
-Sidebar with primary sections, family switcher, and user profile.
+Sidebar with the family switcher, a «Добавить» button (the same quick-add sheet), primary sections, secondary sections, and the user profile.
+
+### Quick add («＋»)
+One sheet adds a shopping item, a task, an event, or a reminder. The type is preselected from the current screen (shopping → item, «План» → task) and can be switched. A shopping item is one line («молоко 2 л»); a task, event, or reminder is a title with an optional date and time. «Все поля» opens the complete task or event form with the typed values.
+
+### Density
+Screens lead with content, not controls: short headings without subtitles, rows instead of large cards, secondary filters in a sheet, secondary actions in a «⋯» menu. Empty groups are not shown.
 
 ### Sections not yet implemented
 Sections planned for later phases appear in the navigation. Their pages state that the section is coming in a later version; they never show invented data.
@@ -52,14 +59,16 @@ Sections planned for later phases appear in the navigation. Their pages state th
 ## 5. Main routes
 
 - `/` — home/dashboard
-- `/shopping`
+- `/shopping` — opens the list used last (or the most recently changed one)
 - `/shopping/[listId]`
+- `/shopping/lists` — all lists and the archive
+- `/shopping/templates`, `/shopping/catalog`, `/shopping/history`
 - `/inventory`
 - `/inventory/expiring`
-- `/tasks`
+- `/plan` — feed by day; `/plan?view=month` — month grid with the selected day's list
 - `/tasks/[taskId]`
-- `/calendar`
-- `/reminders`
+- `/calendar/events/[eventId]`
+- `/tasks`, `/calendar`, `/reminders` — redirect to «План»
 - `/finance`
 - `/notes`
 - `/activity`
@@ -80,10 +89,14 @@ Keep the dashboard compact. Summary cards should navigate to their relevant modu
 
 ## 7. Key interaction requirements
 
+### Shopping list
+- A flat list in the order items were added — no grouping by category (owner decision, Phase 12). Purchased and cancelled items collapse into «Куплено и отменено» below.
+- With several active lists, chips at the top switch between them; list actions, all lists, templates, catalog, and history are in the «⋯» menu.
+
 ### Add a shopping item
-- Make the add action immediately accessible.
-- Required fields: item name and quantity (default 1).
-- Category, unit, and note are optional.
+- The add field is fixed at the bottom of the list, within thumb reach, and in the quick-add sheet.
+- One field: «молоко 2 л», «2 л молока», «яйца 10» set the name, quantity (default 1), and unit. Text that is not a quantity stays in the name.
+- Category, unit, and note can be changed later in the item sheet.
 - Support product search and free-text entries.
 - Target: no more than two simple actions after opening the add flow.
 
@@ -99,9 +112,15 @@ Keep the dashboard compact. Summary cards should navigate to their relevant modu
 - If a user selects a specific lot, show its remaining quantity.
 - Insufficient stock must produce a clear Russian error and no partial mutation.
 
+### «План»
+- Feed: «Просрочено», today (always shown), then only the days that have something, up to 30 days ahead (60 after «Показать ещё»), then «Позже» and «Без срока».
+- Within a day: all-day events and birthdays, then everything with a time in time order, then tasks without a time.
+- Quick chips: Все · Мои · Задачи · События. Search, status, priority, assignee, and «Только личные» are in the «Фильтры» sheet; a status other than «Открытые» or a search shows a plain list of tasks.
+- Month: six-week grid with dots (phones) or titles (wider screens), the selected day's entries below.
+
 ### Tasks
-- Cards show title, assignee, due date, priority, and status.
-- Provide quick actions to start and complete.
+- Rows show title, due date or time, priority, status when in progress, and assignees; the circle on the left completes the task.
+- Starting a task, comments, and checklist items are on the task page.
 - Make comments and checklist items easy to access.
 - Overdue status should be noticeable without turning the entire card into an aggressive warning.
 

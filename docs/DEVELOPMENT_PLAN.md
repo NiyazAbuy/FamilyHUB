@@ -459,6 +459,31 @@ MVP acceptance criteria (PRD §8) and their automated tests:
 
 Part B — waits for the owner: server preparation (firewall, SSH keys only, deployment user, automatic updates), deployment to `sitdikhub.duckdns.org`, real Telegram sign-in, bot and Web Push, accessibility from Russian networks, backup restore on the server, external uptime monitor. Phase 11 is complete only after part B.
 
+## Phase 12 — Everyday usability
+
+Goal (owner, 2026-12-02): opening the app shows what matters most right now, and adding a task or a shopping item takes the least effort. Fewer empty areas: every screen leads with content, not controls.
+
+Owner decisions:
+- Tasks, calendar events, birthdays, and reminders are shown together in one section, «План». The data model stays as it is; only the presentation is merged.
+- The shopping list is a flat list in the order items were added, not grouped by category. Category stays an optional item field (item editor, catalog, inventory).
+
+Parts (each is reported and approved separately):
+- 12A — structure and density: navigation «Сегодня · Покупки · ＋ · План · Ещё», the «План» section (agenda by day plus month grid with the selected day's list), compact rows, filters in a sheet, the shopping section opens straight on a list with the add field at the bottom, a basic quick-add sheet behind «＋».
+- 12B — «Сегодня» and fast input: priority home (important, upcoming 14 days, to buy), phrase parsing in quick add («молоко 2 л, хлеб», «оплатить свет 25 числа каждый месяц») with a review step, PWA shortcuts, three-column desktop home.
+- 12C — Telegram that gets things done: «Сделано» and «Отложить» buttons in notifications, tasks that remind until done, one message with newly added shopping items, birthdays a week ahead, a morning summary, quiet hours.
+
+Status: 12A implemented; awaiting owner review. 12B and 12C not started.
+
+### Phase 12A — implementation notes (approved plan)
+1. Navigation «Главная · Покупки · ＋ · План · Ещё»; the sidebar has a «Добавить» button; «Ещё» is a grid of tiles. `/tasks`, `/calendar`, `/reminders` redirect to «План»; task and event pages link back to it; reminder notifications open «План».
+2. Quick-add sheet (`src/app/(app)/_quick-add`): shopping item (remembered list, a default «Покупки» list on one tap when there are none), task (optional date and time, «Срочно», assigned to the author like the full form), event (all-day when no time), reminder. «Все поля» opens the full task or event form prefilled.
+3. «План» (`/plan`): feed and month views over the existing task, event, and reminder APIs; quick chips, filters sheet, completion from the row, reminder edit and delete sheet.
+4. Shopping: `/shopping` opens the remembered list (cookie `fh_shopping_list`, a list ID only); flat list in the order added; switcher chips; add field fixed at the bottom with one-line parsing (`parseShoppingEntry`); all lists at `/shopping/lists`; templates, catalog, history in the «⋯» menu.
+5. Compact page frame: smaller headings and spacing on phones.
+6. No database or API changes.
+
+Known limitations: several items in one line («молоко, хлеб») arrive in 12B; a quantity typed before the name keeps the grammatical case («2 л молока» → «молока»); the week view of the old calendar was removed (feed and month remain); the home page is unchanged until 12B.
+
 ## Phase gate
 
 After each phase, Claude Code must report in Russian:

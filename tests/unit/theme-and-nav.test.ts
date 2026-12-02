@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   isActivePath,
+  isItemActive,
   isMoreSectionActive,
   MORE_NAV,
   PRIMARY_NAV,
 } from "@/components/app-shell/nav-items";
+import { kindForPath } from "@/components/quick-add/quick-add-kind";
 import { isThemePreference, resolveTheme, THEME_INIT_SCRIPT } from "@/lib/theme";
 
 import ru from "../../messages/ru.json";
@@ -58,15 +60,15 @@ describe("theme", () => {
 
 describe("navigation", () => {
   it("matches the mobile layout from the design spec", () => {
-    expect(PRIMARY_NAV.map((item) => item.key)).toEqual(["home", "shopping", "tasks", "calendar"]);
+    // Главная · Покупки · ＋ · План · Ещё
+    expect(PRIMARY_NAV.map((item) => item.key)).toEqual(["home", "shopping", "plan"]);
     expect(MORE_NAV.map((item) => item.key)).toEqual([
       "inventory",
-      "reminders",
       "finance",
       "notes",
       "activity",
-      "settings",
       "family",
+      "settings",
     ]);
   });
 
@@ -84,5 +86,22 @@ describe("navigation", () => {
     expect(isMoreSectionActive("/family")).toBe(true);
     expect(isMoreSectionActive("/profile")).toBe(true);
     expect(isMoreSectionActive("/tasks")).toBe(false);
+  });
+
+  it("keeps «План» highlighted on tasks, events and the old addresses", () => {
+    const plan = PRIMARY_NAV.find((item) => item.key === "plan")!;
+    for (const path of ["/plan", "/tasks/1", "/calendar/events/1", "/reminders"]) {
+      expect(isItemActive(path, plan)).toBe(true);
+    }
+    expect(isItemActive("/shopping", plan)).toBe(false);
+  });
+
+  it("preselects what to add from the current screen", () => {
+    expect(kindForPath("/shopping/1")).toBe("item");
+    expect(kindForPath("/")).toBe("item");
+    expect(kindForPath("/plan")).toBe("task");
+    expect(kindForPath("/tasks/1")).toBe("task");
+    expect(kindForPath("/calendar/events/1")).toBe("event");
+    expect(kindForPath("/planner")).toBe("item");
   });
 });

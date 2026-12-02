@@ -167,13 +167,19 @@ type FormState = {
   remind: boolean;
 };
 
-function initialState(task: TaskDetailDto | undefined, currentUserId: string): FormState {
+export type TaskDefaults = { title?: string; dueDate?: string; dueTime?: string };
+
+function initialState(
+  task: TaskDetailDto | undefined,
+  currentUserId: string,
+  defaults: TaskDefaults = {},
+): FormState {
   if (!task) {
     return {
-      title: "",
+      title: defaults.title ?? "",
       description: "",
-      dueDate: "",
-      dueTime: "",
+      dueDate: defaults.dueDate ?? "",
+      dueTime: defaults.dueTime ?? "",
       priority: "MEDIUM",
       visibility: "FAMILY",
       assigneeIds: [currentUserId],
@@ -327,6 +333,7 @@ export function TaskFormSheet({
   members,
   currentUserId,
   task,
+  defaults,
   onDone,
   onConflict,
 }: {
@@ -336,6 +343,8 @@ export function TaskFormSheet({
   members: MemberDto[];
   currentUserId: string;
   task?: TaskDetailDto;
+  // Prefilled values for a new task (from the quick-add sheet).
+  defaults?: TaskDefaults;
   onDone: (result: { id: string; title: string }) => void;
   onConflict?: () => void;
 }) {
@@ -343,7 +352,7 @@ export function TaskFormSheet({
   const tCommon = useTranslations("Common");
   const errorMessage = useTaskErrorMessage();
   const ids = useId();
-  const [state, setState] = useState(() => initialState(task, currentUserId));
+  const [state, setState] = useState(() => initialState(task, currentUserId, defaults));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const createKey = useRef<string | null>(null);

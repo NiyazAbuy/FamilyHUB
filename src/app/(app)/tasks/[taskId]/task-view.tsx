@@ -65,7 +65,7 @@ export function TaskDetailView({
       setTask(await apiRequest<TaskDetailDto>(`/tasks/${task.id}`));
     } catch (err) {
       if (errorCodeOf(err) === "NOT_FOUND") {
-        router.replace("/tasks");
+        router.replace("/plan");
         return;
       }
       setError(errorMessage(err));
@@ -508,7 +508,7 @@ export function TaskDetailView({
           setPending(true);
           try {
             await apiRequest(`/tasks/${task.id}`, { method: "DELETE" });
-            router.replace("/tasks");
+            router.replace("/plan");
           } catch (err) {
             setError(errorMessage(err));
             setConfirmDelete(false);

@@ -2,7 +2,15 @@ import { expect, test, type Page } from "@playwright/test";
 
 import ru from "../../messages/ru.json";
 
-import { createFamilyViaUi, devLogin, familyIdOf, originHeaders, uniqueName } from "./helpers";
+import {
+  addShoppingItem,
+  createFamilyViaUi,
+  createShoppingList,
+  devLogin,
+  familyIdOf,
+  originHeaders,
+  uniqueName,
+} from "./helpers";
 
 async function signUp(page: Page, testInfo: Parameters<typeof uniqueName>[0]) {
   await devLogin(page, uniqueName(testInfo, "Анна"));
@@ -60,10 +68,7 @@ test.describe("Inventory", () => {
 
   test("low stock offers adding the product to shopping", async ({ page }, testInfo) => {
     await signUp(page, testInfo);
-    await page.goto("/shopping");
-    await page.getByLabel(ru.Shopping.lists.newListLabel).fill("Продукты");
-    await page.getByRole("button", { name: ru.Shopping.lists.create }).click();
-    await expect(page.getByRole("link", { name: /Продукты/ })).toBeVisible();
+    await createShoppingList(page, "Продукты");
 
     await page.goto("/inventory");
     await stockIn(page, "Кофе", "1", "уп");
@@ -78,22 +83,18 @@ test.describe("Inventory", () => {
       .click();
     await expect(page.getByText("«Кофе» добавлено в список «Продукты».")).toBeVisible();
 
+    // «Покупки» opens straight on the list.
     await page.goto("/shopping");
-    await page.getByRole("link", { name: /Продукты/ }).click();
     await expect(page.getByRole("button", { name: "Изменить «Кофе»" })).toBeVisible();
   });
 
   test("a purchase can be added to inventory once", async ({ page }, testInfo) => {
     await signUp(page, testInfo);
-    await page.goto("/shopping");
-    await page.getByLabel(ru.Shopping.lists.newListLabel).fill("Магазин");
-    await page.getByRole("button", { name: ru.Shopping.lists.create }).click();
-    await page.getByRole("link", { name: /Магазин/ }).click();
-    await page.getByLabel(ru.Shopping.add.nameLabel).fill("Сметана");
-    await page.getByRole("button", { name: ru.Shopping.add.submit, exact: true }).click();
+    await createShoppingList(page, "Магазин");
+    await addShoppingItem(page, "Сметана");
     await page.getByRole("button", { name: "Отметить «Сметана» купленным" }).click();
 
-    await page.getByText("Куплено и отменено (1)").click();
+    await page.getByText("Куплено и отменено · 1").click();
     await page.getByRole("button", { name: "Добавить «Сметана» в запасы" }).click();
     await page
       .getByRole("dialog")

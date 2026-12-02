@@ -52,8 +52,8 @@ type ModuleCard = {
 
 // Summary cards from docs/DESIGN.md §6; each links to its section.
 const MODULE_CARDS: readonly ModuleCard[] = [
-  { key: "calendar", href: "/calendar", icon: CalendarDays },
-  { key: "tasks", href: "/tasks", icon: ListChecks },
+  { key: "calendar", href: "/plan?view=month", icon: CalendarDays },
+  { key: "tasks", href: "/plan", icon: ListChecks },
   { key: "shopping", href: "/shopping", icon: ShoppingCart },
   { key: "inventory", href: "/inventory/expiring", icon: Clock },
   { key: "activity", href: "/activity", icon: History },

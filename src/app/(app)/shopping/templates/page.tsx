@@ -8,7 +8,7 @@ import { getActiveFamilyForUser, requirePageAuth } from "@/server/auth/page-auth
 import { getDb } from "@/server/db/client";
 import { getTemplates } from "@/server/services/templates.service";
 
-import { ShoppingTabs } from "../shopping-shared";
+import { ShoppingBackLink } from "../shopping-shared";
 
 import { TemplatesView } from "./templates-view";
 
@@ -21,8 +21,7 @@ export default async function TemplatesPage() {
   const t = await getTranslations("Shopping.templates");
 
   return (
-    <PageShell title={t("title")} description={t("description")}>
-      <ShoppingTabs />
+    <PageShell back={<ShoppingBackLink />} title={t("title")} description={t("description")}>
       <Suspense fallback={<LoadingState />}>
         <TemplatesContent />
       </Suspense>

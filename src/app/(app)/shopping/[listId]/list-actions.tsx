@@ -4,12 +4,16 @@ import {
   Archive,
   ArchiveRestore,
   BookmarkPlus,
+  BookOpen,
   ChevronRight,
+  History,
   LayoutTemplate,
+  ListTree,
   Pencil,
   Trash2,
   type LucideIcon,
 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState, type FormEvent } from "react";
@@ -46,6 +50,7 @@ export function ListActionsSheet({
   onConflict: () => Promise<void>;
 }) {
   const t = useTranslations("Shopping.list");
+  const tMenu = useTranslations("Shopping.menu");
   const tTemplates = useTranslations("Shopping.templates");
   const tCommon = useTranslations("Common");
   const errorMessage = useErrorMessage();
@@ -205,6 +210,11 @@ export function ListActionsSheet({
               destructive
               onClick={() => setConfirm("delete")}
             />
+            <li aria-hidden className="mx-3 my-1 border-t" />
+            <MenuLink icon={ListTree} label={tMenu("allLists")} href="/shopping/lists" />
+            <MenuLink icon={LayoutTemplate} label={tMenu("templates")} href="/shopping/templates" />
+            <MenuLink icon={BookOpen} label={tMenu("catalog")} href="/shopping/catalog" />
+            <MenuLink icon={History} label={tMenu("history")} href="/shopping/history" />
           </ul>
         )}
 
@@ -280,6 +290,21 @@ export function ListActionsSheet({
   );
 }
 
+const menuRowClass =
+  "flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50";
+
+function MenuLink({ icon: Icon, label, href }: { icon: LucideIcon; label: string; href: string }) {
+  return (
+    <li>
+      <Link href={href} className={menuRowClass}>
+        <Icon aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+        <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
+        <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+      </Link>
+    </li>
+  );
+}
+
 function MenuItem({
   icon: Icon,
   label,
@@ -301,10 +326,7 @@ function MenuItem({
         type="button"
         disabled={disabled}
         onClick={onClick}
-        className={
-          "flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 " +
-          (destructive ? "text-destructive" : "")
-        }
+        className={`${menuRowClass} ${destructive ? "text-destructive" : ""}`}
       >
         <Icon aria-hidden className="size-5 shrink-0" />
         <span className="flex min-w-0 flex-1 flex-col">

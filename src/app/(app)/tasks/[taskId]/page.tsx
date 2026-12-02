@@ -26,7 +26,7 @@ export default async function TaskPage({ params }: PageProps<"/tasks/[taskId]">)
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 py-5 md:px-8 md:py-8">
       <Link
-        href="/tasks"
+        href="/plan"
         className="-ml-2 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-2 text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <ArrowLeft aria-hidden className="size-4" />

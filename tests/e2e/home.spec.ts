@@ -17,9 +17,9 @@ const SIGNED_IN_ROUTES = [
   "/shopping/catalog",
   "/shopping/templates",
   "/shopping/history",
-  "/tasks",
-  "/calendar",
-  "/reminders",
+  "/shopping/lists",
+  "/plan",
+  "/plan?view=month",
   "/notifications",
   "/inventory",
   "/inventory/expiring",
@@ -81,16 +81,16 @@ test.describe("Pages", () => {
       .getByRole("main")
       .getByRole("link", { name: new RegExp(ru.HomePage.cards.tasks.title) })
       .click();
-    await expect(page).toHaveURL(/\/tasks$/);
-    await expect(page.getByRole("heading", { name: ru.Tasks.emptyTitle })).toBeVisible();
+    await expect(page).toHaveURL(/\/plan$/);
+    await expect(page.getByRole("heading", { name: ru.Plan.emptyTitle })).toBeVisible();
 
     await page.goto("/");
     await page
       .getByRole("main")
       .getByRole("link", { name: new RegExp(ru.HomePage.cards.calendar.title) })
       .click();
-    await expect(page).toHaveURL(/\/calendar$/);
-    await expect(page.getByText(ru.Calendar.dayEmpty)).toBeVisible();
+    await expect(page).toHaveURL(/\/plan\?view=month$/);
+    await expect(page.getByText(ru.Plan.dayEmpty)).toBeVisible();
 
     await page.goto("/finance");
     await expect(page.getByRole("heading", { name: ru.Finance.emptyTitle })).toBeVisible();
@@ -132,7 +132,7 @@ test.describe("Navigation", () => {
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: ru.Nav.mainLabel }).locator("visible=true");
 
-    for (const key of ["shopping", "tasks", "calendar"] as const) {
+    for (const key of ["shopping", "plan"] as const) {
       await nav.getByRole("link", { name: ru.Nav[key] }).click();
       await expect(page).toHaveURL(new RegExp(`/${key}$`));
       await expect(page.getByRole("heading", { level: 1, name: ru.Nav[key] })).toBeVisible();
@@ -141,6 +141,14 @@ test.describe("Navigation", () => {
         "page",
       );
     }
+
+    // The old addresses lead to «План».
+    await page.goto("/tasks");
+    await expect(page).toHaveURL(/\/plan$/);
+    await page.goto("/calendar");
+    await expect(page).toHaveURL(/\/plan\?view=month$/);
+    await page.goto("/reminders");
+    await expect(page).toHaveURL(/\/plan$/);
 
     // "Ещё" groups the secondary sections on mobile; the sidebar lists them on desktop.
     if (isMobile(page)) {
