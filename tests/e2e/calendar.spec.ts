@@ -78,8 +78,12 @@ test.describe("Calendar", () => {
     await page.goto("/plan?view=month");
     await expect(page.getByRole("link", { name: /Поездка на дачу/ })).toBeVisible();
     await expect(page.getByRole("link", { name: /Бабушка Нина/ })).toBeVisible();
+    // Both are today, so «Сегодня» lists them under «Важно».
     await page.goto("/");
-    await expect(page.getByText("2 события сегодня")).toBeVisible();
+    await expect(
+      page.getByRole("main").getByRole("link", { name: /Поездка на дачу/ }),
+    ).toBeVisible();
+    await expect(page.getByRole("main").getByRole("link", { name: /Бабушка Нина/ })).toBeVisible();
   });
 
   test("recurring edits ask for the scope", async ({ page, baseURL }, testInfo) => {
@@ -161,6 +165,7 @@ test.describe("Reminders and notifications", () => {
 
     await sheet.getByLabel(ru.QuickAdd.reminder.titleLabel).fill("Вчерашнее");
     await sheet.getByLabel(ru.QuickAdd.dateLabel).fill(moscowDate(-1));
+    await sheet.getByLabel(ru.QuickAdd.timeLabel).fill("10:00");
     await sheet.getByRole("button", { name: ru.QuickAdd.submit, exact: true }).click();
     await expect(sheet.getByText(ru.Reminders.reasons.REMINDER_IN_PAST)).toBeVisible();
     // The input is kept after the error.

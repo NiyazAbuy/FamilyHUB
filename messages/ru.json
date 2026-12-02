@@ -42,38 +42,32 @@
     "NETWORK_ERROR": "Нет соединения с сервером. Проверьте интернет и попробуйте снова."
   },
   "HomePage": {
-    "title": "Главная",
-    "greeting": "Здравствуйте, {name}!",
-    "greetingNoName": "Здравствуйте!",
-    "today": "Сегодня {date}",
-    "family": {
-      "title": "Семья",
-      "members": "{count, plural, one {# участник} few {# участника} many {# участников} other {# участника}}",
-      "invite": "Пригласить близких",
-      "open": "Открыть"
+    "title": "Сегодня",
+    "summary": {
+      "label": "Коротко о главном",
+      "overdue": "{count, plural, one {# просрочена} few {# просрочены} many {# просрочено} other {# просрочено}}",
+      "today": "{count} на сегодня",
+      "toBuy": "{count} купить",
+      "expiring": "{count, plural, one {# истекает} few {# истекают} many {# истекают} other {# истекают}}"
+    },
+    "important": "Важно",
+    "upcoming": "Скоро",
+    "toBuy": "Купить · {count}",
+    "openPlan": "План",
+    "morePlan": "ещё {count}",
+    "openCalendar": "Месяц",
+    "openShopping": "Открыть список покупок",
+    "moreItems": "и ещё {count}",
+    "allClearTitle": "Всё спокойно",
+    "allClearDescription": "Срочных дел, ближайших событий и покупок нет. Нажмите «＋», чтобы что-то добавить.",
+    "inviteHint": "В семье «{name}» пока только вы.",
+    "invite": "Пригласить",
+    "when": {
+      "tomorrow": "завтра",
+      "dayAfterTomorrow": "послезавтра",
+      "inDays": "{count, plural, one {через # день} few {через # дня} many {через # дней} other {через # дня}}"
     },
     "cards": {
-      "calendar": {
-        "title": "Сегодня в календаре",
-        "empty": "Сегодня событий нет.",
-        "count": "{count, plural, one {# событие сегодня} few {# события сегодня} many {# событий сегодня} other {# события сегодня}}"
-      },
-      "tasks": {
-        "title": "Задачи",
-        "empty": "На сегодня срочных задач нет.",
-        "overdue": "{count, plural, one {# просрочена} few {# просрочены} many {# просрочено} other {# просрочено}}",
-        "today": "{count} на сегодня"
-      },
-      "shopping": {
-        "title": "Покупки",
-        "empty": "Список покупок пуст.",
-        "count": "{count, plural, one {# позиция к покупке} few {# позиции к покупке} many {# позиций к покупке} other {# позиции к покупке}}"
-      },
-      "inventory": {
-        "title": "Скоро истекает срок",
-        "empty": "Нет продуктов с истекающим сроком.",
-        "count": "{count, plural, one {# партия} few {# партии} many {# партий} other {# партии}} — проверьте сроки"
-      },
       "activity": {
         "title": "Недавние действия",
         "empty": "Здесь появятся последние изменения в семье.",
@@ -185,7 +179,7 @@
     "mainLabel": "Основное меню",
     "moreGroup": "Ещё",
     "more": "Ещё",
-    "home": "Главная",
+    "home": "Сегодня",
     "shopping": "Покупки",
     "inventory": "Запасы",
     "finance": "Финансы",
@@ -318,7 +312,7 @@
     },
     "add": {
       "nameLabel": "Что купить",
-      "namePlaceholder": "Например, молоко 2 л",
+      "namePlaceholder": "Молоко 2 л, хлеб, яйца 10",
       "nameRequired": "Введите название.",
       "quantityLabel": "Количество",
       "unitLabel": "Единица",
@@ -329,7 +323,10 @@
       "duplicate": "«{name}» уже есть в списке.",
       "increase": "Увеличить количество",
       "addAnyway": "Всё равно добавить",
-      "submitLabel": "Добавить в список"
+      "submitLabel": "Добавить в список",
+      "preview": "Будет добавлено",
+      "addedMany": "{count, plural, one {Добавлена # позиция.} few {Добавлено # позиции.} many {Добавлено # позиций.} other {Добавлено # позиции.}}",
+      "skippedMany": "Уже в списке: {names}."
     },
     "item": {
       "title": "Позиция",
@@ -1094,24 +1091,31 @@
     "open": "Открыть",
     "task": {
       "titleLabel": "Что сделать",
-      "placeholder": "Например, оплатить квартиру",
+      "placeholder": "Оплатить квартиру 25 числа каждый месяц",
       "titleRequired": "Напишите, что нужно сделать.",
       "urgent": "Срочно",
       "added": "Задача «{title}» добавлена."
     },
     "event": {
       "titleLabel": "Событие",
-      "placeholder": "Например, родительское собрание",
+      "placeholder": "Родительское собрание в пятницу в 19:00",
       "titleRequired": "Введите название события.",
       "dateRequired": "Укажите дату события.",
       "added": "Событие «{title}» добавлено."
     },
     "reminder": {
       "titleLabel": "О чём напомнить",
-      "placeholder": "Например, передать показания счётчиков",
+      "placeholder": "Завтра в 10 передать показания",
       "titleRequired": "Напишите, о чём напомнить.",
       "timeRequired": "Укажите дату и время напоминания.",
       "added": "Напоминание «{title}» добавлено."
+    },
+    "recognized": "Будет добавлено:",
+    "shortcuts": {
+      "item": "Добавить покупку",
+      "itemShort": "Покупка",
+      "task": "Новая задача",
+      "taskShort": "Задача"
     }
   },
   "Plan": {

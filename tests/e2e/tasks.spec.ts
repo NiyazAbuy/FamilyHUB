@@ -7,6 +7,7 @@ import {
   devLogin,
   familyIdOf,
   familyOfTwo,
+  openQuickAdd,
   openTaskForm,
   originHeaders,
   uniqueName,
@@ -166,5 +167,39 @@ test.describe("Tasks", () => {
     await anna.context().close();
     await bob.context().close();
     await mallory.context().close();
+  });
+
+  test("a typed phrase becomes a dated, repeating, urgent task", async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    await signUp(page, testInfo);
+    await page.goto("/plan");
+    const sheet = await openQuickAdd(page, "task");
+    await sheet
+      .getByLabel(ru.QuickAdd.task.titleLabel)
+      .fill("оплатить квартиру 25 числа каждый месяц срочно");
+    // What was recognized is shown before saving.
+    const preview = sheet.getByText(ru.QuickAdd.recognized).locator("..");
+    await expect(preview).toContainText("«Оплатить квартиру»");
+    await expect(preview).toContainText("25");
+    await expect(preview).toContainText(ru.Tasks.recurrence.MONTHLY);
+    await sheet.getByRole("button", { name: ru.QuickAdd.submit, exact: true }).click();
+    await expect(sheet.getByText("Задача «Оплатить квартиру» добавлена.")).toBeVisible();
+
+    const familyId = await familyIdOf(page.request);
+    const response = await page.request.get(`/api/v1/families/${familyId}/tasks`, {
+      headers: originHeaders(baseURL),
+    });
+    const { tasks } = (await response.json()).data as {
+      tasks: { title: string; dueDate: string; recurring: boolean; priority: string }[];
+    };
+    expect(tasks).toHaveLength(1);
+    expect(tasks[0]).toMatchObject({
+      title: "Оплатить квартиру",
+      recurring: true,
+      priority: "URGENT",
+    });
+    expect(tasks[0]!.dueDate.slice(8)).toBe("25");
   });
 });

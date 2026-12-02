@@ -3,7 +3,7 @@
 import { AlarmClock, CalendarDays, ListChecks, ShoppingCart, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 import { cn } from "cn";
@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Sheet } from "@/components/ui/sheet";
 import { apiRequest, errorCodeOf, newIdempotencyKey } from "@/lib/api/client";
 import { EVENT_TITLE_MAX, REMINDER_TITLE_MAX } from "@/lib/calendar";
+import { parsePhrase, type ParsedRecurrence } from "@/lib/quick-parse";
 import { TASK_TITLE_MAX, todayIn } from "@/lib/tasks";
 import type { MemberDto } from "@/server/services/families.service";
 import type {
@@ -37,7 +38,7 @@ import {
   selectClass,
   useErrorMessage,
 } from "../shopping/shopping-shared";
-import { TaskFormSheet, useTaskErrorMessage } from "../tasks/tasks-shared";
+import { TaskFormSheet, useRecurrenceSummary, useTaskErrorMessage } from "../tasks/tasks-shared";
 
 const KIND_ICONS: Record<QuickAddKind, LucideIcon> = {
   item: ShoppingCart,
@@ -64,7 +65,18 @@ export function QuickAddHost({
   const t = useTranslations("QuickAdd");
   const tCommon = useTranslations("Common");
   const router = useRouter();
-  const { state, setOpen, setKind } = useQuickAdd();
+  const { state, setOpen, setKind, openQuickAdd } = useQuickAdd();
+
+  // PWA shortcuts open the sheet: /shopping?add=item, /plan?add=task.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const kind = url.searchParams.get("add");
+    if (!kind || !(QUICK_ADD_KINDS as readonly string[]).includes(kind)) return;
+    openQuickAdd(kind as QuickAddKind);
+    url.searchParams.delete("add");
+    window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on the first load
+  }, []);
   const [full, setFull] = useState<FullForm | null>(null);
   const [members, setMembers] = useState<MemberDto[] | null>(null);
   const [membersError, setMembersError] = useState<string | null>(null);
@@ -333,6 +345,9 @@ function DatedQuickAdd({
   // Tasks may have no date; events and reminders start from today.
   const [date, setDate] = useState(kind === "task" ? "" : today);
   const [time, setTime] = useState("");
+  // A date or time picked by hand wins over one read from the phrase.
+  const [dateTouched, setDateTouched] = useState(false);
+  const [timeTouched, setTimeTouched] = useState(false);
   const [urgent, setUrgent] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -343,9 +358,21 @@ function DatedQuickAdd({
   const maxLength =
     kind === "task" ? TASK_TITLE_MAX : kind === "event" ? EVENT_TITLE_MAX : REMINDER_TITLE_MAX;
 
+  // «оплатить квартиру 25 числа каждый месяц» → title, date, repetition.
+  const parsed = parsePhrase(title, today);
+  const effectiveDate = dateTouched ? date : (parsed.date ?? date);
+  const effectiveTime = timeTouched ? time : (parsed.time ?? time);
+  const recurrence = kind === "reminder" ? null : parsed.recurrence;
+  const isUrgent = kind === "task" && (urgent || parsed.urgent);
+  const recognized =
+    parsed.title !== "" &&
+    (parsed.date !== null || parsed.time !== null || recurrence !== null || parsed.urgent);
+
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const trimmed = title.trim();
+    const trimmed = (recognized ? parsed.title : title).trim();
+    const date = effectiveDate;
+    const time = effectiveTime;
     if (!trimmed) {
       setError(t(`${kind}.titleRequired`));
       return;
@@ -372,8 +399,9 @@ function DatedQuickAdd({
             title: trimmed,
             dueDate: date || null,
             dueTime: date && time ? time : null,
-            priority: urgent ? "URGENT" : "MEDIUM",
+            priority: isUrgent ? "URGENT" : "MEDIUM",
             assigneeIds: [currentUserId],
+            recurrence: date ? recurrence : null,
           },
         });
         taskKey.current = null;
@@ -388,6 +416,7 @@ function DatedQuickAdd({
               startDate: date,
               startTime: time || null,
               allDay: !time,
+              recurrence,
             },
           },
         );
@@ -402,6 +431,10 @@ function DatedQuickAdd({
       setAdded({ title: trimmed, href });
       setTitle("");
       setUrgent(false);
+      setDateTouched(false);
+      setTimeTouched(false);
+      setDate(kind === "task" ? "" : today);
+      setTime("");
       titleInput.current?.focus();
     } catch (err) {
       setError(
@@ -431,6 +464,15 @@ function DatedQuickAdd({
           }}
           className="h-11 text-base md:text-sm"
         />
+        {recognized && (
+          <Recognized
+            title={parsed.title}
+            date={effectiveDate}
+            time={effectiveTime}
+            recurrence={recurrence}
+            urgent={isUrgent}
+          />
+        )}
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,7.5rem)] gap-3">
         <div className="flex flex-col gap-1.5">
@@ -443,8 +485,11 @@ function DatedQuickAdd({
           <Input
             id={`${ids}-date`}
             type="date"
-            value={date}
-            onChange={(event) => setDate(event.target.value)}
+            value={effectiveDate}
+            onChange={(event) => {
+              setDate(event.target.value);
+              setDateTouched(true);
+            }}
             className="h-11 text-base md:text-sm"
           />
         </div>
@@ -453,9 +498,12 @@ function DatedQuickAdd({
           <Input
             id={`${ids}-time`}
             type="time"
-            value={time}
-            disabled={kind === "task" && !date}
-            onChange={(event) => setTime(event.target.value)}
+            value={effectiveTime}
+            disabled={kind === "task" && !effectiveDate}
+            onChange={(event) => {
+              setTime(event.target.value);
+              setTimeTouched(true);
+            }}
             className="h-11 text-base md:text-sm"
           />
         </div>
@@ -464,7 +512,7 @@ function DatedQuickAdd({
         <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
           <input
             type="checkbox"
-            checked={urgent}
+            checked={isUrgent}
             onChange={(event) => setUrgent(event.target.checked)}
             className="size-5 accent-primary"
           />
@@ -494,12 +542,59 @@ function DatedQuickAdd({
             type="button"
             variant="outline"
             className="h-11 px-4"
-            onClick={() => onFull({ kind, title: title.trim(), date, time })}
+            onClick={() =>
+              onFull({
+                kind,
+                title: (recognized ? parsed.title : title).trim(),
+                date: effectiveDate,
+                time: effectiveTime,
+              })
+            }
           >
             {t("allFields")}
           </Button>
         )}
       </div>
     </form>
+  );
+}
+
+// What the phrase was read as, shown before saving: «Оплатить квартиру ·
+// 25 декабря · каждый месяц».
+function Recognized({
+  title,
+  date,
+  time,
+  recurrence,
+  urgent,
+}: {
+  title: string;
+  date: string;
+  time: string;
+  recurrence: ParsedRecurrence | null;
+  urgent: boolean;
+}) {
+  const t = useTranslations("QuickAdd");
+  const format = useFormatter();
+  const recurrenceSummary = useRecurrenceSummary();
+  const parts = [
+    date
+      ? format.dateTime(new Date(`${date}T00:00:00Z`), {
+          weekday: "short",
+          day: "numeric",
+          month: "long",
+          timeZone: "UTC",
+        })
+      : null,
+    time || null,
+    recurrence ? recurrenceSummary(recurrence) : null,
+    urgent ? t("task.urgent") : null,
+  ].filter(Boolean);
+  return (
+    <p role="status" className="rounded-lg bg-accent/60 px-3 py-2 text-sm">
+      <span className="text-muted-foreground">{t("recognized")} </span>
+      <span className="font-medium">«{title}»</span>
+      {parts.length > 0 && <span> · {parts.join(" · ")}</span>}
+    </p>
   );
 }

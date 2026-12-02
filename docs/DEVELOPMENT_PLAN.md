@@ -472,7 +472,7 @@ Parts (each is reported and approved separately):
 - 12B — «Сегодня» and fast input: priority home (important, upcoming 14 days, to buy), phrase parsing in quick add («молоко 2 л, хлеб», «оплатить свет 25 числа каждый месяц») with a review step, PWA shortcuts, three-column desktop home.
 - 12C — Telegram that gets things done: «Сделано» and «Отложить» buttons in notifications, tasks that remind until done, one message with newly added shopping items, birthdays a week ahead, a morning summary, quiet hours.
 
-Status: 12A implemented; awaiting owner review. 12B and 12C not started.
+Status: 12A and 12B implemented; awaiting owner review. 12C not started.
 
 ### Phase 12A — implementation notes (approved plan)
 1. Navigation «Главная · Покупки · ＋ · План · Ещё»; the sidebar has a «Добавить» button; «Ещё» is a grid of tiles. `/tasks`, `/calendar`, `/reminders` redirect to «План»; task and event pages link back to it; reminder notifications open «План».
@@ -482,7 +482,16 @@ Status: 12A implemented; awaiting owner review. 12B and 12C not started.
 5. Compact page frame: smaller headings and spacing on phones.
 6. No database or API changes.
 
-Known limitations: several items in one line («молоко, хлеб») arrive in 12B; a quantity typed before the name keeps the grammatical case («2 л молока» → «молока»); the week view of the old calendar was removed (feed and month remain); the home page is unchanged until 12B.
+Known limitations (12A): a quantity typed before the name keeps the grammatical case («2 л молока» → «молока»); the week view of the old calendar was removed (feed and month remain); the home page was replaced in 12B.
+
+### Phase 12B — implementation notes
+1. «Сегодня» replaces the dashboard (docs/DESIGN.md §6): summary row, «Важно», «Скоро», «Купить», invitation hint; one, two or three columns by screen width; realtime signals refresh the server-rendered page.
+2. Phrase parsing (`src/lib/quick-parse.ts`): date, time, repetition and urgency in Russian, with the recognized result shown before saving; tasks get the repetition and priority, events the repetition.
+3. Several shopping items in one line (`parseShoppingEntries`; a comma between digits stays a decimal separator), with a preview and «Уже в списке» for duplicates; the rest of the line is kept after a failure.
+4. PWA manifest shortcuts open the quick-add sheet (`?add=item`, `?add=task`).
+5. No database or API changes.
+
+Known limitations (12B): the parser understands the common phrases listed in docs/DESIGN.md, not free speech; a quantity typed before a name keeps its case («2 л молока»); the «Купить» block shows the list «Покупки» opens on, not every list.
 
 ## Phase gate
 

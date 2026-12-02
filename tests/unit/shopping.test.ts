@@ -4,6 +4,7 @@ import { AppError } from "@/lib/errors/app-error";
 import {
   normalizeDecimal,
   normalizeName,
+  parseShoppingEntries,
   parseShoppingEntry,
   quantitySchema,
 } from "@/lib/shopping";
@@ -105,5 +106,23 @@ describe("one-line shopping entry", () => {
     // Zero is not a quantity.
     expect(parseShoppingEntry("вода 0")).toEqual({ name: "вода 0", quantity: null, unit: null });
     expect(parseShoppingEntry("")).toEqual({ name: "", quantity: null, unit: null });
+  });
+});
+
+describe("several shopping entries in one line", () => {
+  it("splits on commas, semicolons and new lines", () => {
+    expect(parseShoppingEntries("молоко 2 л, хлеб; яйца 10\nсыр")).toEqual([
+      { name: "молоко", quantity: "2", unit: "l" },
+      { name: "хлеб", quantity: null, unit: null },
+      { name: "яйца", quantity: "10", unit: null },
+      { name: "сыр", quantity: null, unit: null },
+    ]);
+  });
+
+  it("keeps decimal commas and skips empty parts", () => {
+    expect(parseShoppingEntries("мука 1,5 кг,, соль ,")).toEqual([
+      { name: "мука", quantity: "1.5", unit: "kg" },
+      { name: "соль", quantity: null, unit: null },
+    ]);
   });
 });

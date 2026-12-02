@@ -101,3 +101,12 @@ function withQuantity(name: string, number: string, unit: UnitCode | null): Shop
 // (a list ID of the user's own family), so it lives in a plain cookie that the
 // server reads before rendering.
 export const SHOPPING_LIST_COOKIE = "fh_shopping_list";
+
+// «молоко 2 л, хлеб; яйца 10» → three entries. A comma between digits is a
+// decimal separator («мука 1,5 кг»), not a list separator.
+export function parseShoppingEntries(text: string): ShoppingEntry[] {
+  return text
+    .split(/\s*(?:[;\n]|(?<!\d),|,(?!\d))\s*/u)
+    .map(parseShoppingEntry)
+    .filter((entry) => entry.name !== "");
+}

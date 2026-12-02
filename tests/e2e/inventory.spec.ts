@@ -143,7 +143,7 @@ test.describe("Inventory", () => {
     await expect(page.getByRole("link", { name: /Йогурт/ })).toBeVisible();
 
     await page.goto("/");
-    await expect(page.getByText(/1 партия — проверьте сроки/)).toBeVisible();
+    await expect(page.getByRole("link", { name: "1 истекает" })).toBeVisible();
   });
 
   test("another family's product is not reachable", async ({ browser }, testInfo) => {

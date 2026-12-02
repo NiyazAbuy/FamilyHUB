@@ -159,3 +159,6 @@ export function rangeFor(mode: CalendarMode, cursor: string) {
 // «План» shows this many days ahead, and twice as many after «Показать ещё»
 // (the events API serves at most EVENT_RANGE_MAX_DAYS per request).
 export const PLAN_FEED_DAYS = 30;
+
+// «Сегодня» shows events and birthdays this many days ahead.
+export const TODAY_UPCOMING_DAYS = 14;

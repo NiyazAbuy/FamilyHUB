@@ -6,6 +6,11 @@ import { defaultLocale } from "@/i18n/config";
 // Web app manifest: lets the PWA be installed to the home screen.
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const t = await getTranslations({ locale: defaultLocale, namespace: "Metadata" });
+  const tShortcuts = await getTranslations({
+    locale: defaultLocale,
+    namespace: "QuickAdd.shortcuts",
+  });
+  const shortcutIcon = [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }];
 
   return {
     id: "/",
@@ -27,6 +32,21 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",
+      },
+    ],
+    // Long press on the installed icon: straight into the «＋» sheet.
+    shortcuts: [
+      {
+        name: tShortcuts("item"),
+        short_name: tShortcuts("itemShort"),
+        url: "/shopping?add=item",
+        icons: shortcutIcon,
+      },
+      {
+        name: tShortcuts("task"),
+        short_name: tShortcuts("taskShort"),
+        url: "/plan?add=task",
+        icons: shortcutIcon,
       },
     ],
   };

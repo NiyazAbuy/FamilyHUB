@@ -55,6 +55,29 @@ test.describe("Shopping", () => {
     await expect(itemButton(page, "Молоко")).toContainText("3");
   });
 
+  test("several items in one line, and the shortcut from the home screen", async ({
+    page,
+  }, testInfo) => {
+    await devLogin(page, uniqueName(testInfo, "Анна"));
+    await createFamilyViaUi(page, uniqueName(testInfo, "Семья"));
+    await createList(page, "Продукты");
+    await addItem(page, "Хлеб");
+
+    // «хлеб» is already there; the rest is added with quantities.
+    await page.getByLabel(ru.Shopping.add.nameLabel).fill("мука 1,5 кг, хлеб; яйца 10");
+    await expect(page.getByRole("list", { name: ru.Shopping.add.preview })).toContainText("мука");
+    await page.getByRole("button", { name: ru.Shopping.add.submitLabel, exact: true }).click();
+    await expect(page.getByText("Добавлено 2 позиции. Уже в списке: Хлеб.")).toBeVisible();
+    await expect(itemButton(page, "Мука")).toContainText("1,5 кг");
+    await expect(itemButton(page, "Яйца")).toContainText("10");
+
+    // The PWA shortcut «Добавить покупку» opens the add sheet.
+    await page.goto("/shopping?add=item");
+    const sheet = page.getByRole("dialog", { name: ru.QuickAdd.title });
+    await expect(sheet.getByRole("radio", { name: ru.QuickAdd.kinds.item })).toBeChecked();
+    await expect(page).toHaveURL(/\/shopping$/);
+  });
+
   test("two family members see each other's changes live", async ({ browser }, testInfo) => {
     const alice = await (await browser.newContext()).newPage();
     await devLogin(alice, uniqueName(testInfo, "Алиса"));

@@ -24,6 +24,11 @@ test.describe("PWA and browser security", () => {
       expect(image.headers()["content-type"]).toBe("image/png");
     }
     expect((await request.get("/apple-icon.png")).ok()).toBe(true);
+    // Long press on the icon: add a purchase or a task.
+    expect((manifest.shortcuts as Array<{ url: string }>).map((shortcut) => shortcut.url)).toEqual([
+      "/shopping?add=item",
+      "/plan?add=task",
+    ]);
   });
 
   test("pages send the security headers", async ({ request }) => {

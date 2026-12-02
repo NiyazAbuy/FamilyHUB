@@ -1,7 +1,7 @@
 import {
   CalendarCheck,
   History,
-  House,
+  Sun,
   NotebookPen,
   Package,
   Settings,
@@ -30,7 +30,7 @@ export type NavItem = { key: NavKey; href: string; icon: LucideIcon; also?: read
 // Shown in the mobile bottom bar (around the «＋» button, plus «Ещё») and at
 // the top of the sidebar.
 export const PRIMARY_NAV: readonly NavItem[] = [
-  { key: "home", href: "/", icon: House },
+  { key: "home", href: "/", icon: Sun },
   { key: "shopping", href: "/shopping", icon: ShoppingCart },
   {
     key: "plan",

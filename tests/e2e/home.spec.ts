@@ -2,7 +2,14 @@ import { expect, test, type Page } from "@playwright/test";
 
 import ru from "../../messages/ru.json";
 
-import { createFamilyViaUi, createInvitationLink, devLogin, uniqueName } from "./helpers";
+import {
+  createFamilyViaUi,
+  createInvitationLink,
+  devLogin,
+  familyIdOf,
+  originHeaders,
+  uniqueName,
+} from "./helpers";
 
 async function expectNoHorizontalOverflow(page: Page) {
   const overflow = await page.evaluate(
@@ -68,32 +75,66 @@ test.describe("Pages", () => {
     await expectRussianText(page);
   });
 
-  test("the home dashboard greets the user and links to sections", async ({ page }, testInfo) => {
-    const { name, familyName } = await signUpWithFamily(page, testInfo);
+  test("«Сегодня» shows what needs attention, what is coming and what to buy", async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    const { familyName } = await signUpWithFamily(page, testInfo);
 
+    // A new family: nothing to do yet, and a hint to invite relatives.
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: ru.HomePage.title })).toBeVisible();
-    await expect(page.getByText(`Здравствуйте, ${name}!`)).toBeVisible();
-    await expect(page.getByRole("heading", { name: familyName })).toBeVisible();
-    await expect(page.getByText("1 участник")).toBeVisible();
+    await expect(page.getByText(ru.HomePage.allClearTitle)).toBeVisible();
+    await expect(page.getByText(`В семье «${familyName}» пока только вы.`)).toBeVisible();
 
-    await page
-      .getByRole("main")
-      .getByRole("link", { name: new RegExp(ru.HomePage.cards.tasks.title) })
-      .click();
-    await expect(page).toHaveURL(/\/plan$/);
-    await expect(page.getByRole("heading", { name: ru.Plan.emptyTitle })).toBeVisible();
+    const familyId = await familyIdOf(page.request);
+    const headers = originHeaders(baseURL);
+    const inDays = (days: number) =>
+      new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Moscow" }).format(
+        new Date(Date.now() + days * 86_400_000),
+      );
+    await page.request.post(`/api/v1/families/${familyId}/tasks`, {
+      headers,
+      data: { title: "Оплатить квартиру", dueDate: inDays(-1), priority: "URGENT" },
+    });
+    await page.request.post(`/api/v1/families/${familyId}/tasks`, {
+      headers,
+      data: { title: "Когда-нибудь", priority: "LOW" },
+    });
+    await page.request.post(`/api/v1/families/${familyId}/calendar-events`, {
+      headers,
+      data: { title: "День рождения мамы", kind: "BIRTHDAY", allDay: true, startDate: inDays(3) },
+    });
+    const list = await (
+      await page.request.post(`/api/v1/families/${familyId}/shopping-lists`, {
+        headers,
+        data: { title: "Продукты" },
+      })
+    ).json();
+    await page.request.post(`/api/v1/shopping-lists/${list.data.id}/items`, {
+      headers,
+      data: { name: "Хлеб" },
+    });
 
-    await page.goto("/");
-    await page
-      .getByRole("main")
-      .getByRole("link", { name: new RegExp(ru.HomePage.cards.calendar.title) })
-      .click();
-    await expect(page).toHaveURL(/\/plan\?view=month$/);
-    await expect(page.getByText(ru.Plan.dayEmpty)).toBeVisible();
+    await page.reload();
+    const main = page.getByRole("main");
+    await expect(main.getByRole("heading", { name: ru.HomePage.important })).toBeVisible();
+    await expect(main.getByRole("link", { name: /Оплатить квартиру/ })).toBeVisible();
+    // Not urgent and without a date: only in «План».
+    await expect(main.getByRole("link", { name: /Когда-нибудь/ })).toHaveCount(0);
+    await expect(main.getByRole("link", { name: /День рождения мамы/ })).toContainText(
+      "через 3 дня",
+    );
+    await expect(main.getByRole("heading", { name: "Купить · 1" })).toBeVisible();
+    await expect(main.getByText("Хлеб", { exact: true })).toBeVisible();
 
-    await page.goto("/finance");
-    await expect(page.getByRole("heading", { name: ru.Finance.emptyTitle })).toBeVisible();
+    // Done right from «Сегодня».
+    await main.getByRole("button", { name: "Выполнить «Оплатить квартиру»" }).click();
+    await expect(main.getByRole("link", { name: /Оплатить квартиру/ })).toHaveCount(0);
+
+    await main.getByRole("link", { name: "1 купить" }).click();
+    await expect(page).toHaveURL(/\/shopping$/);
+    await expect(page.getByRole("button", { name: "Изменить «Хлеб»" })).toBeVisible();
   });
 
   test("every signed-in page is Russian and has no horizontal overflow", async ({

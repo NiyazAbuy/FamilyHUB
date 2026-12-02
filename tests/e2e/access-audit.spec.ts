@@ -274,11 +274,14 @@ test.describe("access-control audit", () => {
       }
       const url = resolve(route.pattern) + (REQUIRED_QUERY[route.pattern] ?? "");
       for (const method of route.methods) {
-        const response = await intruder.fetch(url, {
-          method,
-          data: method === "GET" || method === "DELETE" ? undefined : { name: "x", title: "x" },
-          maxRedirects: 0,
-        });
+        const attempt = () =>
+          intruder.fetch(url, {
+            method,
+            data: method === "GET" || method === "DELETE" ? undefined : { name: "x", title: "x" },
+            maxRedirects: 0,
+          });
+        // A dropped keep-alive connection (ECONNRESET under load) is retried once.
+        const response = await attempt().catch(() => attempt());
         // GET must not leak; writes may fail validation first, but never succeed.
         const allowed = method === "GET" || method === "DELETE" ? [403, 404] : [400, 403, 404];
         if (!allowed.includes(response.status())) {

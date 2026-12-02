@@ -1,65 +1,43 @@
-import {
-  CalendarDays,
-  ChevronRight,
-  Clock,
-  History,
-  ListChecks,
-  ShoppingCart,
-  UserPlus,
-  type LucideIcon,
-} from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
-import { LoadingState, PageShell } from "@/components/shared/page-shell";
-import { displayName } from "@/components/shared/user-avatar";
+import { LoadingState } from "@/components/shared/page-shell";
+import { TODAY_UPCOMING_DAYS } from "@/lib/calendar";
+import { addDays } from "@/lib/inventory";
+import { SHOPPING_LIST_COOKIE } from "@/lib/shopping";
+import { todayIn } from "@/lib/tasks";
 import { getActiveFamilyForUser, requirePageAuth } from "@/server/auth/page-auth";
-
-import { ActivityLatest } from "./activity/activity-text";
 import { getDb } from "@/server/db/client";
+import { getEvents } from "@/server/services/events.service";
 import { getMembers } from "@/server/services/families.service";
-import { getActivity } from "@/server/services/activity.service";
-import { getTodayEvents } from "@/server/services/events.service";
 import { getExpiringLots } from "@/server/services/inventory.service";
-import { getActiveItemCount } from "@/server/services/shopping.service";
-import { getTaskCounts } from "@/server/services/tasks.service";
+import { getReminders } from "@/server/services/reminders.service";
+import { getShoppingList, getShoppingLists } from "@/server/services/shopping.service";
+import { getTasks } from "@/server/services/tasks.service";
+
+import { TodayView } from "./today-view";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("HomePage");
   return { title: t("title") };
 }
 
-export default async function HomePage() {
-  const t = await getTranslations("HomePage");
-
+// «Сегодня»: what needs attention now, what is coming up, what to buy
+// (docs/DESIGN.md §6).
+export default function HomePage() {
   return (
-    <PageShell title={t("title")}>
+    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 py-4 md:gap-6 md:px-8 md:py-8">
       <Suspense fallback={<LoadingState />}>
-        <Dashboard />
+        <Today />
       </Suspense>
-    </PageShell>
+    </div>
   );
 }
 
-type ModuleCard = {
-  key: "calendar" | "tasks" | "shopping" | "inventory" | "activity";
-  href: string;
-  icon: LucideIcon;
-};
-
-// Summary cards from docs/DESIGN.md §6; each links to its section.
-const MODULE_CARDS: readonly ModuleCard[] = [
-  { key: "calendar", href: "/plan?view=month", icon: CalendarDays },
-  { key: "tasks", href: "/plan", icon: ListChecks },
-  { key: "shopping", href: "/shopping", icon: ShoppingCart },
-  { key: "inventory", href: "/inventory/expiring", icon: Clock },
-  { key: "activity", href: "/activity", icon: History },
-];
-
-async function Dashboard() {
+async function Today() {
   const t = await getTranslations("HomePage");
   const format = await getFormatter();
   const { user } = await requirePageAuth("/");
@@ -67,28 +45,25 @@ async function Dashboard() {
   if (!active) redirect("/onboarding");
 
   const db = getDb();
-  const [members, shoppingCount, expiring, taskCounts, todayEvents, activity] = await Promise.all([
-    getMembers(db, user.id, active.id),
-    getActiveItemCount(db, user.id, active.id),
+  const today = todayIn(active.timezone);
+  const [tasks, events, reminders, lists, expiring, members] = await Promise.all([
+    getTasks(db, user.id, active.id, { view: "all", status: "open" }),
+    getEvents(db, user.id, active.id, {
+      from: today,
+      to: addDays(today, TODAY_UPCOMING_DAYS),
+    }),
+    getReminders(db, user.id, active.id),
+    getShoppingLists(db, user.id, active.id, "ACTIVE"),
     getExpiringLots(db, user.id, active.id),
-    getTaskCounts(db, user.id, active.id),
-    getTodayEvents(db, user.id, active.id),
-    getActivity(db, user.id, active.id, { limit: 1 }),
+    getMembers(db, user.id, active.id),
   ]);
-  const latest = activity.entries[0] ?? null;
-  const taskSummary = [
-    taskCounts.overdue > 0 ? t("cards.tasks.overdue", { count: taskCounts.overdue }) : null,
-    taskCounts.today > 0 ? t("cards.tasks.today", { count: taskCounts.today }) : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  const counts: Partial<Record<ModuleCard["key"], number>> = {
-    shopping: shoppingCount,
-    inventory: expiring.lots.length,
-    calendar: todayEvents.occurrences.length,
-  };
-  const name = user.firstName ?? displayName(user);
-  const today = format.dateTime(new Date(), {
+
+  // The list «Покупки» opens on.
+  const remembered = (await cookies()).get(SHOPPING_LIST_COOKIE)?.value;
+  const list = lists.find((item) => item.id === remembered) ?? lists[0] ?? null;
+  const shopping = list ? await getShoppingList(db, user.id, list.id) : null;
+
+  const dateLabel = format.dateTime(new Date(), {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -97,86 +72,29 @@ async function Dashboard() {
 
   return (
     <>
-      <section className="flex flex-col gap-1">
-        <p className="text-lg font-medium">
-          {name ? t("greeting", { name }) : t("greetingNoName")}
-        </p>
-        <p className="text-muted-foreground first-letter:uppercase">
-          {t("today", { date: today })}
-        </p>
-      </section>
-
-      <section
-        aria-labelledby="family-card-title"
-        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4"
-      >
-        <div className="min-w-0">
-          <h2 id="family-card-title" className="truncate font-semibold">
-            {active.name}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {t("family.members", { count: members.length })}
-          </p>
-        </div>
-        <Link
-          href="/family"
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-primary outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          <UserPlus aria-hidden className="size-4" />
-          {t("family.invite")}
-        </Link>
-      </section>
-
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {MODULE_CARDS.map(({ key, href, icon: Icon }) => (
-          <li key={key}>
-            <Link
-              href={href}
-              className="group flex h-full min-h-28 flex-col gap-3 rounded-xl border bg-card p-4 transition-colors outline-none hover:border-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              <span className="flex items-center gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
-                  <Icon aria-hidden className="size-5" />
-                </span>
-                <span className="min-w-0 flex-1 truncate font-semibold">
-                  {t(`cards.${key}.title`)}
-                </span>
-                <ChevronRight
-                  aria-hidden
-                  className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-                />
-              </span>
-              {key === "shopping" || key === "inventory" || key === "calendar" ? (
-                <span
-                  className={
-                    (counts[key] ?? 0) > 0 ? "text-sm font-medium" : "text-sm text-muted-foreground"
-                  }
-                >
-                  {(counts[key] ?? 0) > 0
-                    ? t(`cards.${key}.count`, { count: counts[key] ?? 0 })
-                    : t(`cards.${key}.empty`)}
-                </span>
-              ) : key === "tasks" ? (
-                <span
-                  className={
-                    taskSummary ? cnTasks(taskCounts.overdue > 0) : "text-sm text-muted-foreground"
-                  }
-                >
-                  {taskSummary || t("cards.tasks.empty")}
-                </span>
-              ) : key === "activity" && latest ? (
-                <ActivityLatest entry={latest} />
-              ) : (
-                <span className="text-sm text-muted-foreground">{t(`cards.${key}.empty`)}</span>
-              )}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <header className="flex flex-col gap-0.5">
+        <h1 className="text-xl font-semibold tracking-tight md:text-2xl">{t("title")}</h1>
+        <p className="text-sm text-muted-foreground first-letter:uppercase">{dateLabel}</p>
+      </header>
+      <TodayView
+        familyId={active.id}
+        familyName={active.name}
+        today={today}
+        tasks={tasks.tasks}
+        occurrences={events.occurrences}
+        reminders={reminders}
+        shoppingList={
+          shopping
+            ? {
+                id: shopping.list.id,
+                title: shopping.list.title,
+                items: shopping.items.filter((item) => item.status === "ACTIVE"),
+              }
+            : null
+        }
+        expiringCount={expiring.lots.length}
+        memberCount={members.length}
+      />
     </>
   );
-}
-
-function cnTasks(overdue: boolean) {
-  return overdue ? "text-sm font-medium text-destructive" : "text-sm font-medium";
 }

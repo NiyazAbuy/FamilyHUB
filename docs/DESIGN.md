@@ -29,7 +29,7 @@ Visual direction:
 
 ### Mobile
 Bottom navigation (Phase 12):
-1. Главная
+1. Сегодня
 2. Покупки
 3. ＋ — a round button that opens the quick-add sheet
 4. План — tasks, calendar events, birthdays, and personal reminders together
@@ -48,7 +48,11 @@ The “Ещё” section (tiles in two columns) contains:
 Sidebar with the family switcher, a «Добавить» button (the same quick-add sheet), primary sections, secondary sections, and the user profile.
 
 ### Quick add («＋»)
-One sheet adds a shopping item, a task, an event, or a reminder. The type is preselected from the current screen (shopping → item, «План» → task) and can be switched. A shopping item is one line («молоко 2 л»); a task, event, or reminder is a title with an optional date and time. «Все поля» opens the complete task or event form with the typed values.
+One sheet adds a shopping item, a task, an event, or a reminder. The type is preselected from the current screen (shopping → item, «План» → task) and can be switched. «Все поля» opens the complete task or event form with the typed values.
+
+- Shopping: one line, several items separated by commas, semicolons or new lines («молоко 2 л, хлеб, яйца 10»); the items are shown before adding; names already in the list are skipped and reported.
+- Task, event, reminder: a phrase is read for the date («сегодня», «завтра», «в пятницу», «10 декабря», «25 числа», «01.02»), the time («в 18:00», «в 7 вечера»), repetition («каждый день», «каждый понедельник», «по средам», «каждый месяц», «каждое 5 число») and «срочно». The result («Будет добавлено: «Оплатить квартиру» · пт, 25 декабря · Каждый месяц») is shown before saving; a date or time picked by hand wins.
+- PWA shortcuts (long press on the installed icon): «Добавить покупку» (`/shopping?add=item`) and «Новая задача» (`/plan?add=task`).
 
 ### Density
 Screens lead with content, not controls: short headings without subtitles, rows instead of large cards, secondary filters in a sheet, secondary actions in a «⋯» menu. Empty groups are not shown.
@@ -76,16 +80,16 @@ Sections planned for later phases appear in the navigation. Their pages state th
 - `/family`
 - `/invite/[token]`
 
-## 6. Home dashboard
+## 6. «Сегодня» (home)
 
-Show a useful daily overview:
-- today's events;
-- tasks needing attention;
-- active shopping items;
-- products nearing expiration;
-- recent important family activity.
+Phase 12B. Opening the app shows what matters now:
+- a short summary row: overdue tasks, tasks for today, items to buy, expiring lots (each links to its section; zero counts are hidden);
+- «Важно»: overdue tasks, everything dated today (events, tasks, personal reminders), and urgent or high-priority tasks due within a week or without a date; a task is completed right from the row;
+- «Скоро»: events and birthdays of the next 14 days with «завтра», «через 3 дня» or the date;
+- «Купить»: the items of the list «Покупки» opens on, as chips linking to it;
+- a slim invitation hint while the family has one member.
 
-Keep the dashboard compact. Summary cards should navigate to their relevant modules.
+Empty blocks are hidden; with nothing at all, «Всё спокойно». Phones show the blocks one under another, tablets two columns, desktops three. Changes by other members refresh the page.
 
 ## 7. Key interaction requirements
 

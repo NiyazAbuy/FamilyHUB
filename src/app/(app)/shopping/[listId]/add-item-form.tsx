@@ -15,11 +15,16 @@ import {
   errorReasonOf,
   newIdempotencyKey,
 } from "@/lib/api/client";
-import { normalizeDecimal, normalizeName, parseShoppingEntry } from "@/lib/shopping";
+import {
+  normalizeDecimal,
+  normalizeName,
+  parseShoppingEntries,
+  parseShoppingEntry,
+} from "@/lib/shopping";
 import type { CategoryDto } from "@/server/services/catalog.service";
 import type { ShoppingItemDto, SuggestionDto } from "@/server/services/shopping.service";
 
-import { ErrorText, useErrorMessage } from "../shopping-shared";
+import { ErrorText, useErrorMessage, useQuantityFormatter } from "../shopping-shared";
 
 const SUGGESTION_DELAY_MS = 200;
 
@@ -45,7 +50,9 @@ export function AddItemForm({
   className?: string;
 }) {
   const t = useTranslations("Shopping.add");
+  const tShopping = useTranslations("Shopping");
   const errorMessage = useErrorMessage();
+  const formatQuantity = useQuantityFormatter();
   const ids = useId();
   const nameInput = useRef<HTMLInputElement>(null);
 
@@ -55,11 +62,16 @@ export function AddItemForm({
   const [duplicate, setDuplicate] = useState<ShoppingItemDto | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   // Reused until the item is created, so a retry never adds it twice.
   const pendingKey = useRef<string | null>(null);
+  // The same for several items typed in one line, keyed by normalized name.
+  const batchKeys = useRef(new Map<string, string>());
 
+  const entries = parseShoppingEntries(text);
+  const multiple = entries.length > 1;
   const entry = parseShoppingEntry(text);
-  const query = entry.name;
+  const query = multiple ? "" : entry.name;
 
   useEffect(() => {
     if (!query || picked) return;
@@ -90,7 +102,73 @@ export function AddItemForm({
     setSuggestions([]);
     setDuplicate(null);
     pendingKey.current = null;
+    batchKeys.current.clear();
     nameInput.current?.focus();
+  }
+
+  // «молоко 2 л, хлеб, яйца 10»: every item is added; names already in the
+  // list are skipped and reported. On a failure the rest stays in the field.
+  async function submitMany() {
+    const capitalize = (name: string) => name.charAt(0).toLocaleUpperCase("ru-RU") + name.slice(1);
+    const known = new Set(
+      items.filter((item) => item.status === "ACTIVE").map((item) => normalizeName(item.name)),
+    );
+    const skipped: string[] = [];
+    let added = 0;
+    setPending(true);
+    setError(null);
+    setNotice(null);
+    for (const [index, current] of entries.entries()) {
+      const name = capitalize(current.name);
+      const normalized = normalizeName(name);
+      if (known.has(normalized)) {
+        skipped.push(name);
+        continue;
+      }
+      let key = batchKeys.current.get(normalized);
+      if (!key) {
+        key = newIdempotencyKey();
+        batchKeys.current.set(normalized, key);
+      }
+      try {
+        const { data } = await apiRequestWithMeta<ShoppingItemDto>(
+          `/shopping-lists/${listId}/items`,
+          {
+            method: "POST",
+            idempotencyKey: key,
+            body: { name, quantity: current.quantity ?? "1", unit: current.unit, productId: null },
+          },
+        );
+        known.add(normalized);
+        added += 1;
+        onAdded(data);
+      } catch (err) {
+        setError(errorMessage(errorCodeOf(err), errorReasonOf(err)));
+        // Keep what was not added yet, so nothing typed is lost.
+        setText(
+          entries
+            .slice(index)
+            .map((rest) =>
+              [rest.name, rest.quantity, rest.unit && tShopping(`units.${rest.unit}`)]
+                .filter(Boolean)
+                .join(" "),
+            )
+            .join(", "),
+        );
+        setPending(false);
+        return;
+      }
+    }
+    setPending(false);
+    resetForm();
+    setNotice(
+      [
+        added > 0 ? t("addedMany", { count: added }) : null,
+        skipped.length > 0 ? t("skippedMany", { names: skipped.join(", ") }) : null,
+      ]
+        .filter(Boolean)
+        .join(" "),
+    );
   }
 
   function pick(suggestion: SuggestionDto) {
@@ -110,6 +188,11 @@ export function AddItemForm({
 
   async function submit(event: FormEvent, options: { force?: boolean } = {}) {
     event.preventDefault();
+    if (multiple) {
+      await submitMany();
+      return;
+    }
+    setNotice(null);
     // «сыр» is stored as «Сыр», like the rest of the list.
     const name = entry.name.charAt(0).toLocaleUpperCase("ru-RU") + entry.name.slice(1);
     if (!name) {
@@ -239,6 +322,28 @@ export function AddItemForm({
           ))}
         </ul>
       )}
+
+      {multiple && (
+        <ul aria-label={t("preview")} className="flex flex-wrap gap-1.5">
+          {entries.map((current, index) => (
+            <li
+              key={`${index}-${current.name}`}
+              className="rounded-full border border-dashed px-2.5 py-0.5 text-sm"
+            >
+              {current.name}
+              {current.quantity && (
+                <span className="text-muted-foreground">
+                  {" "}
+                  {formatQuantity(current.quantity, current.unit)}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p role="status" aria-live="polite" className="text-sm text-muted-foreground empty:hidden">
+        {notice}
+      </p>
 
       <div className="flex items-center gap-2">
         <Input
