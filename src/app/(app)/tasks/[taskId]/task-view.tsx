@@ -282,7 +282,11 @@ export function TaskDetailView({
                 key={person.userId}
                 className="flex items-center gap-2 rounded-full border bg-card py-1 pr-3 pl-1"
               >
-                <UserAvatar name={person.name} className="size-7 text-xs" />
+                <UserAvatar
+                  name={person.name}
+                  photoUrl={person.photoUrl}
+                  className="size-7 text-xs"
+                />
                 <span className="text-sm">{person.name}</span>
               </li>
             ))}
@@ -379,7 +383,11 @@ export function TaskDetailView({
           <ul className="flex flex-col gap-3">
             {task.comments.map((item) => (
               <li key={item.id} className="flex gap-3">
-                <UserAvatar name={item.author.name} className="size-8 text-xs" />
+                <UserAvatar
+                  name={item.author.name}
+                  photoUrl={item.author.photoUrl}
+                  className="size-8 text-xs"
+                />
                 <div className="flex min-w-0 flex-1 flex-col gap-1 rounded-xl border bg-card px-3 py-2">
                   <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
                     <span className="font-medium text-foreground">{item.author.name}</span>

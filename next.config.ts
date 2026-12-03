@@ -36,6 +36,16 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Telegram profile photos are served through the image optimizer
+  // (`/_next/image`), so the CSP above stays same-origin. Keep this list equal
+  // to TELEGRAM_PHOTO_PATTERNS in src/lib/avatar.ts (checked by a unit test).
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "t.me", pathname: "/i/userpic/**" },
+      { protocol: "https", hostname: "**.telesco.pe", pathname: "/**" },
+      { protocol: "https", hostname: "**.cdn-telegram.org", pathname: "/**" },
+    ],
+  },
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,

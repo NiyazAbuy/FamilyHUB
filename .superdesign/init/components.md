@@ -445,11 +445,15 @@ export function ErrorState(props: {
 ## UserAvatar, displayName
 
 - File: `src/components/shared/user-avatar.tsx`
-- Initials avatar on bg-accent.
-- Key props: name, className
+- Round avatar: Telegram photo through /_next/image, initials on bg-accent otherwise.
+- Key props: name, photoUrl, className
 
 ```tsx
 import { cn } from "cn";
+
+import { avatarSource } from "@/lib/avatar";
+
+import { AvatarPhoto } from "./avatar-photo";
 
 export function displayName(user: {
   firstName: string | null;
@@ -468,19 +472,63 @@ function initials(name: string): string {
   return letters.join("") || "?";
 }
 
-// Initials avatar. Telegram photos are not loaded yet (they need an image
-// proxy or remote image configuration; see docs/DESIGN.md).
-export function UserAvatar({ name, className }: { name: string; className?: string }) {
+// Round avatar: the Telegram photo when there is one (loaded through the image
+// optimizer, see src/lib/avatar.ts), otherwise the initials. Decorative: the
+// name is always shown next to it.
+export function UserAvatar({
+  name,
+  photoUrl,
+  className,
+}: {
+  name: string;
+  photoUrl?: string | null;
+  className?: string;
+}) {
+  const source = avatarSource(photoUrl);
+  const letters = initials(name);
   return (
     <span
       aria-hidden
       className={cn(
-        "flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-foreground select-none",
+        "relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent text-sm font-semibold text-accent-foreground select-none",
         className,
       )}
     >
-      {initials(name)}
+      {source ? <AvatarPhoto key={source.src} source={source} fallback={letters} /> : letters}
     </span>
+  );
+}
+```
+
+## AvatarPhoto
+
+- File: `src/components/shared/avatar-photo.tsx`
+- Client part of UserAvatar: next/image fill + fallback to initials on load error.
+- Key props: source, fallback
+
+```tsx
+"use client";
+
+import Image from "next/image";
+import { useState } from "react";
+
+import type { AvatarSource } from "@/lib/avatar";
+
+// The photo fills the round avatar. If it fails to load (an outdated Telegram
+// link, no network), the initials are shown instead.
+export function AvatarPhoto({ source, fallback }: { source: AvatarSource; fallback: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <>{fallback}</>;
+  return (
+    <Image
+      src={source.src}
+      alt=""
+      fill
+      sizes="64px"
+      unoptimized={source.kind === "inline"}
+      className="object-cover"
+      onError={() => setFailed(true)}
+    />
   );
 }
 ```

@@ -4,6 +4,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { LoadingState, PageShell } from "@/components/shared/page-shell";
+import { displayName, UserAvatar } from "@/components/shared/user-avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getActiveFamilyForUser, requirePageAuth } from "@/server/auth/page-auth";
 import { getDb } from "@/server/db/client";
@@ -54,21 +55,28 @@ async function FamilyContent() {
         </CardHeader>
         <CardContent>
           <ul className="flex flex-col divide-y">
-            {members.map((member) => (
-              <li key={member.userId} className="flex flex-col gap-0.5 py-3 first:pt-0 last:pb-0">
-                <span className="font-medium">
-                  {[member.firstName, member.lastName].filter(Boolean).join(" ") ||
-                    member.username ||
-                    "—"}
-                  {member.userId === user.id && (
-                    <span className="text-muted-foreground"> ({t("you")})</span>
-                  )}
-                </span>
-                <span className="text-sm text-muted-foreground">
-                  {t("joinedAt", { date: formatDate(member.joinedAt) })}
-                </span>
-              </li>
-            ))}
+            {members.map((member) => {
+              const name = displayName(member) || "—";
+              return (
+                <li
+                  key={member.userId}
+                  className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
+                >
+                  <UserAvatar name={name} photoUrl={member.photoUrl} />
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <span className="font-medium break-words">
+                      {name}
+                      {member.userId === user.id && (
+                        <span className="text-muted-foreground"> ({t("you")})</span>
+                      )}
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      {t("joinedAt", { date: formatDate(member.joinedAt) })}
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </CardContent>
       </Card>

@@ -108,7 +108,7 @@ All labels are Russian and come from `messages/ru.json`; keep them as hardcoded 
 
 - Source: `src/components/shared/user-avatar.tsx`
 - Category: basic
-- Description: Round initials avatar on the soft green accent.
+- Description: Round avatar: the Telegram photo (cropped to the circle), or initials on the soft green accent.
 - Extractable props: none
 - Hardcoded: initials, all CSS
 

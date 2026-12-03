@@ -146,6 +146,8 @@ Empty blocks are hidden; with nothing at all, «Всё спокойно». Phone
 
 `AppShell`, `Sidebar`, `MobileNavigation`, `PageHeader`, `FamilySwitcher`, `UserAvatar`, `NotificationBell`, `SearchInput`, `FilterPanel`, `DatePicker`, `BottomSheet`, `Modal`, `ConfirmDialog`, `Toast`, `EmptyState`, `LoadingState`, `ErrorState`, `ShoppingListCard`, `ShoppingItemRow`, `ProductPicker`, `InventoryProductCard`, `InventoryLotList`, `ExpiryBadge`, `TaskCard`, `TaskStatusControl`, `TaskAssigneePicker`, `EventCard`, `ExpenseCard`, `BudgetProgress`, `VoiceInput`, `ActivityTimeline`.
 
+Avatars show the member's Telegram profile photo when Telegram provided one, and the initials otherwise (also when the photo fails to load). They appear in the shell, the profile, the family members list, task assignees, and comments.
+
 ## 9. Forms and feedback
 
 - Use Russian validation messages.

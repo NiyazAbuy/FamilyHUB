@@ -39,7 +39,7 @@ async function ProfileContent() {
     <Card>
       <CardContent className="flex flex-col gap-5">
         <div className="flex items-center gap-4">
-          <UserAvatar name={name} className="size-14 text-lg" />
+          <UserAvatar name={name} photoUrl={user.photoUrl} className="size-14 text-lg" />
           <dl className="flex min-w-0 flex-col gap-3">
             <div>
               <dt className="text-sm text-muted-foreground">{t("nameLabel")}</dt>

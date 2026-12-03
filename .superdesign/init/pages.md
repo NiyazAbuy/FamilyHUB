@@ -18,6 +18,8 @@ Dependencies:
       - src/app/(app)/tasks/tasks-shared.tsx
         - src/app/(app)/shopping/shopping-shared.tsx (see above)
         - src/components/shared/user-avatar.tsx
+          - src/components/shared/avatar-photo.tsx
+          - src/lib/avatar.ts (not traced)
         - src/components/ui/button.tsx
         - src/components/ui/input.tsx
         - src/components/ui/label.tsx
@@ -120,6 +122,8 @@ Dependencies:
       - src/app/(app)/tasks/tasks-shared.tsx
         - src/app/(app)/shopping/shopping-shared.tsx (see above)
         - src/components/shared/user-avatar.tsx
+          - src/components/shared/avatar-photo.tsx
+          - src/lib/avatar.ts (not traced)
         - src/components/ui/button.tsx
         - src/components/ui/input.tsx
         - src/components/ui/label.tsx
@@ -179,6 +183,8 @@ Dependencies:
   - src/app/(app)/tasks/tasks-shared.tsx
     - src/app/(app)/shopping/shopping-shared.tsx (see above)
     - src/components/shared/user-avatar.tsx
+      - src/components/shared/avatar-photo.tsx
+      - src/lib/avatar.ts (not traced)
     - src/components/ui/button.tsx
     - src/components/ui/input.tsx
     - src/components/ui/label.tsx
@@ -302,6 +308,8 @@ Dependencies:
     - src/app/(app)/shopping/shopping-shared.tsx
       - src/lib/shopping.ts (not traced)
     - src/components/shared/user-avatar.tsx
+      - src/components/shared/avatar-photo.tsx
+      - src/lib/avatar.ts (not traced)
     - src/components/ui/button.tsx
     - src/components/ui/input.tsx
     - src/components/ui/label.tsx
@@ -345,6 +353,8 @@ Dependencies:
     - src/app/(app)/tasks/tasks-shared.tsx
       - src/app/(app)/shopping/shopping-shared.tsx (see above)
       - src/components/shared/user-avatar.tsx
+        - src/components/shared/avatar-photo.tsx
+        - src/lib/avatar.ts (not traced)
       - src/components/ui/button.tsx
       - src/components/ui/input.tsx
       - src/components/ui/label.tsx

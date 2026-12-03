@@ -300,6 +300,7 @@ Use structured logs and request IDs. Never log session tokens, Bot Tokens, OIDC 
 
 Implementation (Phase 11, see `docs/DEPLOYMENT.md`):
 - Security headers for every response (`next.config.ts`): same-origin Content Security Policy (inline scripts allowed for Next.js hydration and the theme script), `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Cross-Origin-Opener-Policy`, a restrictive `Permissions-Policy` (the microphone must be allowed again for voice input). Caddy adds HSTS.
+- Telegram profile photos (`users.photo_url`, from the OIDC `picture` claim) are shown through the Next.js image optimizer (`/_next/image`): `images.remotePatterns` allows only Telegram photo hosts, the page stays same-origin under the CSP, and browsers never contact Telegram. `src/lib/avatar.ts` keeps the same list for the client and falls back to initials for any other URL; a unit test keeps both lists equal.
 - In-memory rate limits for sign-in, invitation acceptance and Telegram link tokens (one `web` instance; a shared store is needed for several).
 - Heartbeats in `service_heartbeats` (worker every tick, backup after each success) reported by `/api/v1/health`; `?strict=1` for external uptime monitoring.
 - `backup` service: daily `pg_dump` with retention, `restore.sh`, verified by `scripts/backup-restore-check.sh`.

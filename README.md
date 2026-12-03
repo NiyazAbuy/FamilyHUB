@@ -62,6 +62,9 @@ Later phases add a Telegram bot and other integrations; their variables are list
 | `npm run db:generate`                     | Generate a migration from schema changes                                                     |
 | `npm run db:migrate`                      | Apply migrations (migration role)                                                            |
 | `npm run db:reset`                        | Delete local data, recreate the database, apply migrations                                   |
+| `npm run db:seed`                         | Create the demo family «Демо-семья» with test members and data in every section (dev only)   |
+
+`npm run db:seed -- --member "Имя"` also adds your development-login user (sign in once with that name first). The seed refuses to run with `APP_ENV=production`, and a second run changes nothing; use `npm run db:reset` for a fresh copy. The test members (Алия, Тимур, Амина) can sign in with the development login under their names.
 
 Before the first E2E run, install the browser: `npx playwright install chromium`.
 

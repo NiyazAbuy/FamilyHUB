@@ -132,7 +132,7 @@ Primitives live in `src/components/ui`, shared pieces in `src/components/shared`
 | Badge / pill | Primitive | Status: expiry, low stock, priority | `rounded-full px-2 py-0.5 text-xs font-medium`; tones: `bg-destructive/10 text-destructive`, `bg-warning/15 text-warning-foreground`, neutral `bg-muted`. Text always present — never color alone. |
 | Chip | Primitive | Filters, list switcher, suggestions | `min-h-9`/`min-h-10 rounded-full border px-3(.5) text-sm font-medium`; selected = `border-primary bg-primary text-primary-foreground` with `aria-pressed`/`aria-current`; unselected = `bg-background text-muted-foreground`. |
 | Completion circle | Primitive | Complete a task from a row | 44 px hit area, 22 px ring; ring color encodes priority (`destructive` / `warning` / `primary`) plus a text label elsewhere in the row. |
-| `UserAvatar` | Primitive | Member identity | Initials on `bg-accent`, `size-9`, round. |
+| `UserAvatar` | Primitive | Member identity | Round, `size-9` by default. Shows the Telegram photo (through `/_next/image`, `object-cover`) and falls back to initials on `bg-accent` when there is no photo or it fails to load. Used in the shell, profile, family members, task assignees and comments. |
 | `Card` (`ui/card.tsx`) | Component | Grouped content | `rounded-xl bg-card ring-1 ring-foreground/10`, sizes `default`/`sm`; header/title/description/action/footer slots. |
 | Row list | Pattern | The main content form | `ul.divide-y.overflow-hidden.rounded-xl.border.bg-card`; rows ≥ 44 px, title `text-sm font-medium`, meta `text-xs text-muted-foreground`. Used on almost every screen. |
 | `Sheet` (`ui/sheet.tsx`) | Component | Forms and secondary actions | Bottom sheet on phones (`rounded-t-2xl`, max 90 dvh, safe-area padding), centered 28 rem dialog from `sm`. |
@@ -243,7 +243,7 @@ Depth comes from surface color and hairlines, not shadows.
 - The comment actions «Изменить» / «Удалить» on the task page (`src/app/(app)/tasks/[taskId]/task-view.tsx`) are 36 px tall — a deliberate compact exception to the 44 px target, pending an owner decision.
 - The brand green in the icons, `src/app/icon.svg`, the manifest `theme_color`, and the offline page button is `#3f6b4e`, not exactly the `primary` token (≈ `#3f6948`); changing it means regenerating the PNG icons (`scripts/generate-icons.mjs`).
 - No toast component; no menu primitive (the «⋯» actions open a `Sheet`).
-- Member avatars are initials only; Telegram photos are not loaded.
+- Telegram photos appear only for users who signed in with Telegram; the development login stores no photo (seeded test members get generated inline avatars).
 
 ---
 

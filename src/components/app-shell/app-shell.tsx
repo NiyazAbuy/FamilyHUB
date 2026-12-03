@@ -67,7 +67,7 @@ async function SidebarAccount() {
         href={PROFILE_HREF}
         className="flex min-h-11 items-center gap-3 rounded-lg p-2 outline-none hover:bg-sidebar-accent/60 focus-visible:ring-3 focus-visible:ring-ring/50"
       >
-        <UserAvatar name={name} />
+        <UserAvatar name={name} photoUrl={data.user.photoUrl} />
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-sm font-medium">{name || t("profile")}</span>
           <span className="truncate text-xs text-muted-foreground">{t("openProfile")}</span>
@@ -88,7 +88,7 @@ async function HeaderAccount() {
       aria-label={t("openProfile")}
       className="flex size-11 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
-      <UserAvatar name={name} />
+      <UserAvatar name={name} photoUrl={data.user.photoUrl} />
     </Link>
   );
 }
