@@ -21,14 +21,24 @@ import {
 import { findUserById } from "@/server/repositories/users.repository";
 import { getTodayEvents } from "@/server/services/events.service";
 import { listMyFamilies, type FamilyDto } from "@/server/services/families.service";
-import { getReminders } from "@/server/services/reminders.service";
+import {
+  acknowledgeReminder,
+  getReminders,
+  snoozeReminder,
+} from "@/server/services/reminders.service";
 import {
   addShoppingItem,
   getShoppingList,
   getShoppingLists,
   purchaseShoppingItem,
 } from "@/server/services/shopping.service";
-import { changeTask, getTask, getTasks } from "@/server/services/tasks.service";
+import {
+  changeTask,
+  getTask,
+  getTasks,
+  snoozeTaskReminders,
+} from "@/server/services/tasks.service";
+import { localParts } from "@/lib/calendar";
 
 import messages from "../../../messages/ru.json";
 
@@ -283,31 +293,36 @@ async function showShopping(
     return;
   }
   for (const summary of lists.slice(0, MAX_LISTS)) {
-    const { items } = await getShoppingList(db, userId, summary.id);
-    const active = items.filter((item) => item.status === "ACTIVE");
-    if (active.length === 0) {
-      await sendMessage(chatId, `${bold(escapeHtml(summary.title))}\n${t("shoppingEmpty")}`);
-      continue;
-    }
-    const shown = active.slice(0, MAX_ITEMS_PER_LIST);
-    const keyboard: InlineKeyboard = shown.map((item) => [
-      {
-        text: `✓ ${item.name}${item.quantity !== "1" || item.unit ? ` — ${item.quantity.replace(".", ",")}` : ""}`.slice(
-          0,
-          60,
-        ),
-        callback_data: `buy:${item.id}`,
-      },
-    ]);
-    const more = active.length - shown.length;
-    await sendMessage(
-      chatId,
-      [bold(escapeHtml(summary.title)), more > 0 ? t("shoppingMore", { count: more }) : ""]
-        .filter(Boolean)
-        .join("\n"),
-      keyboard,
-    );
+    await sendList(db, chatId, userId, summary.id);
   }
+}
+
+// One list with a «✓» button per item to buy.
+async function sendList(db: Database, chatId: number, userId: string, listId: string) {
+  const { list: summary, items } = await getShoppingList(db, userId, listId);
+  const active = items.filter((item) => item.status === "ACTIVE");
+  if (active.length === 0) {
+    await sendMessage(chatId, `${bold(escapeHtml(summary.title))}\n${t("shoppingEmpty")}`);
+    return;
+  }
+  const shown = active.slice(0, MAX_ITEMS_PER_LIST);
+  const keyboard: InlineKeyboard = shown.map((item) => [
+    {
+      text: `✓ ${item.name}${item.quantity !== "1" || item.unit ? ` — ${item.quantity.replace(".", ",")}` : ""}`.slice(
+        0,
+        60,
+      ),
+      callback_data: `buy:${item.id}`,
+    },
+  ]);
+  const more = active.length - shown.length;
+  await sendMessage(
+    chatId,
+    [bold(escapeHtml(summary.title)), more > 0 ? t("shoppingMore", { count: more }) : ""]
+      .filter(Boolean)
+      .join("\n"),
+    keyboard,
+  );
 }
 
 async function showTasks(db: Database, chatId: number, userId: string, family: FamilyDto | null) {
@@ -437,6 +452,11 @@ async function addItem(
 async function onCallback(db: Database, callback: Callback) {
   const data = callback.data ?? "";
   const [action = "", id = ""] = data.split(":");
+  // A status button left after an action («✓ Сделано»): nothing to do.
+  if (action === "noop") {
+    await answerCallback(callback.id);
+    return;
+  }
   const connection = await findConnectionByTelegramUser(db, callback.from.id);
   if (!connection || !z.uuid().safeParse(id).success) {
     await answerCallback(callback.id, connection ? t("gone") : t("notLinked"));
@@ -461,6 +481,42 @@ async function onCallback(db: Database, callback: Callback) {
         }
         await answerCallback(callback.id, t("taskCompleted", { title: task.title }));
         await removeButton(callback, data);
+        return;
+      }
+      // Buttons of a notification (Phase 12C): the whole keyboard is replaced
+      // by the outcome, so the message shows what was done.
+      case "ndone": {
+        const task = await getTask(db, userId, id);
+        if (task.status !== "COMPLETED") {
+          await changeTask(db, userId, id, { version: task.version, status: "COMPLETED" });
+        }
+        await answerCallback(callback.id, t("taskCompleted", { title: task.title }));
+        await replaceKeyboard(callback, t("statusDone"));
+        return;
+      }
+      case "snh":
+      case "snt": {
+        const choice = action === "snh" ? "HOUR" : "TOMORROW";
+        const result = await snoozeTaskReminders(db, userId, id, choice, callback.id);
+        await answerSnooze(callback, choice, result);
+        return;
+      }
+      case "rdone": {
+        const { title } = await acknowledgeReminder(db, userId, id);
+        await answerCallback(callback.id, t("reminderDone", { title }));
+        await replaceKeyboard(callback, t("statusDone"));
+        return;
+      }
+      case "rsnh":
+      case "rsnt": {
+        const choice = action === "rsnh" ? "HOUR" : "TOMORROW";
+        const result = await snoozeReminder(db, userId, id, choice);
+        await answerSnooze(callback, choice, result);
+        return;
+      }
+      case "list": {
+        await answerCallback(callback.id);
+        if (callback.message) await sendList(db, callback.message.chat.id, userId, id);
         return;
       }
       case "addto": {
@@ -508,6 +564,42 @@ async function onCallback(db: Database, callback: Callback) {
       return;
     }
     throw error;
+  }
+}
+
+async function answerSnooze(
+  callback: Callback,
+  choice: "HOUR" | "TOMORROW",
+  result: { until: Date; timeZone: string },
+) {
+  const time = localParts(result.until, result.timeZone).time;
+  await answerCallback(
+    callback.id,
+    choice === "HOUR" ? t("snoozed", { time }) : t("snoozedTomorrow", { time }),
+  );
+  await replaceKeyboard(
+    callback,
+    choice === "HOUR" ? t("statusSnoozed", { time }) : t("statusSnoozedTomorrow", { time }),
+  );
+}
+
+// Replaces the action buttons of a notification with its outcome; link
+// buttons («Открыть в Family Hub») stay.
+async function replaceKeyboard(callback: Callback, status: string) {
+  const message = callback.message;
+  if (!message) return;
+  const links = ((message.reply_markup?.inline_keyboard ?? []) as InlineKeyboard).filter((row) =>
+    row.every((button) => button.url),
+  );
+  try {
+    await callTelegram("editMessageReplyMarkup", {
+      chat_id: message.chat.id,
+      message_id: message.message_id,
+      reply_markup: { inline_keyboard: [[{ text: status, callback_data: "noop" }], ...links] },
+    });
+  } catch (error) {
+    // Cosmetic only; the action itself succeeded.
+    getLogger().debug({ err: error }, "could not update the bot keyboard");
   }
 }
 

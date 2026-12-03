@@ -161,6 +161,9 @@ function addHour(time: string) {
 
 export type EventDefaults = { title?: string; startTime?: string };
 
+// Week before and the morning of the day (ALL_DAY_REMINDER_OFFSETS).
+const BIRTHDAY_DEFAULT_REMINDERS = [10080, 0];
+
 function initialState(
   event: EventDetailDto | undefined,
   defaultDate: string,
@@ -335,7 +338,15 @@ export function EventFormSheet({
             <select
               id={`${ids}-kind`}
               value={state.kind}
-              onChange={(e) => set("kind", e.target.value as EventKind)}
+              onChange={(e) => {
+                const kind = e.target.value as EventKind;
+                set("kind", kind);
+                // A new birthday reminds the family a week ahead and on the day;
+                // the boxes below can change that.
+                if (kind === "BIRTHDAY" && state.reminders.length === 0) {
+                  set("reminders", [...BIRTHDAY_DEFAULT_REMINDERS]);
+                }
+              }}
               className={selectClass}
             >
               <option value="EVENT">{t("kinds.EVENT")}</option>

@@ -1,7 +1,7 @@
 import { afterAll, beforeEach } from "vitest";
 
 import type { Database } from "@/server/db/client";
-import { upsertUserFromTelegram } from "@/server/repositories/users.repository";
+import { updateUserSettings, upsertUserFromTelegram } from "@/server/repositories/users.repository";
 
 import { createOwnerClient, createTestDatabase, truncateAllTables } from "./db";
 
@@ -24,10 +24,14 @@ export function setupTestDatabase() {
 
 let counter = 0;
 
+// Quiet hours and the morning summary depend on the clock, so test users start
+// without them; tests of those features turn them on.
 export async function createTestUser(db: Database, name = "user") {
   counter += 1;
-  return upsertUserFromTelegram(db, {
+  const user = await upsertUserFromTelegram(db, {
     telegramSub: `test-sub-${name}-${counter}-${Date.now()}`,
     firstName: name,
   });
+  await updateUserSettings(db, user.id, { quietHoursEnabled: false, digestEnabled: false });
+  return user;
 }

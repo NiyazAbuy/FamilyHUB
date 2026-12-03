@@ -27,8 +27,6 @@ export const RECURRENCE_INTERVAL_MAX = 99;
 
 // "Upcoming" tasks are due within this many days.
 export const UPCOMING_DAYS = 7;
-// Morning reminder time on the due day (family time zone).
-export const REMINDER_ALL_DAY_TIME = "09:00";
 
 export function isClosedStatus(status: TaskStatus): boolean {
   return status === "COMPLETED" || status === "CANCELLED";
@@ -240,37 +238,52 @@ export function dueState(
   return task.dueDate < today ? "NONE" : "LATER";
 }
 
-// Reminders become more frequent as the deadline approaches (owner request,
-// Phase 7). All-day tasks are due at the end of their day; times are wall-clock
-// times in the family's time zone.
+// Reminders become more frequent as the deadline approaches and continue
+// until the task is closed (owner requests, Phases 7 and 12C): in the morning,
+// at lunch, then more and more often towards the end of the day. All-day tasks
+// are due at the end of their day; times are wall-clock times in the family's
+// time zone and stay before the default quiet hours (23:00).
 export const ALL_DAY_REMINDER_TIMES = [
   "09:00",
-  "15:00",
-  "19:00",
-  "21:00",
-  "22:00",
-  "23:00",
-  "23:30",
+  "13:00",
+  "16:00",
+  "18:00",
+  "19:30",
+  "20:30",
+  "21:15",
+  "21:45",
+  "22:15",
+  "22:45",
 ];
-export const TIMED_REMINDER_LEAD_MINUTES = [180, 60, 30, 10];
+// Timed tasks: 3 h, 1 h, 30 min and 10 min before, and at the due time.
+export const TIMED_REMINDER_LEAD_MINUTES = [180, 60, 30, 10, 0];
+// After a timed deadline passes, the day's slots resume from this much later.
+const AFTER_DEADLINE_GAP_MINUTES = 30;
+// Every following day while the task is still open (TASK_OVERDUE).
+export const OVERDUE_REMINDER_TIMES = ["09:00", "13:00", "17:00", "20:00", "22:00"];
 
-// Future reminder instants for a due date, earliest first.
+// Future reminder instants on the due day, earliest first. Timed tasks get
+// the day's slots before the first lead, the leads, and after the deadline the
+// remaining slots of the day.
 export function dueReminderTimes(
   dueDate: string,
   dueTime: string | null,
   timeZone: string,
   now: Date = new Date(),
 ): Date[] {
+  const slots = ALL_DAY_REMINDER_TIMES.map((time) => zonedToUtc(dueDate, time, timeZone));
   let times: Date[];
   if (dueTime) {
-    const due = zonedToUtc(dueDate, dueTime, timeZone);
-    const leads = TIMED_REMINDER_LEAD_MINUTES.map(
-      (minutes) => new Date(due.getTime() - minutes * 60_000),
-    );
-    const morning = zonedToUtc(dueDate, REMINDER_ALL_DAY_TIME, timeZone);
-    times = morning.getTime() < (leads[0]?.getTime() ?? 0) ? [morning, ...leads] : leads;
+    const due = zonedToUtc(dueDate, dueTime, timeZone).getTime();
+    const firstLead = due - Math.max(...TIMED_REMINDER_LEAD_MINUTES) * 60_000;
+    const resume = due + AFTER_DEADLINE_GAP_MINUTES * 60_000;
+    times = [
+      ...slots.filter((slot) => slot.getTime() < firstLead),
+      ...TIMED_REMINDER_LEAD_MINUTES.map((minutes) => new Date(due - minutes * 60_000)),
+      ...slots.filter((slot) => slot.getTime() >= resume),
+    ];
   } else {
-    times = ALL_DAY_REMINDER_TIMES.map((time) => zonedToUtc(dueDate, time, timeZone));
+    times = slots;
   }
   return times.filter((time) => time.getTime() > now.getTime());
 }

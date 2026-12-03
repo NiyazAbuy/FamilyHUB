@@ -596,8 +596,8 @@
       "submitCreate": "Создать задачу",
       "submitEdit": "Сохранить",
       "created": "Задача «{title}» создана.",
-      "remindLabel": "Напоминать о сроке",
-      "remindHint": "Чем ближе срок, тем чаще напоминания: в день срока с 9:00 и до последних минут."
+      "remindLabel": "Напоминать, пока не отмечу",
+      "remindHint": "В день срока — утром, в обед, а к вечеру всё чаще. Если задача не отмечена, напоминания продолжатся и в следующие дни."
     },
     "recurrence": {
       "none": "Не повторять",
@@ -811,7 +811,10 @@
       "TASK_ASSIGNED": "Вам назначена задача",
       "TASK_DUE_SOON": "Скоро срок задачи",
       "EVENT_REMINDER": "Скоро событие",
-      "REMINDER": "Напоминание"
+      "REMINDER": "Напоминание",
+      "TASK_OVERDUE": "Задача не выполнена",
+      "SHOPPING_ADDED": "Новое в покупках",
+      "DAILY_DIGEST": "Сводка на сегодня"
     }
   },
   "Bot": {
@@ -859,7 +862,30 @@
       "reminders": "Мои напоминания",
       "family": "Выбрать семью",
       "help": "Справка"
-    }
+    },
+    "doneButton": "✓ Сделано",
+    "reminderDoneButton": "✓ Готово",
+    "snoozeHourButton": "Через час",
+    "snoozeTomorrowButton": "Завтра",
+    "statusDone": "✓ Сделано",
+    "statusSnoozed": "⏰ Отложено до {time}",
+    "statusSnoozedTomorrow": "⏰ Отложено до завтра, {time}",
+    "snoozed": "Напомню в {time}",
+    "snoozedTomorrow": "Напомню завтра в {time}",
+    "reminderDone": "Готово: {title}",
+    "overdueSince": "Срок был {date}",
+    "shoppingAddedTitle": "Новое в списке «{list}»",
+    "shoppingAddedTotal": "Всего купить: {count}",
+    "showListButton": "Показать список с ✓",
+    "digestTitle": "Доброе утро! {date}",
+    "digestImportant": "Важно",
+    "digestEvents": "События",
+    "digestSoon": "Скоро",
+    "digestReminders": "Напоминания",
+    "digestToBuy": "🛒 Купить: {count}",
+    "digestDueToday": "сегодня",
+    "digestAge": "исполнится {age}",
+    "digestPush": "{tasks, plural, =0 {Важного нет} one {# важное дело} few {# важных дела} many {# важных дел} other {# важных дела}} · {events, plural, =0 {событий нет} one {# событие} few {# события} many {# событий} other {# события}} · купить: {buy}"
   },
   "Channels": {
     "title": "Уведомления",
@@ -1152,5 +1178,19 @@
     "nothingFound": "Ничего не найдено.",
     "found": "{count, plural, one {Найдена # задача} few {Найдено # задачи} many {Найдено # задач} other {Найдено # задачи}}",
     "reminderMeta": "Напоминание · {time}"
+  },
+  "NotificationSettings": {
+    "title": "Когда присылать",
+    "digest": "Утренняя сводка",
+    "digestHint": "Важное на сегодня, события и дни рождения на неделю — одним сообщением. Если ничего важного нет, сводка не приходит.",
+    "digestTime": "Время",
+    "quiet": "Тихие часы",
+    "quietHint": "В это время Telegram и пуш молчат. Напоминания о сроках задач пропускаются, остальное придёт, когда тихие часы закончатся.",
+    "quietStart": "С",
+    "quietEnd": "До",
+    "shopping": "Новые покупки",
+    "shoppingHint": "Одно сообщение, когда кто-то из семьи добавил товары в список.",
+    "saved": "Сохранено",
+    "quietEmpty": "Начало и конец тихих часов должны отличаться."
   }
 }

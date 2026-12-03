@@ -50,6 +50,7 @@ describe("migrations", () => {
       "task_checklist_items",
       "task_comments",
       "task_recurrences",
+      "task_reminder_snoozes",
       "tasks",
       "telegram_connections",
       "telegram_link_tokens",

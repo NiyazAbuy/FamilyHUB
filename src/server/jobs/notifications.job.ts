@@ -3,7 +3,13 @@ import "server-only";
 import { createTranslator } from "use-intl/core";
 
 import { localParts } from "@/lib/calendar";
-import { isClosedStatus, zonedToUtc } from "@/lib/tasks";
+import {
+  DEFAULT_QUIET_END,
+  DEFAULT_QUIET_START,
+  isQuietAt,
+  quietHoursEnd,
+  type QuietHours,
+} from "@/lib/notifications";
 import type { Database, DbExecutor } from "@/server/db/client";
 import type { NotificationChannel, NotificationOutboxRow } from "@/server/db/schema";
 import { getLogger } from "@/server/logger";
@@ -11,13 +17,14 @@ import { notifyFamily } from "@/server/realtime/notify";
 import {
   claimDueEventReminder,
   findEventById,
-  findReminderById,
   insertNotification,
   listExceptions,
   setReminderSchedule,
-  updateReminder,
 } from "@/server/repositories/calendar.repository";
-import { findFamilyForMember } from "@/server/repositories/families.repository";
+import {
+  deferOutbox,
+  findNotificationSettings,
+} from "@/server/repositories/notification-jobs.repository";
 import {
   claimDueOutbox,
   failOutboxAttempt,
@@ -41,11 +48,15 @@ import {
   isTelegramConfigured,
   sendMessage,
   TelegramApiError,
+  type InlineKeyboard,
 } from "@/server/telegram/client";
+import { enqueueNotifications } from "@/server/repositories/tasks.repository";
+import { eventRecipients, nextReminder, resolveOccurrence } from "@/server/services/events.service";
 
 import messages from "../../../messages/ru.json";
-import { enqueueNotifications, findTaskById } from "@/server/repositories/tasks.repository";
-import { eventRecipients, nextReminder, resolveOccurrence } from "@/server/services/events.service";
+
+import { buildContent, type Content } from "./notification-content";
+import { processScheduledNotifications, scheduleBirthdayReminders } from "./schedules.job";
 
 // Background jobs run by the worker process (docs/ARCHITECTURE.md §9). Each
 // unit of work is one transaction; rows are claimed with SKIP LOCKED, so any
@@ -113,70 +124,6 @@ export async function processEventReminders(
 
 // ---------------------------------------------------------------- outbox delivery
 
-type Content = { title: string; occursAt: Date | null; link: string; timeZone: string };
-
-// Reloads the subject at delivery time: deleted or closed subjects and
-// recipients who left the family get no notification.
-async function buildContent(db: DbExecutor, row: NotificationOutboxRow): Promise<Content | null> {
-  if (!row.familyId) return null;
-  const family = await findFamilyForMember(db, {
-    familyId: row.familyId,
-    userId: row.recipientUserId,
-  });
-  if (!family) return null;
-  const payload = row.payload;
-  const timeZone = family.timezone;
-
-  switch (row.eventType) {
-    case "TASK_ASSIGNED":
-    case "TASK_DUE_SOON": {
-      const task = payload.taskId ? await findTaskById(db, payload.taskId) : null;
-      if (!task || task.familyId !== family.id) return null;
-      if (task.visibility === "PRIVATE" && task.creatorId !== row.recipientUserId) return null;
-      if (row.eventType === "TASK_DUE_SOON") {
-        if (!task.remind || !task.dueDate || isClosedStatus(task.status)) return null;
-      }
-      const time = task.dueTime?.slice(0, 5) ?? null;
-      const occursAt = task.dueDate && time ? zonedToUtc(task.dueDate, time, timeZone) : null;
-      return { title: task.title, occursAt, link: `/tasks/${task.id}`, timeZone };
-    }
-    case "EVENT_REMINDER": {
-      const event = payload.eventId ? await findEventById(db, payload.eventId) : null;
-      const date = payload.occurrenceDate;
-      if (!event || !date || event.familyId !== family.id) return null;
-      if (event.visibility === "PRIVATE" && event.createdBy !== row.recipientUserId) return null;
-      const exceptions = await listExceptions(db, [event.id]);
-      const occurrence = resolveOccurrence(
-        event,
-        date,
-        exceptions.find((item) => item.occurrenceDate === date),
-      );
-      if (occurrence.cancelled) return null;
-      return {
-        title: occurrence.title,
-        occursAt: occurrence.timing.allDay ? null : occurrence.timing.startAt,
-        link: `/calendar/events/${event.id}?date=${date}`,
-        timeZone,
-      };
-    }
-    case "REMINDER": {
-      const reminder = payload.reminderId ? await findReminderById(db, payload.reminderId) : null;
-      // SENT is accepted too: a retried event re-reads a reminder it already marked.
-      if (!reminder || reminder.status === "CANCELLED" || reminder.userId !== row.recipientUserId) {
-        return null;
-      }
-      if (reminder.status === "ACTIVE") {
-        await updateReminder(db, {
-          reminderId: reminder.id,
-          userId: reminder.userId,
-          patch: { status: "SENT" },
-        });
-      }
-      return { title: reminder.title, occursAt: reminder.remindAt, link: "/plan", timeZone };
-    }
-  }
-}
-
 // Delivers due outbox events in three steps:
 // 1. claim the row, write the in-app notification and mark it PROCESSING (one
 //    transaction; the unique outbox_id makes the in-app copy exactly-once);
@@ -198,21 +145,36 @@ export async function processOutbox(
         const row = await claimDueOutbox(tx, now);
         if (!row) return null;
         claimedId = row.id;
-        const content = await buildContent(tx, row);
-        if (!content) {
+        const content = await buildContent(tx, row, now);
+        const quiet = content ? await quietHoursOf(tx, row.recipientUserId) : null;
+        const isQuiet = content ? isQuietAt(now, content.timeZone, quiet) : false;
+        if (!content || (isQuiet && content.quiet === "skip")) {
           await finishOutbox(tx, row.id, "CANCELLED", now);
           return { row, content: null };
         }
-        const notification = await insertNotification(tx, {
-          userId: row.recipientUserId,
-          familyId: row.familyId,
-          outboxId: row.id,
-          type: row.eventType,
-          title: content.title,
-          occursAt: content.occursAt,
-          link: content.link,
-        });
-        await markOutboxProcessing(tx, row.id, now);
+        const notification = content.inApp
+          ? await insertNotification(tx, {
+              userId: row.recipientUserId,
+              familyId: row.familyId,
+              outboxId: row.id,
+              type: row.eventType,
+              title: content.title,
+              occursAt: content.occursAt,
+              link: content.link,
+            })
+          : null;
+        const deferred = isQuiet && quiet !== null && content.quiet === "defer";
+        if (deferred) {
+          // The in-app copy is there now; Telegram and Web Push wait.
+          await deferOutbox(
+            tx,
+            row.id,
+            quietHoursEnd(now, content.timeZone, quiet),
+            row.eventType === "SHOPPING_ADDED" ? { until: now.toISOString() } : undefined,
+          );
+        } else {
+          await markOutboxProcessing(tx, row.id, now);
+        }
         if (notification && row.familyId) {
           await notifyFamily(tx, {
             familyId: row.familyId,
@@ -222,7 +184,7 @@ export async function processOutbox(
             userId: row.recipientUserId,
           });
         }
-        return { row, content };
+        return { row, content: deferred ? null : content };
       });
       if (!claimed) break;
       if (!claimed.content) continue;
@@ -296,22 +258,29 @@ async function deliverToChannels(
     if (connection && !connection.blockedAt) {
       const target = String(connection.chatId);
       if (!(await findSentDelivery(db, { outboxId: row.id, channel: "TELEGRAM", target }))) {
-        const text = when
-          ? t("Bot.notificationAt", {
-              type: `<b>${typeLabel}</b>`,
-              title: escapeHtml(content.title),
-              when,
-            })
-          : t("Bot.notification", {
-              type: `<b>${typeLabel}</b>`,
-              title: escapeHtml(content.title),
-            });
+        const text =
+          content.text ??
+          (when
+            ? t("Bot.notificationAt", {
+                type: `<b>${typeLabel}</b>`,
+                title: escapeHtml(content.title),
+                when,
+              })
+            : t("Bot.notification", {
+                type: `<b>${typeLabel}</b>`,
+                title: escapeHtml(content.title),
+              }));
         // Telegram accepts only public URLs in buttons.
-        const keyboard = appUrl.startsWith("https://")
-          ? [[{ text: t("Bot.open"), url: absoluteLink }]]
-          : undefined;
+        const keyboard: InlineKeyboard = [
+          ...(content.keyboard ?? []),
+          ...(appUrl.startsWith("https://") ? [[{ text: t("Bot.open"), url: absoluteLink }]] : []),
+        ];
         try {
-          const sent = await sendMessage(connection.chatId, text, keyboard);
+          const sent = await sendMessage(
+            connection.chatId,
+            text,
+            keyboard.length > 0 ? keyboard : undefined,
+          );
           await record("TELEGRAM", target, "SENT", null, String(sent.message_id));
         } catch (error) {
           if (error instanceof TelegramApiError) {
@@ -336,8 +305,8 @@ async function deliverToChannels(
       const target = subscription.id;
       if (await findSentDelivery(db, { outboxId: row.id, channel: "WEB_PUSH", target })) continue;
       const result = await sendPush(subscription, {
-        title: typeLabel,
-        body: when ? `${content.title}\n${when}` : content.title,
+        title: content.push?.title ?? typeLabel,
+        body: content.push?.body ?? (when ? [content.title, when].join("\n") : content.title),
         url: content.link,
         tag: row.id,
       });
@@ -366,7 +335,20 @@ async function deliverToChannels(
 
 // Used by tests and the worker: one pass of every job.
 export async function runNotificationJobs(db: Database, now: Date = new Date()) {
+  await scheduleBirthdayReminders(db, now);
   const reminders = await processEventReminders(db, now);
+  const scheduled = await processScheduledNotifications(db, now);
   const outbox = await processOutbox(db, now);
-  return { reminders: reminders.processed, outbox: outbox.processed };
+  return {
+    reminders: reminders.processed,
+    scheduled: scheduled.processed,
+    outbox: outbox.processed,
+  };
+}
+
+async function quietHoursOf(db: DbExecutor, userId: string): Promise<QuietHours | null> {
+  const settings = await findNotificationSettings(db, userId);
+  // No settings row: the column defaults (quiet hours on).
+  if (!settings) return { start: DEFAULT_QUIET_START, end: DEFAULT_QUIET_END };
+  return settings.quietHoursEnabled ? { start: settings.quietStart, end: settings.quietEnd } : null;
 }

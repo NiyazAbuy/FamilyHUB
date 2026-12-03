@@ -472,7 +472,7 @@ Parts (each is reported and approved separately):
 - 12B — «Сегодня» and fast input: priority home (important, upcoming 14 days, to buy), phrase parsing in quick add («молоко 2 л, хлеб», «оплатить свет 25 числа каждый месяц») with a review step, PWA shortcuts, three-column desktop home.
 - 12C — Telegram that gets things done: «Сделано» and «Отложить» buttons in notifications, tasks that remind until done, one message with newly added shopping items, birthdays a week ahead, a morning summary, quiet hours.
 
-Status: 12A and 12B implemented; awaiting owner review. 12C not started.
+Status: 12A, 12B and 12C implemented; 12C awaits owner review. Real Telegram delivery is verified after deployment (Phase 11B).
 
 ### Phase 12A — implementation notes (approved plan)
 1. Navigation «Главная · Покупки · ＋ · План · Ещё»; the sidebar has a «Добавить» button; «Ещё» is a grid of tiles. `/tasks`, `/calendar`, `/reminders` redirect to «План»; task and event pages link back to it; reminder notifications open «План».
@@ -492,6 +492,18 @@ Known limitations (12A): a quantity typed before the name keeps the grammatical 
 5. No database or API changes.
 
 Known limitations (12B): the parser understands the common phrases listed in docs/DESIGN.md, not free speech; a quantity typed before a name keeps its case («2 л молока»); the «Купить» block shows the list «Покупки» opens on, not every list.
+
+### Phase 12C — implementation notes
+Owner decisions (2026-12-03): reminders until done are on by default for tasks with a due date; on the due day they come in the morning, at lunch, then more and more often; if the task is still open they continue on the following days. Quiet hours 23:00–08:00 and the summary at 08:00 by default; new shopping items go to all other members, collected for 5 minutes.
+1. One task switch «Напоминать, пока не отмечу» (`tasks.remind`); the due-day schedule and the daily `TASK_OVERDUE` reminders are in docs/DATABASE.md §4.
+2. Telegram buttons «✓ Сделано», «Через час», «Завтра» on task reminders and «✓ Готово», «Через час», «Завтра» on personal reminders (`task_reminder_snoozes`, `snoozeReminder`); «✓ Сделано» on an assignment.
+3. «Новое в списке «…»»: one message per list and recipient with the items others added (grouped by author), the number to buy and «Показать список с ✓».
+4. Birthdays: a new birthday is preset to remind a week before and on the day; reminders go to the whole family when no participants are chosen; existing birthdays got both reminders in migration `0015`.
+5. Morning summary at the member's time: overdue and today's tasks (with «✓» buttons), today's events and reminders, birthdays within 7 days, how much to buy; nothing important → no message.
+6. Quiet hours and settings: Settings → «Когда присылать» (summary on/off and time, quiet hours on/off and range, new shopping items on/off).
+7. Migration `0015_notifications_until_done`.
+
+Known limitations (12C): real Telegram and Web Push delivery is tested with a fake transport only until the server is deployed; quiet hours and the summary use the family's time zone; personal reminders have no «until done» repetition (only «Отложить»); the summary covers the member's own and unassigned tasks they created («Мои»).
 
 ## Phase gate
 

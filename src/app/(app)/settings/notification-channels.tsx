@@ -36,7 +36,7 @@ async function currentSubscription(): Promise<PushSubscription | null> {
   return (await registration?.pushManager.getSubscription()) ?? null;
 }
 
-function Toggle({
+export function Toggle({
   checked,
   label,
   disabled,

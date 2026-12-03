@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigint, check, index, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, check, index, pgTable, text, time, uuid } from "drizzle-orm/pg-core";
 
 import { createdAt, primaryId, timestamptz, updatedAt } from "./columns";
 
@@ -49,10 +49,22 @@ export const userSettings = pgTable(
     theme: text("theme").notNull().default("SYSTEM"),
     locale: text("locale").notNull().default("ru"),
     timezone: text("timezone").notNull().default("Europe/Moscow"),
+    // Notification settings (Phase 12C). Times are wall-clock times in the
+    // family's time zone.
+    digestEnabled: boolean("digest_enabled").notNull().default(true),
+    digestTime: time("digest_time").notNull().default("08:00"),
+    quietHoursEnabled: boolean("quiet_hours_enabled").notNull().default(true),
+    quietStart: time("quiet_start").notNull().default("23:00"),
+    quietEnd: time("quiet_end").notNull().default("08:00"),
+    // «Новые покупки»: one message when other members add shopping items.
+    shoppingAlerts: boolean("shopping_alerts").notNull().default(true),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [check("user_settings_theme_valid", sql`${t.theme} IN ('LIGHT', 'DARK', 'SYSTEM')`)],
+  (t) => [
+    check("user_settings_theme_valid", sql`${t.theme} IN ('LIGHT', 'DARK', 'SYSTEM')`),
+    check("user_settings_quiet_hours_valid", sql`${t.quietStart} <> ${t.quietEnd}`),
+  ],
 );
 
 export type User = typeof users.$inferSelect;

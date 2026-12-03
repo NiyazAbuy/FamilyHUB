@@ -51,6 +51,7 @@ import {
 } from "@/server/repositories/shopping.repository";
 
 import { requireFamilyMembership } from "./families.service";
+import { queueShoppingAdded } from "./notifications.service";
 
 // ---------------------------------------------------------------- schemas
 
@@ -359,6 +360,13 @@ export async function addShoppingItem(
         idempotencyKey,
       });
       await touchList(tx, list.familyId, listId);
+      // The item's own timestamp starts the collection, so it is included.
+      await queueShoppingAdded(tx, {
+        familyId: list.familyId,
+        listId,
+        userId,
+        now: item.createdAt,
+      });
       await notifyFamily(tx, {
         familyId: list.familyId,
         entity: "shopping_item",

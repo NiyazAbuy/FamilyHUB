@@ -94,26 +94,67 @@ describe("due dates", () => {
 
   it("makes due-date reminders more frequent towards the deadline", () => {
     const now = new Date("2026-12-01T05:00:00Z"); // 08:00 Moscow
+    const utc = (day: string, times: string[]) => times.map((time) => `${day}T${time}:00.000Z`);
     const iso = (dates: Date[]) => dates.map((date) => date.toISOString());
-    // All-day task due today: 09:00, 15:00, 19:00, 21:00, 22:00, 23:00, 23:30 Moscow.
+    // All-day task due today: morning, lunch, then more and more often until
+    // 22:45 Moscow (before the default quiet hours).
     expect(iso(dueReminderTimes("2026-12-01", null, "Europe/Moscow", now))).toEqual(
-      ["06:00", "12:00", "16:00", "18:00", "19:00", "20:00", "20:30"].map(
-        (time) => `2026-12-01T${time}:00.000Z`,
-      ),
+      utc("2026-12-01", [
+        "06:00",
+        "10:00",
+        "13:00",
+        "15:00",
+        "16:30",
+        "17:30",
+        "18:15",
+        "18:45",
+        "19:15",
+        "19:45",
+      ]),
     );
-    // Timed task due 18:00 Moscow: 09:00, then 3 h, 1 h, 30 min, 10 min before.
+    // Timed task due 18:00 Moscow: 09:00 and 13:00, then 3 h, 1 h, 30 min,
+    // 10 min before and at 18:00, then the day's evening slots.
     expect(iso(dueReminderTimes("2026-12-01", "18:00", "Europe/Moscow", now))).toEqual(
-      ["06:00", "12:00", "14:00", "14:30", "14:50"].map((time) => `2026-12-01T${time}:00.000Z`),
+      utc("2026-12-01", [
+        "06:00",
+        "10:00",
+        "12:00",
+        "14:00",
+        "14:30",
+        "14:50",
+        "15:00",
+        "16:30",
+        "17:30",
+        "18:15",
+        "18:45",
+        "19:15",
+        "19:45",
+      ]),
     );
-    // Due 10:00: the morning reminder would not come before "3 hours before".
+    // Due 10:00: no morning slot before "3 hours before"; after the deadline
+    // the day's slots resume from 13:00.
     expect(iso(dueReminderTimes("2026-12-02", "10:00", "Europe/Moscow", now))).toEqual(
-      ["04:00", "06:00", "06:30", "06:50"].map((time) => `2026-12-02T${time}:00.000Z`),
+      utc("2026-12-02", [
+        "04:00",
+        "06:00",
+        "06:30",
+        "06:50",
+        "07:00",
+        "10:00",
+        "13:00",
+        "15:00",
+        "16:30",
+        "17:30",
+        "18:15",
+        "18:45",
+        "19:15",
+        "19:45",
+      ]),
     );
     // Past reminder times are skipped.
     const evening = new Date("2026-12-01T19:10:00Z"); // 22:10 Moscow
-    expect(iso(dueReminderTimes("2026-12-01", null, "Europe/Moscow", evening))).toEqual([
-      "2026-12-01T20:00:00.000Z",
-      "2026-12-01T20:30:00.000Z",
-    ]);
+    expect(iso(dueReminderTimes("2026-12-01", null, "Europe/Moscow", evening))).toEqual(
+      utc("2026-12-01", ["19:15", "19:45"]),
+    );
   });
 });

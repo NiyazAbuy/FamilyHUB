@@ -4,7 +4,8 @@ import { z } from "zod";
 
 import { localParts, REMINDER_TITLE_MAX } from "@/lib/calendar";
 import { AppError } from "@/lib/errors/app-error";
-import { zonedToUtc } from "@/lib/tasks";
+import { addDays } from "@/lib/inventory";
+import { OVERDUE_REMINDER_TIMES, todayIn, zonedToUtc } from "@/lib/tasks";
 import type { Database, DbExecutor } from "@/server/db/client";
 import type { Family, Reminder, ReminderStatus } from "@/server/db/schema";
 import { notifyFamily } from "@/server/realtime/notify";
@@ -169,4 +170,46 @@ export async function removeReminder(db: Database, userId: string, reminderId: s
       await signal(tx, updated, "deleted");
     }
   });
+}
+
+// «Отложить» pressed on a delivered reminder (Phase 12C): it fires again in an
+// hour or tomorrow morning.
+export async function snoozeReminder(
+  db: Database,
+  userId: string,
+  reminderId: string,
+  choice: "HOUR" | "TOMORROW",
+  now: Date = new Date(),
+): Promise<{ title: string; until: Date; timeZone: string }> {
+  return db.transaction(async (tx) => {
+    const { family } = await loadOwnReminder(tx, userId, reminderId);
+    const until =
+      choice === "HOUR"
+        ? new Date(now.getTime() + 60 * 60_000)
+        : zonedToUtc(
+            addDays(todayIn(family.timezone, now), 1),
+            OVERDUE_REMINDER_TIMES[0] ?? "09:00",
+            family.timezone,
+          );
+    const updated = await updateReminder(tx, {
+      reminderId,
+      userId,
+      patch: { remindAt: until, status: "ACTIVE" },
+    });
+    if (!updated) throw new AppError("NOT_FOUND", "Reminder not found");
+    await schedule(tx, updated);
+    await signal(tx, updated, "updated");
+    return { title: updated.title, until, timeZone: family.timezone };
+  });
+}
+
+// «Готово» pressed on a delivered reminder: nothing changes, the reminder
+// just has to be the user's own.
+export async function acknowledgeReminder(
+  db: DbExecutor,
+  userId: string,
+  reminderId: string,
+): Promise<{ title: string }> {
+  const { reminder } = await loadOwnReminder(db, userId, reminderId);
+  return { title: reminder.title };
 }

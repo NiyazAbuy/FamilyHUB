@@ -11,6 +11,7 @@ import {
   text,
   time,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -202,6 +203,11 @@ export const NOTIFICATION_EVENT_TYPES = [
   "TASK_DUE_SOON",
   "EVENT_REMINDER",
   "REMINDER",
+  // Phase 12C: a task still open after its due day, new shopping items, the
+  // morning summary.
+  "TASK_OVERDUE",
+  "SHOPPING_ADDED",
+  "DAILY_DIGEST",
 ] as const;
 export type NotificationEventType = (typeof NOTIFICATION_EVENT_TYPES)[number];
 
@@ -239,9 +245,37 @@ export const notificationOutbox = pgTable(
     ),
     check(
       "notification_outbox_event_type_valid",
-      sql`${t.eventType} IN ('TASK_ASSIGNED', 'TASK_DUE_SOON', 'EVENT_REMINDER', 'REMINDER')`,
+      sql`${t.eventType} IN ('TASK_ASSIGNED', 'TASK_DUE_SOON', 'EVENT_REMINDER', 'REMINDER', 'TASK_OVERDUE', 'SHOPPING_ADDED', 'DAILY_DIGEST')`,
     ),
     check("notification_outbox_attempts_non_negative", sql`${t.attempts} >= 0`),
+    // One collecting "new shopping items" message per list and recipient: items
+    // added while it waits join it instead of creating another message.
+    uniqueIndex("notification_outbox_shopping_pending_unique")
+      .on(t.subjectId, t.recipientUserId)
+      .where(sql`${t.eventType} = 'SHOPPING_ADDED' AND ${t.status} = 'PENDING'`),
+  ],
+);
+
+// «Отложить» pressed on a task reminder: the recipient gets no reminder about
+// the task before `until` (docs/DEVELOPMENT_PLAN.md, Phase 12C).
+export const taskReminderSnoozes = pgTable(
+  "task_reminder_snoozes",
+  {
+    id: primaryId(),
+    familyId: familyRef(),
+    taskId: uuid("task_id").notNull(),
+    userId: userRef("user_id"),
+    until: timestamptz("until").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("task_reminder_snoozes_task_user_unique").on(t.taskId, t.userId),
+    foreignKey({
+      name: "task_reminder_snoozes_task_fk",
+      columns: [t.familyId, t.taskId],
+      foreignColumns: [tasks.familyId, tasks.id],
+    }).onDelete("cascade"),
   ],
 );
 
@@ -251,3 +285,4 @@ export type TaskAssignee = typeof taskAssignees.$inferSelect;
 export type TaskChecklistItem = typeof taskChecklistItems.$inferSelect;
 export type TaskComment = typeof taskComments.$inferSelect;
 export type NotificationOutboxRow = typeof notificationOutbox.$inferSelect;
+export type TaskReminderSnooze = typeof taskReminderSnoozes.$inferSelect;

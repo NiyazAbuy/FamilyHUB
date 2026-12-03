@@ -52,8 +52,8 @@ Use pagination for collections. Validate all inputs with Zod. Do not expose stac
 - `GET /auth/telegram/callback` — Telegram's redirect target. Verifies `state`, exchanges the code (PKCE, client secret via HTTP Basic), validates the ID token, finds or creates the user, issues a new session cookie, and redirects to `returnTo`. On failure redirects to `/login?error=denied|expired|failed|unavailable`.
 - `POST /auth/logout` — revokes the current session server-side and clears cookies. `204`, idempotent.
 - `GET /auth/me` — `{ "user": { "id", "firstName", "lastName", "username", "photoUrl" }, "settings": { "theme", "locale", "timezone" } }`.
-- `GET /me/settings` — `{ "theme": "LIGHT" | "DARK" | "SYSTEM", "locale", "timezone" }` for the current user.
-- `PATCH /me/settings` — `{ "theme": "LIGHT" | "DARK" | "SYSTEM" }`. Unknown fields are rejected. Settings always belong to the session user; no user ID is accepted from the client.
+- `GET /me/settings` — `{ "theme": "LIGHT" | "DARK" | "SYSTEM", "locale", "timezone", "notifications": { "digestEnabled", "digestTime", "quietHoursEnabled", "quietStart", "quietEnd", "shoppingAlerts" } }` for the current user (times `HH:MM`).
+- `PATCH /me/settings` — any of `theme`, `digestEnabled`, `digestTime`, `quietHoursEnabled`, `quietStart`, `quietEnd`, `shoppingAlerts`. Equal quiet start and end → `422` with reason `QUIET_HOURS_EMPTY`. Unknown fields are rejected. Settings always belong to the session user; no user ID is accepted from the client.
 - `POST /auth/dev-login` — `{ "name": "..." }`. Development/test only: `404` unless `ENABLE_DEV_LOGIN=true` and `APP_ENV` is not `production`. The same name always maps to the same user.
 
 ## 3. Families

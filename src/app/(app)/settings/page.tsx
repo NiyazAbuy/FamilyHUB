@@ -7,8 +7,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePageAuth } from "@/server/auth/page-auth";
 import { getDb } from "@/server/db/client";
 import { getChannelStatus } from "@/server/services/channels.service";
+import { getSettings } from "@/server/services/settings.service";
 
 import { NotificationChannels } from "./notification-channels";
+import { NotificationSettings } from "./notification-settings";
 
 import { ThemePicker } from "./theme-picker";
 
@@ -33,7 +35,11 @@ async function SettingsContent() {
   const t = await getTranslations("Settings");
   const tChannels = await getTranslations("Channels");
   const { user } = await requirePageAuth("/settings");
-  const channels = await getChannelStatus(getDb(), user.id);
+  const tNotifications = await getTranslations("NotificationSettings");
+  const [channels, settings] = await Promise.all([
+    getChannelStatus(getDb(), user.id),
+    getSettings(getDb(), user.id),
+  ]);
 
   return (
     <>
@@ -45,6 +51,16 @@ async function SettingsContent() {
         </CardHeader>
         <CardContent>
           <NotificationChannels initial={channels} />
+        </CardContent>
+      </Card>
+      <Card id="notification-schedule">
+        <CardHeader>
+          <CardTitle>
+            <h2>{tNotifications("title")}</h2>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <NotificationSettings initial={settings.notifications} />
         </CardContent>
       </Card>
       <Card>

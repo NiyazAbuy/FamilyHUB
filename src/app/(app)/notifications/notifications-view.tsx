@@ -1,6 +1,15 @@
 "use client";
 
-import { AlarmClock, BellOff, CalendarDays, ListChecks, UserPlus } from "lucide-react";
+import {
+  AlarmClock,
+  BellOff,
+  CalendarDays,
+  CircleAlert,
+  ListChecks,
+  ShoppingCart,
+  Sun,
+  UserPlus,
+} from "lucide-react";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -20,6 +29,9 @@ const ICONS = {
   TASK_DUE_SOON: ListChecks,
   EVENT_REMINDER: CalendarDays,
   REMINDER: AlarmClock,
+  TASK_OVERDUE: CircleAlert,
+  SHOPPING_ADDED: ShoppingCart,
+  DAILY_DIGEST: Sun,
 } as const;
 
 export function NotificationsView({

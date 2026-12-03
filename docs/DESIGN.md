@@ -134,6 +134,12 @@ Empty blocks are hidden; with nothing at all, «Всё спокойно». Phone
 - Let users edit names, quantities, and units.
 - Save only after explicit confirmation.
 
+### Telegram and notification settings (Phase 12C)
+- A notification in Telegram can be acted on without opening the app: «✓ Сделано», «Через час», «Завтра». After a press the buttons give way to the outcome («✓ Сделано», «⏰ Отложено до 14:30»); «Открыть в Family Hub» stays.
+- Task form: one switch «Напоминать, пока не отмечу» (on by default).
+- New shopping items arrive as one message per list: «Новое в списке «Продукты»», then «Анна: Молоко 2 л, Хлеб» and «Всего купить: 5». Names are shown without verbs, so no grammatical gender is needed.
+- Settings → «Когда присылать»: «Утренняя сводка» with a time, «Тихие часы» with «С» and «До», «Новые покупки». Each change is saved at once and confirmed with «Сохранено»; a refused change restores the previous value.
+
 ## 8. Shared components
 
 `AppShell`, `Sidebar`, `MobileNavigation`, `PageHeader`, `FamilySwitcher`, `UserAvatar`, `NotificationBell`, `SearchInput`, `FilterPanel`, `DatePicker`, `BottomSheet`, `Modal`, `ConfirmDialog`, `Toast`, `EmptyState`, `LoadingState`, `ErrorState`, `ShoppingListCard`, `ShoppingItemRow`, `ProductPicker`, `InventoryProductCard`, `InventoryLotList`, `ExpiryBadge`, `TaskCard`, `TaskStatusControl`, `TaskAssigneePicker`, `EventCard`, `ExpenseCard`, `BudgetProgress`, `VoiceInput`, `ActivityTimeline`.

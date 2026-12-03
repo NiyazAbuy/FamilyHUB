@@ -26,6 +26,7 @@ import {
 } from "@/server/repositories/templates.repository";
 
 import { requireFamilyMembership } from "./families.service";
+import { queueShoppingAdded } from "./notifications.service";
 
 const templateNameSchema = z.string().trim().min(1).max(LIST_TITLE_MAX);
 
@@ -204,6 +205,12 @@ export async function applyTemplate(
     const inserted = await insertItemsSkippingDuplicates(tx, rows);
     if (inserted.length > 0) {
       await touchList(tx, familyId, list.id);
+      await queueShoppingAdded(tx, {
+        familyId,
+        listId: list.id,
+        userId,
+        now: inserted[0]?.createdAt,
+      });
       await notifyFamily(tx, {
         familyId,
         entity: "shopping_list",

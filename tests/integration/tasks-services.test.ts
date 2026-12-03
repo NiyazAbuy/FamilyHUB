@@ -90,7 +90,8 @@ describe("tasks", () => {
     expect(assigned[0]?.payload).toEqual({ taskId: id });
     const due = events.filter((e) => e.eventType === "TASK_DUE_SOON");
     expect(new Set(due.map((e) => e.recipientUserId))).toEqual(new Set([anna.id, bob.id]));
-    // Due 18:00 Moscow (15:00 UTC): 09:00, then 3 h, 1 h, 30 min and 10 min before.
+    // Due 18:00 Moscow (15:00 UTC): 09:00 and 13:00; 3 h, 1 h, 30 min, 10 min
+    // before and at 18:00; then more and more often until 22:45.
     const day = addDays(today(), 2);
     expect(
       due
@@ -98,7 +99,21 @@ describe("tasks", () => {
         .map((e) => e.nextAttemptAt.toISOString())
         .sort(),
     ).toEqual(
-      ["06:00", "12:00", "14:00", "14:30", "14:50"].map((time) => `${day}T${time}:00.000Z`),
+      [
+        "06:00",
+        "10:00",
+        "12:00",
+        "14:00",
+        "14:30",
+        "14:50",
+        "15:00",
+        "16:30",
+        "17:30",
+        "18:15",
+        "18:45",
+        "19:15",
+        "19:45",
+      ].map((time) => `${day}T${time}:00.000Z`),
     );
   });
 
@@ -339,11 +354,20 @@ describe("due reminders", () => {
         .where(and(eq(notificationOutbox.subjectId, id), eq(notificationOutbox.status, "PENDING")));
 
     // All-day task: more and more frequent towards the end of the due day
-    // (Moscow 09:00 … 23:30 = UTC 06:00 … 20:30).
+    // (Moscow 09:00 … 22:45 = UTC 06:00 … 19:45).
     const schedule = (day: string) =>
-      ["06:00", "12:00", "16:00", "18:00", "19:00", "20:00", "20:30"].map(
-        (time) => `${day}T${time}:00.000Z`,
-      );
+      [
+        "06:00",
+        "10:00",
+        "13:00",
+        "15:00",
+        "16:30",
+        "17:30",
+        "18:15",
+        "18:45",
+        "19:15",
+        "19:45",
+      ].map((time) => `${day}T${time}:00.000Z`);
     const times = async () => (await pending()).map((e) => e.nextAttemptAt.toISOString()).sort();
     expect(await times()).toEqual(schedule(addDays(today(), 3)));
 

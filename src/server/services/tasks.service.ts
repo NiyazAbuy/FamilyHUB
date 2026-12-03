@@ -10,6 +10,7 @@ import {
   isClosedStatus,
   nextInstanceDate,
   nowTimeIn,
+  OVERDUE_REMINDER_TIMES,
   parseRule,
   RECURRENCE_FREQUENCIES,
   RECURRENCE_INTERVAL_MAX,
@@ -28,7 +29,9 @@ import {
   type TaskPriority,
   type TaskStatus,
   type TaskVisibility,
+  zonedToUtc,
 } from "@/lib/tasks";
+import { addDays } from "@/lib/inventory";
 import { uuidSchema } from "@/lib/validation/http";
 import type { Database, DbExecutor } from "@/server/db/client";
 import { isUniqueViolation } from "@/server/db/errors";
@@ -72,6 +75,8 @@ import {
   type AssigneeRow,
   type TaskPatch,
 } from "@/server/repositories/tasks.repository";
+
+import { upsertSnooze } from "@/server/repositories/notification-jobs.repository";
 
 import { requireFamilyMembership } from "./families.service";
 
@@ -902,4 +907,50 @@ export async function getTaskCounts(
     else if (state === "TODAY") today += 1;
   }
   return { overdue, today };
+}
+
+// ---------------------------------------------------------------- snooze
+
+export const SNOOZE_CHOICES = ["HOUR", "TOMORROW"] as const;
+export type SnoozeChoice = (typeof SNOOZE_CHOICES)[number];
+
+// «Отложить» on a reminder (Phase 12C): this user gets nothing about the task
+// before `until`. «Через час» schedules one reminder then; «Завтра» leaves it
+// to the next morning's reminders, which an open task keeps getting.
+// `key` (the Telegram callback ID) makes a repeated press harmless.
+export async function snoozeTaskReminders(
+  db: Database,
+  userId: string,
+  taskId: string,
+  choice: SnoozeChoice,
+  key: string,
+  now: Date = new Date(),
+): Promise<{ title: string; until: Date; timeZone: string }> {
+  return db.transaction(async (tx) => {
+    const { task, family } = await loadTaskForMember(tx, userId, taskId);
+    if (isClosedStatus(task.status) || !task.dueDate) {
+      throw new AppError("NOT_FOUND", "Task has no reminders");
+    }
+    const today = todayIn(family.timezone, now);
+    const until =
+      choice === "HOUR"
+        ? new Date(now.getTime() + 60 * 60_000)
+        : zonedToUtc(addDays(today, 1), OVERDUE_REMINDER_TIMES[0] ?? "09:00", family.timezone);
+    await upsertSnooze(tx, { familyId: family.id, taskId: task.id, userId, until });
+    if (choice === "HOUR") {
+      await enqueueNotifications(tx, [
+        {
+          familyId: family.id,
+          recipientUserId: userId,
+          eventType: task.dueDate < today ? "TASK_OVERDUE" : "TASK_DUE_SOON",
+          subjectType: "task",
+          subjectId: task.id,
+          payload: { taskId: task.id },
+          idempotencyKey: `task_snooze:${task.id}:${userId}:${key}`,
+          nextAttemptAt: until,
+        },
+      ]);
+    }
+    return { title: task.title, until, timeZone: family.timezone };
+  });
 }

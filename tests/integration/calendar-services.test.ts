@@ -386,8 +386,9 @@ describe("reminders and the worker", () => {
       },
       null,
     );
-    // 09:00 and 15:00 Moscow have passed.
-    await runNotificationJobs(db, new Date(`${day}T12:05:00Z`));
+    // 09:00 and 13:00 Moscow, each delivered while it is fresh.
+    await runNotificationJobs(db, new Date(`${day}T06:05:00Z`));
+    await runNotificationJobs(db, new Date(`${day}T10:05:00Z`));
     expect((await getNotifications(db, anna.id)).items).toHaveLength(2);
 
     await changeTask(db, anna.id, id, { version: 1, status: "COMPLETED" });

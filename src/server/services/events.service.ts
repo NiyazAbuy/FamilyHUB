@@ -312,11 +312,16 @@ export async function scheduleEventReminders(db: DbExecutor, event: Event, now =
   }
 }
 
-// Participants receive reminders; without participants, the creator does.
+// Participants receive reminders; without participants, the creator does,
+// except for a family birthday, which the whole family is reminded of.
 export async function eventRecipients(db: DbExecutor, event: Event): Promise<string[]> {
   if (event.visibility === "PRIVATE") return [event.createdBy];
   const participants = (await listParticipants(db, [event.id])).map((row) => row.userId);
-  return participants.length > 0 ? participants : [event.createdBy];
+  if (participants.length > 0) return participants;
+  if (event.kind === "BIRTHDAY") {
+    return (await listActiveMembers(db, event.familyId)).map((member) => member.userId);
+  }
+  return [event.createdBy];
 }
 
 // ---------------------------------------------------------------- guards

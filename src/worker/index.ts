@@ -18,7 +18,9 @@ async function tick() {
   try {
     await recordHeartbeat(getDb(), "worker");
     const result = await runNotificationJobs(getDb());
-    if (result.reminders > 0 || result.outbox > 0) log.info(result, "worker tick");
+    if (result.reminders > 0 || result.scheduled > 0 || result.outbox > 0) {
+      log.info(result, "worker tick");
+    }
   } catch (error) {
     log.error({ err: error }, "worker tick failed");
   }

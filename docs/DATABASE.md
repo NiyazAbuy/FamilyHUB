@@ -40,6 +40,7 @@ All primary keys are UUID unless otherwise stated. Store timestamps as UTC `time
 - `theme text CHECK IN ('LIGHT','DARK','SYSTEM') DEFAULT 'SYSTEM'`
 - `locale text NOT NULL DEFAULT 'ru'`
 - `timezone text NOT NULL DEFAULT 'Europe/Moscow'`
+- Notification settings (Phase 12C, migration `0015`): `digest_enabled boolean DEFAULT true`, `digest_time time DEFAULT '08:00'`, `quiet_hours_enabled boolean DEFAULT true`, `quiet_start time DEFAULT '23:00'`, `quiet_end time DEFAULT '08:00'` (CHECK start ≠ end; may cross midnight), `shopping_alerts boolean DEFAULT true`. Times are wall-clock times in the family's time zone.
 - `created_at`, `updated_at`
 
 ### families
@@ -220,6 +221,13 @@ Recurring instances are ordinary tasks that reference the series. When an instan
 ### task_comments
 - `id uuid PK`, `family_id`, `task_id` (composite FK), `user_id FK users`, `body text` (≤4000), timestamps, `deleted_at`. Only the author edits or deletes a comment.
 
+### task_reminder_snoozes (Phase 12C)
+- `id`, `family_id`, `task_id` (composite FK, cascade), `user_id FK users`, `until timestamptz`, timestamps; unique `(task_id, user_id)`.
+- «Отложить» on a task reminder: the user gets no reminder about the task scheduled before `until`.
+
+### Task reminders (`tasks.remind`, Phases 7 and 12C)
+`remind` («Напоминать, пока не отмечу», on by default) schedules `TASK_DUE_SOON` outbox events for the due day (`dueReminderTimes` in `src/lib/tasks.ts`): 09:00, 13:00, then more and more often until 22:45 for an all-day task; for a timed task also 3 h, 1 h, 30 min, 10 min before and at the due time. While the task stays open after its due day, the worker adds `TASK_OVERDUE` events every day at 09:00, 13:00, 17:00, 20:00, 22:00 (idempotency key per task, recipient and slot). A reminder more than 30 minutes late is dropped instead of sent.
+
 ## 5. Calendar and reminders (implemented in Phase 7)
 
 Migrations `0008_calendar` and `0009_calendar_updated_at`. Same conventions as tasks: `family_id` on every table, composite same-family foreign keys, private records visible to their creator only.
@@ -285,6 +293,11 @@ Totals are computed with SQL `sum()` on `NUMERIC` and combined in the applicatio
 - `id`, `family_id NOT NULL`, `user_id` (nullable, `ON DELETE SET NULL`), `action` (e.g. `task.completed`, see `src/lib/activity.ts`), `entity_type`, `entity_id`, `metadata jsonb` (titles, amounts, quantities), `created_at`; indexes `(family_id, created_at DESC)` and `(entity_type, entity_id)`.
 - Written in the same transaction as the action. Private tasks, events and notes are never recorded; note contents never are.
 - Append-only: migration `0013` revokes `UPDATE`, `DELETE`, `TRUNCATE` from `familyhub_app`.
+
+### notification_outbox event types
+`TASK_ASSIGNED`, `TASK_DUE_SOON`, `EVENT_REMINDER`, `REMINDER`, and since Phase 12C (migration `0015`) `TASK_OVERDUE`, `SHOPPING_ADDED` (subject: the shopping list; payload `since`, and `until` once held by quiet hours) and `DAILY_DIGEST` (subject: the family; no in-app copy). A partial unique index `(subject_id, recipient_user_id) WHERE event_type = 'SHOPPING_ADDED' AND status = 'PENDING'` keeps one collecting message per list and recipient.
+
+Migration `0015` also gives every existing birthday without reminders two of them (a week before and on the day); the worker computes their first time.
 
 ### notifications (created in Phase 7)
 - In-app inbox: `id`, `user_id`, `family_id`, `outbox_id uuid UNIQUE FK notification_outbox` (a reprocessed event never creates a second row), `type` (outbox event type), `title` (snapshot of the subject's title), `occurs_at`, `link` (relative path, CHECK), `read_at`, `created_at`.

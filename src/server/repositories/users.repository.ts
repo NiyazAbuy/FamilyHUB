@@ -39,7 +39,18 @@ export async function findUserSettings(
   return settings ?? null;
 }
 
-export type UserSettingsPatch = Partial<Pick<UserSettings, "theme">>;
+export type UserSettingsPatch = Partial<
+  Pick<
+    UserSettings,
+    | "theme"
+    | "digestEnabled"
+    | "digestTime"
+    | "quietHoursEnabled"
+    | "quietStart"
+    | "quietEnd"
+    | "shoppingAlerts"
+  >
+>;
 
 // Upsert keeps this safe even if the settings row is missing for a legacy user.
 export async function updateUserSettings(
