@@ -135,7 +135,7 @@ Primitives live in `src/components/ui`, shared pieces in `src/components/shared`
 | `UserAvatar` | Primitive | Member identity | Round, `size-9` by default. Shows the Telegram photo (through `/_next/image`, `object-cover`) and falls back to initials on `bg-accent` when there is no photo or it fails to load. Used in the shell, profile, family members, task assignees and comments. |
 | `Card` (`ui/card.tsx`) | Component | Grouped content | `rounded-xl bg-card ring-1 ring-foreground/10`, sizes `default`/`sm`; header/title/description/action/footer slots. |
 | Row list | Pattern | The main content form | `ul.divide-y.overflow-hidden.rounded-xl.border.bg-card`; rows ≥ 44 px, title `text-sm font-medium`, meta `text-xs text-muted-foreground`. Used on almost every screen. |
-| `Sheet` (`ui/sheet.tsx`) | Component | Forms and secondary actions | Bottom sheet on phones (`rounded-t-2xl`, max 90 dvh, safe-area padding), centered 28 rem dialog from `sm`. |
+| `Sheet` (`ui/sheet.tsx`) | Component | Forms and secondary actions | Bottom sheet on phones (`rounded-t-2xl`, max 90 dvh, safe-area padding), centered 28 rem dialog from `sm`. The title and close button stay put; only the body scrolls, edge to edge, so the scrollbar never runs into the rounded corners. |
 | `ConfirmDialog` (`ui/sheet.tsx`) | Component | Destructive / irreversible confirmation | Same frame as `Sheet`; buttons stack reversed on phones; destructive confirm is solid red. |
 | `EmptyState` / `ErrorState` (`shared/states.tsx`) | Component | Empty, error, access states | Dashed `rounded-xl` box, 48 px round icon (`accent` or soft destructive), title, text, actions. |
 | `LoadingState` | Component | Loading | Two `bg-muted animate-pulse rounded-xl` blocks + `sr-only` label. |
@@ -186,6 +186,8 @@ Depth comes from surface color and hairlines, not shadows.
 | 4 — Overlay | `bg-popover` + `shadow-lg`, backdrop `black/30` (dark `black/60`) | Sheets, dialogs |
 
 **Layering (z-index):** content 0 · fixed add field `z-20` · phone top bar `z-30` · bottom navigation `z-40` · backdrop, sheet, dialog, skip link `z-50`.
+
+**Scrollbars:** one global rule in `globals.css` makes every scrollbar thin, with a `muted-foreground` 40 % thumb on a transparent track (no arrow buttons, no grey gutter) in both themes. Touch devices keep their native overlay scrollbars. Do not add per-component scrollbar styles or `::-webkit-scrollbar` rules.
 
 ---
 

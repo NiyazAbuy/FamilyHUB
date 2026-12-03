@@ -92,7 +92,7 @@ All labels are Russian and come from `messages/ru.json`; keep them as hardcoded 
 
 - Source: `src/components/ui/sheet.tsx` (`Sheet`, `ConfirmDialog`)
 - Category: basic
-- Description: Bottom sheet on phones (rounded top, drag-free, close button), centered dialog from 640 px; confirm variant with stacked buttons.
+- Description: Bottom sheet on phones (rounded top, drag-free, close button), centered dialog from 640 px; the title and close button stay put while the body scrolls; confirm variant with stacked buttons.
 - Extractable props: destructive (boolean, default: false)
 - Hardcoded: title, description, button labels, X icon, all CSS
 

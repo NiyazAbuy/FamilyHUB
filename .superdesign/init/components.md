@@ -230,7 +230,7 @@ export { Card, CardHeader, CardFooter, CardTitle, CardAction, CardDescription, C
 ## Sheet, ConfirmDialog
 
 - File: `src/components/ui/sheet.tsx`
-- Bottom sheet on phones / centered dialog from sm (Base UI Dialog); ConfirmDialog for destructive confirmation (Base UI AlertDialog).
+- Bottom sheet on phones / centered dialog from sm (Base UI Dialog); title and close button stay put, only the body scrolls; ConfirmDialog for destructive confirmation (Base UI AlertDialog).
 - Key props: open, onOpenChange, title, description, closeLabel | confirmLabel, cancelLabel, destructive, pending, onConfirm
 
 ```tsx
@@ -249,7 +249,7 @@ const backdropClass =
 // A bottom sheet on phones and a centered dialog on wider screens
 // (docs/DESIGN.md §9).
 const popupClass = cn(
-  "fixed z-50 flex flex-col gap-4 overflow-y-auto bg-popover text-popover-foreground shadow-lg outline-none",
+  "fixed z-50 flex flex-col gap-4 bg-popover text-popover-foreground shadow-lg outline-none",
   "inset-x-0 bottom-0 max-h-[90dvh] rounded-t-2xl border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))]",
   "transition-[translate,opacity] duration-200 ease-out data-ending-style:translate-y-full data-starting-style:translate-y-full",
   "sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-[28rem] sm:max-w-[calc(100vw-2rem)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:border sm:p-5",
@@ -278,8 +278,8 @@ export function Sheet({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Backdrop className={backdropClass} />
-        <Dialog.Popup className={popupClass}>
-          <div className="flex items-start justify-between gap-3">
+        <Dialog.Popup className={cn(popupClass, "overflow-hidden")}>
+          <div className="flex shrink-0 items-start justify-between gap-3">
             <div className="flex min-w-0 flex-col gap-1">
               <Dialog.Title className="text-lg font-semibold text-balance">{title}</Dialog.Title>
               {description && (
@@ -295,7 +295,12 @@ export function Sheet({
               <X aria-hidden className="size-5" />
             </Dialog.Close>
           </div>
-          {children}
+          {/* The title and the close button stay in place; only the body
+              scrolls, edge to edge, so the scrollbar clears the rounded
+              corners. The 1-unit inset keeps focus rings unclipped. */}
+          <div className="-mx-4 -my-1 flex min-h-0 flex-col gap-4 overflow-y-auto px-4 py-1 sm:-mx-5 sm:px-5">
+            {children}
+          </div>
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
@@ -328,7 +333,7 @@ export function ConfirmDialog({
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className={backdropClass} />
-        <AlertDialog.Popup className={popupClass}>
+        <AlertDialog.Popup className={cn(popupClass, "overflow-y-auto")}>
           <div className="flex flex-col gap-1">
             <AlertDialog.Title className="text-lg font-semibold text-balance">
               {title}
