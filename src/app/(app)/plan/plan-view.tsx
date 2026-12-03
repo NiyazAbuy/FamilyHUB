@@ -457,7 +457,7 @@ export function PlanView({
         <div
           role="group"
           aria-label={t("chipsLabel")}
-          className="-mx-1 flex gap-1.5 overflow-x-auto px-1"
+          className="-mx-1 flex scrollbar-none gap-1.5 overflow-x-auto px-1"
         >
           {CHIPS.map((value) => (
             <button

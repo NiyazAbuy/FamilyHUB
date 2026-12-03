@@ -162,6 +162,12 @@
   }
 }
 
+/* Horizontal chip rows scroll without a visible bar: by touch, trackpad,
+   Shift + wheel, and keyboard focus; the cut-off last chip shows there is more. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

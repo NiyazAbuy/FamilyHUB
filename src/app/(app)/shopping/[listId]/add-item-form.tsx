@@ -304,7 +304,7 @@ export function AddItemForm({
         <ul
           id={`${ids}-suggestions`}
           aria-label={t("suggestions")}
-          className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5"
+          className="-mx-1 flex scrollbar-none gap-1.5 overflow-x-auto px-1 pb-0.5"
         >
           {visibleSuggestions.map((suggestion) => (
             <li key={`${suggestion.productId ?? "past"}-${suggestion.name}`} className="shrink-0">

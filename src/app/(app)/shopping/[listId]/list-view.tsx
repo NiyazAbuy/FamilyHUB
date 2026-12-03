@@ -213,7 +213,7 @@ export function ShoppingListView({
             <h1 className="sr-only">{list.title}</h1>
             <nav
               aria-label={t("switcherLabel")}
-              className="-mx-1 min-w-0 flex-1 overflow-x-auto px-1"
+              className="-mx-1 min-w-0 flex-1 scrollbar-none overflow-x-auto px-1"
             >
               <ul className="flex gap-1.5">
                 {lists.map((other) => {

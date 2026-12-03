@@ -123,7 +123,11 @@ export function NotesView({
       </div>
 
       {data.tags.length > 0 && (
-        <div role="group" aria-label={t("tagsLabel")} className="-mx-1 overflow-x-auto">
+        <div
+          role="group"
+          aria-label={t("tagsLabel")}
+          className="-mx-1 scrollbar-none overflow-x-auto"
+        >
           <div className="flex min-w-max gap-1.5 px-1">
             {[null, ...data.tags].map((value) => (
               <button

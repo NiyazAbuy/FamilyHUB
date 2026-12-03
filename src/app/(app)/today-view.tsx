@@ -187,7 +187,7 @@ export function TodayView({
   return (
     <>
       {summary.length > 0 && (
-        <nav aria-label={t("summary.label")} className="-mx-1 overflow-x-auto px-1">
+        <nav aria-label={t("summary.label")} className="-mx-1 scrollbar-none overflow-x-auto px-1">
           <ul className="flex gap-1.5">
             {summary.map((chip) => (
               <li key={chip.key} className="shrink-0">

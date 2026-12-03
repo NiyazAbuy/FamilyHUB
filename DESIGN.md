@@ -187,7 +187,7 @@ Depth comes from surface color and hairlines, not shadows.
 
 **Layering (z-index):** content 0 · fixed add field `z-20` · phone top bar `z-30` · bottom navigation `z-40` · backdrop, sheet, dialog, skip link `z-50`.
 
-**Scrollbars:** one global rule in `globals.css` makes every scrollbar thin, with a `muted-foreground` 40 % thumb on a transparent track (no arrow buttons, no grey gutter) in both themes. Touch devices keep their native overlay scrollbars. Do not add per-component scrollbar styles or `::-webkit-scrollbar` rules.
+**Scrollbars:** one global rule in `globals.css` makes every scrollbar thin, with a `muted-foreground` 40 % thumb on a transparent track (no arrow buttons, no grey gutter) in both themes. Touch devices keep their native overlay scrollbars. Horizontal chip rows (summary on «Сегодня», list switcher, add-field suggestions, «План» chips, note tags) add `scrollbar-none`: they scroll by touch, trackpad, Shift + wheel, and keyboard focus, and the cut-off last chip shows there is more. Do not add other per-component scrollbar styles or `::-webkit-scrollbar` rules.
 
 ---
 

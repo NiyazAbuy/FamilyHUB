@@ -46,7 +46,7 @@ Status is never shown by color alone: badges always carry text, dots sit next to
 - Depth: flat. Cards = `bg-card` + `border` or `ring-1 ring-foreground/10`, no shadow. Sticky bars = `bg-background/95 backdrop-blur`. `shadow-sm` only on the «＋» button and the selected segment; `shadow-lg` only on sheets/dialogs over a `black/30` (dark `black/60`) backdrop.
 - Breakpoints: `sm` 640 (sheet → centered dialog), `md` 768 (sidebar replaces top + bottom bars), `lg` 1024 (home: 3 columns). Minimum width 320 px. Touch targets ≥ 44 px (`Button`/`Input` default; `h-11` for custom controls).
 - Motion: 150 ms color/backdrop, 200 ms `ease-out` sheet slide; global `prefers-reduced-motion` override.
-- Scrollbars: global thin scrollbar, `muted-foreground` 40 % thumb on a transparent track, no arrow buttons; sheets scroll only their body, the title and close button stay put.
+- Scrollbars: global thin scrollbar, `muted-foreground` 40 % thumb on a transparent track, no arrow buttons; horizontal chip rows hide it with `scrollbar-none`; sheets scroll only their body, the title and close button stay put.
 
 ---
 
@@ -217,6 +217,12 @@ Status is never shown by color alone: badges always carry text, dots sit next to
   html {
     @apply font-sans;
   }
+}
+
+/* Horizontal chip rows scroll without a visible bar: by touch, trackpad,
+   Shift + wheel, and keyboard focus; the cut-off last chip shows there is more. */
+@utility scrollbar-none {
+  scrollbar-width: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
