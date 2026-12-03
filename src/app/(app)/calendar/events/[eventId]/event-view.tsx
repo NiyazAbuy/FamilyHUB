@@ -112,7 +112,7 @@ export function EventDetailView({
         </div>
         <h1 className="text-2xl font-semibold text-balance break-words">
           {birthday && (
-            <Cake aria-hidden className="mr-2 inline size-6 align-[-3px] text-amber-600" />
+            <Cake aria-hidden className="mr-2 inline size-6 align-[-3px] text-birthday" />
           )}
           {event.title}
         </h1>

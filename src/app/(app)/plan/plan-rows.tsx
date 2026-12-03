@@ -118,7 +118,7 @@ function TaskRow({
               task.priority === "URGENT"
                 ? "border-destructive/70"
                 : task.priority === "HIGH"
-                  ? "border-amber-500/80"
+                  ? "border-warning/80"
                   : "border-primary/60",
             )}
           >
@@ -184,7 +184,7 @@ function EventRow({ occurrence }: { occurrence: OccurrenceDto }) {
   return (
     <li className="flex items-center gap-1 pl-1">
       <span className="flex size-11 shrink-0 items-center justify-center" aria-hidden>
-        <Icon className={cn("size-5", birthday ? "text-amber-600" : "text-primary")} />
+        <Icon className={cn("size-5", birthday ? "text-birthday" : "text-primary")} />
       </span>
       <Link href={eventHref(occurrence)} className={rowLink}>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -299,13 +299,13 @@ export function MonthGrid({
   const dotClass = (item: PlanItem) =>
     item.type === "event"
       ? item.occurrence.kind === "BIRTHDAY"
-        ? "bg-amber-500"
+        ? "bg-birthday"
         : "bg-primary"
       : item.type === "task"
         ? item.task.due === "OVERDUE"
           ? "bg-destructive"
           : "bg-foreground/50"
-        : "bg-sky-500";
+        : "bg-info";
 
   return (
     <div className="overflow-hidden rounded-xl border bg-card">

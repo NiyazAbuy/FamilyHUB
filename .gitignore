@@ -55,3 +55,6 @@ next-env.d.ts
 
 # Database backups (compose.prod.yaml backup service)
 /backups/
+
+# Claude Code local state (worktrees, local settings); never committed
+/.claude/

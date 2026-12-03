@@ -198,7 +198,7 @@ export function TodayView({
                     chip.tone === "danger"
                       ? "bg-destructive/10 text-destructive"
                       : chip.tone === "warning"
-                        ? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                        ? "bg-warning/15 text-warning-foreground"
                         : "bg-muted text-foreground",
                   )}
                 >
@@ -359,7 +359,7 @@ function UpcomingRow({ occurrence, today }: { occurrence: OccurrenceDto; today: 
       >
         <span
           aria-hidden
-          className={cn("h-8 w-1 shrink-0 rounded-full", birthday ? "bg-amber-500" : "bg-primary")}
+          className={cn("h-8 w-1 shrink-0 rounded-full", birthday ? "bg-birthday" : "bg-primary")}
         />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="break-words">{occurrence.title}</span>

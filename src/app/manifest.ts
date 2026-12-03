@@ -22,7 +22,8 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#f7f5f0",
+    // Light `--background` token; the theme color is the green of the icons.
+    background_color: "#f9f6f2",
     theme_color: "#3f6b4e",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

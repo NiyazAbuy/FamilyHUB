@@ -89,7 +89,7 @@ export function ExpiryBadge({
       className={cn(
         "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap",
         state === "EXPIRED" && "bg-destructive/10 text-destructive",
-        state === "SOON" && "bg-amber-500/15 text-amber-800 dark:text-amber-300",
+        state === "SOON" && "bg-warning/15 text-warning-foreground",
         state === "OK" && "bg-muted text-muted-foreground",
         className,
       )}
@@ -102,7 +102,7 @@ export function ExpiryBadge({
 export function LowStockBadge() {
   const t = useTranslations("Inventory");
   return (
-    <span className="inline-flex items-center rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-800 dark:text-amber-300">
+    <span className="inline-flex items-center rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning-foreground">
       {t("lowStock")}
     </span>
   );

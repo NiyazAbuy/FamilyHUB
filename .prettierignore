@@ -9,3 +9,5 @@ coverage/
 docs/
 CLAUDE.md
 AGENTS.md
+DESIGN.md
+.superdesign/

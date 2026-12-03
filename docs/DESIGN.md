@@ -1,5 +1,7 @@
 # UX/UI Specification — Family Hub
 
+This document is the UX specification: behavior, navigation, screens, flows, and required states. The visual language (tokens, typography, component conventions, depth, invariants, known gaps) is described in the root [`DESIGN.md`](../DESIGN.md), which design tools read; token values live in `src/app/globals.css`. How design plugins are used in this repository: `CLAUDE.md`, section 10.
+
 ## 1. Product feel
 
 Family Hub should feel calm, modern, friendly, and practical. Use a clean mobile-first layout, restrained natural accents, neutral surfaces, readable typography, and clear hierarchy. Avoid visual clutter.
@@ -18,7 +20,7 @@ Family Hub should feel calm, modern, friendly, and practical. Use a clean mobile
 
 Support Light, Dark, and System. Use CSS variables/design tokens rather than hardcoding colors in components. Aim for WCAG AA contrast.
 
-Implementation: the preference (`LIGHT`, `DARK`, `SYSTEM`) is stored in the user's profile and mirrored in the browser; an inline script applies it before the first paint. Theme-aware colors come only from the tokens in `src/app/globals.css`.
+Implementation: the preference (`LIGHT`, `DARK`, `SYSTEM`) is stored in the user's profile and mirrored in the browser; an inline script applies it before the first paint. Theme-aware colors come only from the tokens in `src/app/globals.css`, including the status colors `destructive` (errors), `warning` (expiring soon, low stock, high priority), `info` (reminders), and the category color `birthday`.
 
 Visual direction:
 - Light: warm off-white background, bright surfaces, graphite text, muted green accent.

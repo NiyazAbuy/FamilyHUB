@@ -126,7 +126,7 @@ export function PriorityBadge({ priority }: { priority: TaskPriority }) {
         "rounded-full px-2 py-0.5 text-xs font-medium",
         priority === "URGENT"
           ? "bg-destructive/10 text-destructive"
-          : "bg-amber-500/15 text-amber-800 dark:text-amber-300",
+          : "bg-warning/15 text-warning-foreground",
       )}
     >
       {t(priority)}

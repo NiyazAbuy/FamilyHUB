@@ -84,6 +84,7 @@ Check current library compatibility before installing dependencies. Do not rely 
 - The browser never accesses the database directly. PostgreSQL is reachable only from the server's private network; use a least-privilege application role separate from the migration role.
 - Protect realtime streams (SSE) and stored files with the same session and family membership checks as the API.
 - Never expose Telegram bot tokens, database credentials, or provider secrets to the browser.
+- Never commit the `.claude/` folder or `.env` files (the `.env*.example` templates are the only exception).
 - Do not log tokens, cookies, secrets, private note contents, or raw voice recordings.
 - Prevent cross-family access even when a user guesses or substitutes a UUID.
 - Verify Telegram webhook secret headers and deduplicate update IDs.
@@ -119,7 +120,46 @@ Check current library compatibility before installing dependencies. Do not rely 
 - Fix failures before declaring a phase complete.
 - Update the relevant documentation whenever architecture, database, API, or UX changes.
 
-## 10. Required report after each task
+## 10. Design work and design plugins
+
+Design sources — read the relevant ones before any UI change:
+
+- `DESIGN.md` (repository root) — visual language: tokens, typography, components, depth, do's and don'ts, invariants, known gaps. Design plugins read it from the root (design-superpowers detects the project as maturity L1 because of it).
+- `docs/DESIGN.md` — UX specification: navigation, screens, flows, required states, copy rules. It wins on behavior.
+- `src/app/globals.css` — token values. It wins on values.
+- `.superdesign/init/` — Superdesign repository context: component and layout sources, routes, theme, page dependency trees.
+
+Which plugin to use:
+
+| Task | Plugin / skill |
+|---|---|
+| Build or restyle a screen or component in code | `frontend-design`, constrained by `DESIGN.md`; `design-superpowers:design` to compose from existing components |
+| Review UI: UX heuristics, WCAG AA, conformance to `DESIGN.md` | `design-superpowers:design-review`; `ui-ux-pro-max` checklists (accessibility, touch, forms) |
+| Explore visual variants on a canvas before coding | `superdesign` (requires `npx --yes @superdesign/cli@latest login`; sends UI code context to superdesign.dev — confirm with the owner first) |
+| Change tokens or add a reusable component | `design-superpowers:ds-make`, then update `globals.css` and `DESIGN.md` together |
+| Refresh `DESIGN.md` after visual changes | `design-superpowers:map-design` (enrich mode) |
+| Check new UI for generic "template" look | `taste-skill` rules, subordinate to `DESIGN.md` |
+
+Not used for this product: `mobile-app-design` (native iOS code; Family Hub is a PWA), `spritecook` (game art), and the landing-page / portfolio styles of `taste-skill` and `ui-ux-pro-max`, unless the owner asks for marketing pages.
+
+Scope and checks for design tasks:
+
+- A design task changes screens, components, and styles only. Do not change server logic (`src/server/**`, API route handlers, database schema and migrations, the worker). If a design needs a server change, stop and ask the owner.
+- Base every design on `docs/DESIGN.md`: warm Light and Dark themes, a 5-item bottom bar on phones, a sidebar on desktop. When the design changes, update `docs/DESIGN.md` (behavior, navigation, screens) and `DESIGN.md` (visual language) in the same change.
+- User-facing text only through `messages/ru.json`. Never write Russian (or any user-facing) strings directly in components.
+- Keep all three themes (Light, Dark, System) working, and every screen usable at 320 px width.
+- After changes run `npm run lint`, `npm run typecheck`, and the E2E tests (`npx playwright test`). E2E tests find elements by labels from `messages/ru.json`: when a label changes, update the tests in the same change.
+
+Rules that override plugin advice:
+
+- Plugins never override section 3 of this file, `docs/DESIGN.md`, or the invariants in `DESIGN.md`. A suggestion of a new palette, hue, font, visual style (gradients, glassmorphism, bento, etc.), or UI library is a proposal: explain it in Russian and wait for approval.
+- Do not create a second source of truth (`.ds-context.md`, `design-system/**/MASTER.md` from `ui-ux-pro-max --persist`, Figma-linked token files) without approval.
+- Canvas drafts and generated mock-ups are references, not code to paste: implement with the project's components, tokens, and Russian copy from `messages/ru.json`. Never ship English or placeholder text.
+- A visual change updates `DESIGN.md` (and `globals.css` for tokens) in the same change; a behavior change updates `docs/DESIGN.md`. Re-run Superdesign init (or refresh the affected `.superdesign/init/` files) when shared components, layouts, or tokens change.
+- Never pass `.env*`, secrets, real family data, or server code beyond what a UI draft needs as context to an external design service.
+- After a visual change, also check keyboard focus and both themes at 320 px and desktop widths by eye, not only through tests.
+
+## 11. Required report after each task
 
 Always write the report in Russian and include:
 1. What was implemented.

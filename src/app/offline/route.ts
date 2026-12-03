@@ -4,7 +4,8 @@ import { defaultLocale } from "@/i18n/config";
 
 // Self-contained "no connection" page. The service worker (public/sw.js)
 // caches it on install and shows it when a navigation fails offline; it has
-// no external CSS or JS because those would not be cached.
+// no external CSS or JS because those would not be cached. Colors are the
+// sRGB values of the background, foreground and muted-foreground tokens.
 export async function GET() {
   const t = await getTranslations({ locale: defaultLocale, namespace: "Offline" });
   const html = `<!doctype html>
@@ -16,14 +17,14 @@ export async function GET() {
 <style>
   :root { color-scheme: light dark; }
   body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-    font-family: system-ui, sans-serif; background: #f7f5f0; color: #26282a; }
+    font-family: system-ui, sans-serif; background: #f9f6f2; color: #1f2226; }
   main { max-width: 22rem; padding: 1.5rem; text-align: center; }
   h1 { font-size: 1.25rem; font-weight: 600; margin: 0 0 .5rem; }
-  p { margin: 0 0 1.25rem; line-height: 1.5; color: #5d6063; }
+  p { margin: 0 0 1.25rem; line-height: 1.5; color: #585b61; }
   button { min-height: 44px; padding: 0 1.25rem; border: 0; border-radius: .6rem;
     background: #3f6b4e; color: #fff; font: inherit; font-weight: 500; cursor: pointer; }
   @media (prefers-color-scheme: dark) {
-    body { background: #1c1d1b; color: #ecebe7; } p { color: #a9aaa5; }
+    body { background: #161614; color: #eae8e3; } p { color: #a7a49f; }
   }
 </style>
 </head>

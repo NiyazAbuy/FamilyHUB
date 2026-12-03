@@ -35,9 +35,10 @@ export const viewport: Viewport = {
   initialScale: 1,
   // Lets the shell use env(safe-area-inset-*) on phones with notches.
   viewportFit: "cover",
+  // sRGB values of the `--background` tokens in globals.css (light, dark).
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f5f0" },
-    { media: "(prefers-color-scheme: dark)", color: "#1c1d1b" },
+    { media: "(prefers-color-scheme: light)", color: "#f9f6f2" },
+    { media: "(prefers-color-scheme: dark)", color: "#161614" },
   ],
 };
 
