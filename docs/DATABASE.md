@@ -320,7 +320,7 @@ Migrations `0010_channels` and `0011_channels_updated_at`.
 - Deactivated when the push service answers 404/410; re-subscribing reactivates and reassigns the endpoint.
 
 #### telegram_connections
-- `id`, `user_id UNIQUE`, `telegram_user_id bigint UNIQUE`, `chat_id bigint`, `active_family_id` (family for bot commands, re-verified on use), `pending_add_text` (`/add` waiting for a list choice), `bot_started_at`, `blocked_at` (set when Telegram reports the bot was blocked; nothing is sent then), timestamps.
+- `id`, `user_id UNIQUE`, `telegram_user_id bigint UNIQUE`, `chat_id bigint`, `active_family_id` (family for bot commands, re-verified on use), `pending_add_text` (list choice of the earlier `/add` flow; plain-text entries no longer use it — the bot's answer keeps the added items in its buttons), `bot_started_at`, `blocked_at` (set when Telegram reports the bot was blocked; nothing is sent then), timestamps.
 - Created only through a one-time link token (below), never from client-supplied IDs.
 
 #### telegram_link_tokens

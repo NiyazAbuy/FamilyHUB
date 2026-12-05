@@ -67,18 +67,56 @@ export async function callTelegram<T>(
 export type InlineButton = { text: string; callback_data?: string; url?: string };
 export type InlineKeyboard = InlineButton[][];
 
+// The keyboard that replaces the text field's command typing: buttons under
+// the input, kept until another one is sent.
+export type ReplyKeyboard = {
+  keyboard: { text: string }[][];
+  resize_keyboard: true;
+  is_persistent: true;
+  input_field_placeholder?: string;
+};
+
 export async function sendMessage(
   chatId: number,
   text: string,
   keyboard?: InlineKeyboard,
+  options: { replyKeyboard?: ReplyKeyboard; replyTo?: number } = {},
 ): Promise<{ message_id: number }> {
+  // A message carries either inline buttons or the reply keyboard.
+  const replyMarkup = keyboard ? { inline_keyboard: keyboard } : options.replyKeyboard;
   return callTelegram("sendMessage", {
     chat_id: chatId,
     text,
     parse_mode: "HTML",
     link_preview_options: { is_disabled: true },
-    ...(keyboard ? { reply_markup: { inline_keyboard: keyboard } } : {}),
+    ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+    ...(options.replyTo
+      ? { reply_parameters: { message_id: options.replyTo, allow_sending_without_reply: true } }
+      : {}),
   });
+}
+
+// Replaces a bot message's text and buttons in place (screens, outcomes).
+// "message is not modified" (same content after a refresh) is not an error.
+export async function editMessage(
+  chatId: number,
+  messageId: number,
+  text: string,
+  keyboard: InlineKeyboard,
+): Promise<void> {
+  try {
+    await callTelegram("editMessageText", {
+      chat_id: chatId,
+      message_id: messageId,
+      text,
+      parse_mode: "HTML",
+      link_preview_options: { is_disabled: true },
+      reply_markup: { inline_keyboard: keyboard },
+    });
+  } catch (error) {
+    if (error instanceof Error && /message is not modified/i.test(error.message)) return;
+    throw error;
+  }
 }
 
 export async function answerCallback(callbackQueryId: string, text?: string) {

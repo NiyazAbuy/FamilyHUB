@@ -136,6 +136,11 @@ Empty blocks are hidden; with nothing at all, «Всё спокойно». Phone
 - Let users edit names, quantities, and units.
 - Save only after explicit confirmation.
 
+### Telegram bot without commands
+- A keyboard under the text field (always shown) opens the four sections: «Сегодня», «Покупки», «Задачи», «Напоминания»; the field hint is «Напишите, что купить…». It is installed when the account is linked, on `/start` and `/menu`.
+- Each section is one message; its buttons redraw that message instead of sending new ones. «Покупки»: one «☐ Молоко — 2 л» button per item (a press marks it bought), «‹ Дача» / «Хозтовары ›» between lists, «Обновить», «Открыть». «Задачи»: «✓» per task, «Мои» / «Все». «Сегодня»: overdue and today with «✓», «Купить N», the family when there are several. «Напоминания»: the list and «Открыть план».
+- Any other text is a shopping entry, read like the app's add field («молоко 2 л, хлеб, яйца 10») and added to the most recently changed list (a list «Покупки» is created when there is none). The answer replies to the message: «Добавлено в «Продукты»: …», «Уже в списке: …», with «✕ Молоко» per added item, «В другой список» (several lists) and «Это задача», which turns the original message into a task with the date read from the phrase.
+
 ### Telegram and notification settings (Phase 12C)
 - A notification in Telegram can be acted on without opening the app: «✓ Сделано», «Через час», «Завтра». After a press the buttons give way to the outcome («✓ Сделано», «⏰ Отложено до 14:30»); «Открыть в Family Hub» stays.
 - Task form: one switch «Напоминать, пока не отмечу» (on by default).

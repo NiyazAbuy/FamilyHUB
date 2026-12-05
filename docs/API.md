@@ -193,7 +193,7 @@ Parsing must not create shopping items. Only the explicit confirm endpoint may p
 - `PUT /me/notification-preferences` — `{ channel: TELEGRAM|WEB_PUSH, enabled }` → `204`.
 - `POST /me/push-subscriptions` — `PushSubscription.toJSON()` (`{ endpoint, keys: { p256dh, auth } }`, https endpoint) → `204`. `DELETE` with `{ endpoint }` deactivates the caller's own subscription.
 - `POST /webhooks/telegram` — Telegram only. Requires `X-Telegram-Bot-Api-Secret-Token` equal to `TELEGRAM_WEBHOOK_SECRET` (constant-time compare; `401` otherwise), exempt from the Origin check, `404` when the bot is not in webhook mode. Duplicate `update_id`s are ignored.
-- Bot commands: `/start <token>` (linking), `/shopping` (buttons «✓» mark items bought), `/tasks` (buttons complete tasks), `/today`, `/add <text>`, `/reminders`, `/family`, `/help`. Button presses use the callback query ID as idempotency key; all actions go through the same services and membership checks as the web API.
+- Bot: `/start <token>` links the account; a persistent keyboard opens the screens «Сегодня», «Покупки», «Задачи», «Напоминания», each one message redrawn in place by its inline buttons (`src/server/telegram/screens.ts`); any other text is a shopping entry added to the most recently changed list, with «✕», «В другой список» and «Это задача» buttons on the answer (`src/server/telegram/text-add.ts`). The menu lists `/menu` and `/help`; `/today`, `/shopping`, `/tasks`, `/reminders`, `/family`, `/add <text>` still work. Button presses use the callback query ID as idempotency key; all actions go through the same services and membership checks as the web API.
 
 ## 11.1 Realtime (implemented in Phase 4)
 

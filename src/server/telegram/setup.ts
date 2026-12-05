@@ -11,7 +11,7 @@ import messages from "../../../messages/ru.json";
 import { callTelegram } from "./client";
 
 const t = createTranslator({ locale: "ru", messages, namespace: "Bot.commands" });
-const COMMANDS = ["shopping", "tasks", "today", "add", "reminders", "family", "help"] as const;
+const COMMANDS = ["menu", "help"] as const;
 
 async function main() {
   const env = getServerEnv();

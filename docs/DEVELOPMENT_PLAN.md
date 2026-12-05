@@ -507,6 +507,9 @@ Owner decisions (2026-12-03): reminders until done are on by default for tasks w
 
 Known limitations (12C): real Telegram and Web Push delivery is tested with a fake transport only until the server is deployed; quiet hours and the summary use the family's time zone; personal reminders have no «until done» repetition (only «Отложить»); the summary covers the member's own and unassigned tasks they created («Мои»).
 
+### Bot buttons (owner request, 2026-12-06)
+The bot is driven by buttons instead of commands (docs/DESIGN.md §7, «Telegram bot without commands»): a persistent keyboard with the four sections, screens redrawn in place (`src/server/telegram/screens.ts`), plain text as shopping entries with «✕», «В другой список» and «Это задача» (`src/server/telegram/text-add.ts`). The command menu shows `/menu` and `/help`; the old commands still work. No database changes; `getShoppingItem` was added to the shopping service for moving items. Tests: `tests/integration/telegram-bot-buttons.test.ts` (keyboard, screens, plain text, undo, move, task, other families' records). Known limitations: moving items is add-then-remove (each step idempotent per press, redelivery completes it); the keyboard appears for already linked users after `/start` or `/menu`.
+
 ## Phase gate
 
 After each phase, Claude Code must report in Russian:

@@ -200,6 +200,16 @@ async function loadItemForMember(db: DbExecutor, userId: string, itemId: string)
   return item;
 }
 
+// One item, for members of its family only (the Telegram bot moves items
+// between lists by re-adding them).
+export async function getShoppingItem(
+  db: DbExecutor,
+  userId: string,
+  itemId: string,
+): Promise<ShoppingItemDto> {
+  return toItemDto(await loadItemForMember(db, userId, itemId));
+}
+
 // Locks the list and rejects changes to archived lists.
 async function lockEditableList(db: DbExecutor, familyId: string, listId: string) {
   const list = await lockList(db, familyId, listId);

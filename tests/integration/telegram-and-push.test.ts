@@ -102,7 +102,7 @@ describe("account linking", () => {
     const repeated = message(5001, "/help");
     await handleTelegramUpdate(db, repeated);
     await handleTelegramUpdate(db, repeated);
-    expect(telegram.texts().filter((text) => text.includes("/shopping"))).toHaveLength(1);
+    expect(telegram.texts().filter((text) => text.includes("/menu"))).toHaveLength(1);
   });
 
   it("refuses a link for a different Telegram account than the one used to sign in", async () => {
@@ -139,11 +139,11 @@ describe("bot commands", () => {
     const keyboard = telegram.sent().at(-1)?.body.reply_markup as {
       inline_keyboard: { callback_data: string }[][];
     };
-    expect(keyboard.inline_keyboard[0]?.[0]?.callback_data).toBe(`buy:${item?.id}`);
+    expect(keyboard.inline_keyboard[0]?.[0]?.callback_data).toBe(`sb:${item?.id}`);
 
     // Two deliveries of the same press (different update IDs, same callback).
-    await handleTelegramUpdate(db, callback(5101, `buy:${item?.id}`, "cb-1"));
-    await handleTelegramUpdate(db, callback(5101, `buy:${item?.id}`, "cb-1"));
+    await handleTelegramUpdate(db, callback(5101, `sb:${item?.id}`, "cb-1"));
+    await handleTelegramUpdate(db, callback(5101, `sb:${item?.id}`, "cb-1"));
     const rows = await db.select().from(shoppingItems).where(eq(shoppingItems.listId, list.id));
     expect(rows.map((row) => row.status)).toEqual(["PURCHASED"]);
     expect(telegram.answers()[0]).toBe("Куплено: молоко");

@@ -296,10 +296,10 @@ describe("new shopping items", () => {
     expect(telegram.sent()[0]?.body.chat_id).toBe(7301);
     expect(callbacks(keyboardOf())).toEqual([`list:${list.id}`]);
 
-    // «Показать список с ✓» sends the list with buy buttons.
+    // «Показать список с ✓» sends the list screen with a buy button per item.
     await handleTelegramUpdate(db, callback(7301, `list:${list.id}`, "cb-list"));
-    expect(callbacks(keyboardOf())).toHaveLength(2);
-    expect(callbacks(keyboardOf()).every((data) => data?.startsWith("buy:"))).toBe(true);
+    expect(callbacks(keyboardOf()).filter((data) => data?.startsWith("sb:"))).toHaveLength(2);
+    expect(callbacks(keyboardOf())).toContain(`sl:${list.id}`);
   });
 
   it("respects a member who turned the messages off", async () => {
