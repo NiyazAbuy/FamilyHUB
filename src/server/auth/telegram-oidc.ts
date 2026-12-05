@@ -84,15 +84,28 @@ const tokenResponseSchema = z.object({
   token_type: z.string().optional(),
 });
 
+// Profile claims are optional and Telegram may send them as null (no last
+// name, no username, no photo) or send numbers as strings, so they are read
+// leniently; only `sub` is required. A malformed photo URL is dropped, not
+// fatal (src/lib/avatar.ts validates photo URLs again before display).
+const optionalText = z
+  .string()
+  .nullish()
+  .transform((value) => value || undefined);
+
 const idTokenClaimsSchema = z.object({
-  sub: z.string().min(1),
-  id: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(),
-  name: z.string().optional(),
-  given_name: z.string().optional(),
-  family_name: z.string().optional(),
-  preferred_username: z.string().optional(),
-  picture: z.url().optional(),
-  nonce: z.string().optional(),
+  sub: z.union([z.string().min(1), z.number().int().nonnegative().transform(String)]),
+  id: z
+    .union([z.number(), z.string().regex(/^\d+$/).transform(Number)])
+    .pipe(z.number().int().positive().max(Number.MAX_SAFE_INTEGER))
+    .nullish()
+    .transform((value) => value ?? undefined),
+  name: optionalText,
+  given_name: optionalText,
+  family_name: optionalText,
+  preferred_username: optionalText,
+  picture: optionalText.transform((value) => (value && URL.canParse(value) ? value : undefined)),
+  nonce: optionalText,
 });
 
 export type TelegramIdentity = {
@@ -164,7 +177,15 @@ export async function exchangeCodeForIdentity(
   }
 
   const claims = idTokenClaimsSchema.safeParse(payload);
-  if (!claims.success) throw new TelegramAuthError("INVALID_CLAIMS");
+  if (!claims.success) {
+    // Claim names and issue codes only: claim values are personal data.
+    const issues = claims.error.issues
+      .map((issue) => `${issue.path.join(".") || "(root)"}:${issue.code}`)
+      .join(", ");
+    throw new TelegramAuthError("INVALID_CLAIMS", {
+      cause: new Error(`ID token claims rejected: ${issues}`),
+    });
+  }
 
   // Telegram does not document nonce handling; verify strictly when present.
   const { nonce } = claims.data;

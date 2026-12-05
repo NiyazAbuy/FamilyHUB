@@ -121,6 +121,47 @@ describe("exchangeCodeForIdentity", () => {
     expect(identity.nonceVerified).toBe(false);
   });
 
+  it("accepts null or missing profile claims and a numeric string id", async () => {
+    const idToken = await signIdToken({
+      id: "987654321",
+      name: "Anna",
+      given_name: "Anna",
+      family_name: null,
+      preferred_username: null,
+      picture: null,
+      phone_number: "71234567890",
+      phone_number_verified: true,
+    });
+    const { deps } = depsReturning({ id_token: idToken });
+
+    const identity = await exchangeCodeForIdentity(config, input, deps);
+
+    expect(identity).toEqual({
+      sub: "1234123412341234123",
+      telegramUserId: 987654321,
+      firstName: "Anna",
+      lastName: null,
+      username: null,
+      photoUrl: null,
+      nonceVerified: false,
+    });
+  });
+
+  it("drops a malformed photo URL instead of failing the sign-in", async () => {
+    const { deps } = depsReturning({ id_token: await signIdToken({ id: 5, picture: "" }) });
+    const identity = await exchangeCodeForIdentity(config, input, deps);
+    expect(identity.photoUrl).toBeNull();
+  });
+
+  it("names the rejected claims (not their values) in the error cause", async () => {
+    const { deps } = depsReturning({ id_token: await signIdToken({ id: "not-a-number" }) });
+    const error = await exchangeCodeForIdentity(config, input, deps).catch((e: unknown) => e);
+    expect(error).toMatchObject({ reason: "INVALID_CLAIMS" });
+    const cause = (error as TelegramAuthError).cause as Error;
+    expect(cause.message).toContain("id:");
+    expect(cause.message).not.toContain("not-a-number");
+  });
+
   const rejectCases: Array<[string, () => Promise<string>, TelegramAuthError["reason"]]> = [
     ["a nonce mismatch", () => signIdToken({ nonce: "other-nonce" }), "NONCE_MISMATCH"],
     [
