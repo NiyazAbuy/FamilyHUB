@@ -1,5 +1,8 @@
 // Environment for services that read server configuration during integration tests.
-process.env.DATABASE_URL ??=
+// Code that calls getDb() (route handlers such as the Telegram webhook) must use
+// the test database too, never DATABASE_URL from CI or .env.local, which point
+// at the development database (unmigrated in CI, real data locally).
+process.env.DATABASE_URL =
   process.env.TEST_DATABASE_URL ??
   "postgres://familyhub_app:familyhub_app_dev@127.0.0.1:5433/familyhub_test";
 process.env.AUTH_SECRET ??= "integration-test-secret-at-least-32-chars";
