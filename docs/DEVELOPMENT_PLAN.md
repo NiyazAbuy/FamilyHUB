@@ -431,7 +431,7 @@ Acceptance:
 - backup restoration has been tested;
 - deployment and rollback instructions exist.
 
-Status: part A (everything that does not need the server) is implemented; part B (server) waits for the owner.
+Status: part A (everything that does not need the server) is implemented; part B is in progress: the server is prepared and the application is deployed (2026-12-05); real Telegram sign-in, bot and Web Push, backup restore on the server and the external uptime monitor remain.
 
 ### Phase 11 — implementation notes (approved plan)
 
@@ -457,7 +457,9 @@ MVP acceptance criteria (PRD §8) and their automated tests:
 11. Cross-family access — `access-audit.spec.ts`, `family.spec.ts`, per-section E2E tests.
 12. Mobile screens — every E2E test also runs in the 320 px project.
 
-Part B — waits for the owner: server preparation (firewall, SSH keys only, deployment user, automatic updates), deployment to `sitdikhub.duckdns.org`, real Telegram sign-in, bot and Web Push, accessibility from Russian networks, backup restore on the server, external uptime monitor. Phase 11 is complete only after part B.
+Part B — done on 2026-12-05: a dedicated server (89.124.78.143, 1 vCPU, 1 GB RAM, 10 GB disk, Ubuntu 24.04) with a 2 GB swap file, ufw (SSH, 80, 443), unattended security upgrades, the `deploy` user (key only; root and password login disabled), `.env.production` with secrets generated on the server, the image `sha-de01792` pulled from GHCR and the stack running at `https://sitdikhub.duckdns.org` (health `strict` 200, first backup written, about 250 MB of memory in use). SSH from Russian networks to the server times out, so administration goes through the owner's Moscow relay (`ProxyJump`); the site itself opens from a Russian network. Remaining: real Telegram sign-in, bot and Web Push (the owner enters the Telegram values), backup restore on the server, external uptime monitor.
+
+Original scope of part B: server preparation (firewall, SSH keys only, deployment user, automatic updates), deployment to `sitdikhub.duckdns.org`, real Telegram sign-in, bot and Web Push, accessibility from Russian networks, backup restore on the server, external uptime monitor. Phase 11 is complete only after part B.
 
 ## Phase 12 — Everyday usability
 

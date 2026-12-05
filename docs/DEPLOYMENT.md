@@ -132,6 +132,6 @@ The procedure is verified locally with `sh scripts/backup-restore-check.sh`: it 
 - Status: `dc ps`
 - Logs: `dc logs -f web worker` (add `backup`, `proxy` as needed)
 - One worker pass: `dc run --rm worker node dist/worker.mjs --once`
-- Memory per container: `docker stats --no-stream` (limits: db 256 MB, web 320 MB, worker 192 MB, backup 128 MB, proxy 96 MB)
+- Memory per container: `docker stats --no-stream` (limits: db 256 MB, web 320 MB, worker 192 MB, backup 128 MB, proxy 128 MB)
 - Database shell (owner role): `dc exec db psql -U familyhub_owner -d familyhub`
 - Response times (staging with the development login only, never production): `node scripts/perf-check.mjs <url>`
