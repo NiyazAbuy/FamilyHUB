@@ -3,6 +3,8 @@
 import { useFormatter, useTranslations } from "next-intl";
 import { useId, useState, type FormEvent } from "react";
 
+import { cn } from "cn";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -402,7 +404,17 @@ export function EventFormSheet({
               />
               <span className="text-sm font-medium">{t("form.allDayLabel")}</span>
             </label>
-            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,7.5rem)] gap-3">
+            {/* Date | time pairs; without times the two dates share the row
+                equally, or stack on narrow phones. */}
+            <div
+              className={cn(
+                // Fields line up at the bottom when one label wraps.
+                "grid gap-3 [&>div]:justify-end",
+                state.allDay
+                  ? "grid-cols-1 min-[400px]:grid-cols-2"
+                  : "grid-cols-[minmax(0,1fr)_minmax(0,7.5rem)]",
+              )}
+            >
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor={`${ids}-start-date`}>{t("form.startDateLabel")}</Label>
                 <Input
@@ -434,8 +446,14 @@ export function EventFormSheet({
               )}
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor={`${ids}-end-date`}>
-                  {t("form.endDateLabel")}{" "}
-                  <span className="font-normal text-muted-foreground">({tCommon("optional")})</span>
+                  {/* One inline run, so «(необязательно)» wraps as text instead
+                      of becoming a separate flex item of the label. */}
+                  <span>
+                    {t("form.endDateLabel")}{" "}
+                    <span className="font-normal text-muted-foreground">
+                      ({tCommon("optional")})
+                    </span>
+                  </span>
                 </Label>
                 <Input
                   id={`${ids}-end-date`}
