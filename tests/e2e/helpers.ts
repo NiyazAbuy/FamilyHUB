@@ -10,6 +10,8 @@ import {
 
 import ru from "../../messages/ru.json";
 
+import { E2E_SERVER_ENV } from "./server-env";
+
 // Unique per test, project, and run, so tests never share users or families.
 export function uniqueName(testInfo: TestInfo, label: string): string {
   const project = testInfo.project.name === "mobile-320" ? "m" : "d";
@@ -81,7 +83,9 @@ export function runWorkerOnce() {
       "src/worker/index.ts",
       "--once",
     ],
-    { stdio: "pipe", timeout: 60_000 },
+    // .env.local supplies DATABASE_URL locally (CI sets it); the rest matches
+    // the E2E server, which CI cannot read from a file.
+    { stdio: "pipe", timeout: 60_000, env: { ...process.env, ...E2E_SERVER_ENV } },
   );
 }
 
