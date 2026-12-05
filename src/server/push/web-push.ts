@@ -1,6 +1,8 @@
 import "server-only";
 
-import webpush from "web-push";
+// web-push 4 is an ES module without a default export; a namespace import
+// works under Next.js, tsx and the esbuild worker bundle alike.
+import * as webpush from "web-push";
 
 import { getServerEnv } from "@/server/env";
 

@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Runtime bundles from scripts/bundle-runtime.mjs.
+    "dist/**",
   ]),
 ]);
 

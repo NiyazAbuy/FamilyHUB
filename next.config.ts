@@ -36,6 +36,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // The Docker image runs the self-contained server from .next/standalone
+  // (docs/DEPLOYMENT.md); local `next start` and E2E keep the default output.
+  output: process.env.NEXT_OUTPUT_STANDALONE === "1" ? "standalone" : undefined,
   // Telegram profile photos are served through the image optimizer
   // (`/_next/image`), so the CSP above stays same-origin. Keep this list equal
   // to TELEGRAM_PHOTO_PATTERNS in src/lib/avatar.ts (checked by a unit test).
