@@ -78,6 +78,9 @@ const KNOWN_REASONS = [
   "DUPLICATE_NAME",
   "IDEMPOTENCY_KEY_REUSED",
   "ALREADY_IN_INVENTORY",
+  "ALREADY_RECORDED",
+  "NOTHING_TO_RECORD",
+  "NOT_PURCHASED",
 ] as const;
 type KnownReason = (typeof KNOWN_REASONS)[number];
 

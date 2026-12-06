@@ -109,6 +109,13 @@ History:
 
 Units: `pcs`, `kg`, `g`, `l`, `ml`, `pack`. Quantities are decimal strings (`"1.5"`, up to 3 decimals; a comma is accepted).
 
+### Prices and «Записать покупку» (2026-12)
+- List items carry `estimate` (active items: quantity × the last unit price paid for the same name, same unit), `price` and `recorded` (bought items). The list detail carries the family `currency`. Suggestions carry `lastPrice: { unitPrice, unit } | null`.
+- `PUT /shopping-items/:itemId/price` — `{ price: "89,90" | null }` for a bought item (`422 NOT_PURCHASED`, `422 ALREADY_RECORDED`). Never creates an expense.
+- `GET /shopping-lists/:listId/purchases` — bought items not yet recorded: `{ items, sum, priced }`.
+- `POST /shopping-lists/:listId/purchases/record` — `{ total, categoryId? }` with `Idempotency-Key`: one expense (date today, paid by the caller, comment = the list title; category «Продукты», created when missing, unless `categoryId` is given or `null`) and the purchases are linked to it. Nothing to record → `422 NOTHING_TO_RECORD`; a retry returns the same expense.
+- Renaming a bought item («Купил другое») renames its purchase record, so the price is remembered for what was actually bought.
+
 ## 5. Inventory (implemented in Phase 5)
 
 All mutations run in one transaction with row locks; operations that change quantities require `Idempotency-Key` (a repeat returns the original result with `replayed: true`; the same key for another action → `422 IDEMPOTENCY_KEY_REUSED`). Records of other families return `404`.

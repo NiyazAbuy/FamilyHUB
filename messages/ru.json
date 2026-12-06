@@ -265,7 +265,10 @@
       "LIST_EMPTY": "В списке нет позиций для шаблона.",
       "DUPLICATE_NAME": "Такое название уже есть.",
       "IDEMPOTENCY_KEY_REUSED": "Повторите действие ещё раз.",
-      "ALREADY_IN_INVENTORY": "Покупка уже добавлена в запасы. Измените запас в разделе «Запасы»."
+      "ALREADY_IN_INVENTORY": "Покупка уже добавлена в запасы. Измените запас в разделе «Запасы».",
+      "ALREADY_RECORDED": "Эта покупка уже записана в расходы.",
+      "NOTHING_TO_RECORD": "Всё купленное уже записано.",
+      "NOT_PURCHASED": "Товар ещё не отмечен купленным."
     },
     "conflict": "Кто-то из семьи уже изменил эти данные. Мы загрузили новую версию — проверьте и сохраните ещё раз.",
     "lists": {
@@ -316,7 +319,15 @@
       "toInventory": "В запасы",
       "toInventoryLabel": "Добавить «{name}» в запасы",
       "inInventory": "В запасах",
-      "switcherLabel": "Списки покупок"
+      "switcherLabel": "Списки покупок",
+      "estimateTotal": "Примерно {total}",
+      "estimateKnown": "цены известны для {known} из {count}",
+      "estimateItem": "≈ {price}",
+      "cartTitle": "В корзине · {count}",
+      "cartHint": "Впишите цены, если есть время, или сразу запишите покупку суммой чека.",
+      "priceLabel": "Цена: {name}",
+      "pricePlaceholder": "Цена",
+      "recordButton": "Записать покупку"
     },
     "add": {
       "nameLabel": "Что купить",
@@ -334,7 +345,8 @@
       "submitLabel": "Добавить в список",
       "preview": "Будет добавлено",
       "addedMany": "{count, plural, one {Добавлена # позиция.} few {Добавлено # позиции.} many {Добавлено # позиций.} other {Добавлено # позиции.}}",
-      "skippedMany": "Уже в списке: {names}."
+      "skippedMany": "Уже в списке: {names}.",
+      "lastPrice": "{price} ₽"
     },
     "item": {
       "title": "Позиция",
@@ -396,6 +408,21 @@
       "catalog": "Каталог",
       "history": "История покупок",
       "back": "Покупки"
+    },
+    "record": {
+      "title": "Записать покупку",
+      "sumByItems": "Сумма по товарам: {sum} ({priced} из {count} с ценой)",
+      "noPrices": "Цены не вписаны — введите итог чека.",
+      "noPrice": "без цены",
+      "totalLabel": "Итог чека",
+      "totalPlaceholder": "Например, 1 240",
+      "categoryLabel": "Категория расхода",
+      "groceries": "Продукты",
+      "noCategory": "Без категории",
+      "submit": "Записать в расходы",
+      "submitting": "Записываем…",
+      "done": "Покупка записана в расходы: {total}.",
+      "loading": "Считаем купленное…"
     }
   },
   "Inventory": {

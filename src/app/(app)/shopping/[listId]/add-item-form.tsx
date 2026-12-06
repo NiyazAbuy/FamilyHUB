@@ -314,8 +314,14 @@ export function AddItemForm({
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-full border bg-background px-3 text-sm whitespace-nowrap outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 {suggestion.name}
-                {suggestion.productId && (
-                  <span className="text-xs text-muted-foreground">· {t("fromCatalog")}</span>
+                {suggestion.lastPrice ? (
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    · {t("lastPrice", { price: suggestion.lastPrice.unitPrice.replace(".", ",") })}
+                  </span>
+                ) : (
+                  suggestion.productId && (
+                    <span className="text-xs text-muted-foreground">· {t("fromCatalog")}</span>
+                  )
                 )}
               </button>
             </li>

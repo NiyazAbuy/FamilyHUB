@@ -290,6 +290,7 @@ export async function getShoppingList(db: DbExecutor, userId: string, listId: st
     db,
     items.filter((item) => item.status === "PURCHASED").map((item) => item.id),
   );
+  const family = await requireFamilyMembership(db, userId, list.familyId);
   const memory = await loadPriceMemory(db, list.familyId);
   const bought = items.filter((item) => item.status === "PURCHASED").map((item) => item.id);
   const purchases = bought.length
@@ -312,6 +313,7 @@ export async function getShoppingList(db: DbExecutor, userId: string, listId: st
   return {
     list: toListDto(list),
     familyId: list.familyId,
+    currency: family.defaultCurrency,
     items: items.map((item) => {
       const dto = toItemDto(item, stocked.has(item.id));
       if (item.status === "ACTIVE") {

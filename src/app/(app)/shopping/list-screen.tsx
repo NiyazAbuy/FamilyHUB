@@ -21,6 +21,7 @@ export function ShoppingListScreen({ data }: { data: Awaited<ReturnType<typeof l
     <ShoppingListView
       key={detail.list.id}
       familyId={detail.familyId}
+      currency={detail.currency}
       initialList={detail.list}
       initialItems={detail.items}
       initialCategories={categories}

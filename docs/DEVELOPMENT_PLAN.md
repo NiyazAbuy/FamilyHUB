@@ -526,6 +526,14 @@ Implemented: migrations `0018_product_barcodes`, `0019_product_barcodes_updated_
 
 Known limitations: no scanning in the shopping list, no QR codes or receipts; Open Food Facts knows fewer Russian products and almost no household goods; no torch control; the price is not remembered for the next purchase.
 
+## Phase 15 — Prices in shopping (owner request, approved 2026-12-06)
+
+Design: `docs/superpowers/specs/2026-12-06-shopping-prices-design.md`. Owner decisions: Open Food Facts off (barcodes only from the family memory); prices both per item and as one receipt total; purchases go to «Продукты»; the rule on expenses (CLAUDE.md §3, PRD FR-FIN-05) now reads «only from amounts the user confirmed». Receipt QR scanning is not wanted.
+
+Implemented: migration `0020_purchase_expense`; `price-memory.ts` (last unit price per name, estimates), `purchases.service.ts` (price, unrecorded purchases, «Записать покупку»), `ensureGroceriesCategory` (also the stock-in default), list items with `estimate`/`price`/`recorded`, suggestions with `lastPrice`; UI: estimate line, «≈» per item, «В корзине» with price fields, «Записать покупку» sheet. Tests: `tests/integration/shopping-prices.test.ts`, shopping E2E.
+
+Known limitations: the price memory matches by name (case, spaces, «ё» ignored), not by product or shop; the suggestion price is shown in rubles; changing a recorded purchase means editing the expense in «Финансы».
+
 ## Phase gate
 
 After each phase, Claude Code must report in Russian:

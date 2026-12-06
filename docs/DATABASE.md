@@ -144,7 +144,8 @@ Migrations `0002_shopping` and `0003_shopping_updated_at`. Every table below has
 - `name text NOT NULL` — snapshot, so history survives later edits
 - `purchased_by uuid FK users`, `purchased_at timestamptz NOT NULL`
 - `quantity numeric(12,3) NULL`, `unit text NULL`
-- `total_price numeric(14,2) NULL`, `currency char(3) NULL` — optional informational metadata only (not used by the UI yet)
+- `total_price numeric(14,2) NULL`, `currency char(3) NULL` — the price paid for this line, entered in the basket (2026-12); the last priced purchase of a name is the price memory for estimates and suggestions
+- `expense_id uuid NULL` — composite FK to `expenses`; set by «Записать покупку» (migration `0020_purchase_expense`). A recorded purchase's price can no longer be changed.
 - `idempotency_key text NOT NULL`, unique `(family_id, idempotency_key)`
 - `cancelled_at`, `cancelled_by` — set when a purchase is undone ("Вернуть в список"); cancelled records are hidden from history
 - Unique `(shopping_item_id) WHERE cancelled_at IS NULL` — at most one effective purchase per item.

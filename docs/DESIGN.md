@@ -108,6 +108,11 @@ Empty blocks are hidden; with nothing at all, «Всё спокойно». Phone
 - Support product search and free-text entries.
 - Target: no more than two simple actions after opening the add flow.
 
+### Prices and «Записать покупку» (2026-12, owner decision)
+- Suggestions in the add field show the last price paid («Кефир · 99,95 ₽»). Active items show «≈ 180 ₽», and above the list «Примерно 1 240 ₽ · цены известны для 8 из 10».
+- A bought item moves to «В корзине · N» (not to «Куплено и отменено»): a price field (optional, saved on leaving the field), «Вернуть в список», and the name opens the item sheet — renaming there is «Купил другое».
+- «Записать покупку» (in the basket header) opens a sheet with the bought items and their prices, «Сумма по товарам: …», «Итог чека» (prefilled with that sum, or empty), «Категория расхода» («Продукты» by default). Saving records one expense; the items move to «Куплено и отменено». Marking «Куплено» alone never creates an expense.
+
 ### Mark as purchased
 - Provide a quick “Куплено” action.
 - If inventory tracking is enabled, offer actual quantity and optional lot/expiration details.

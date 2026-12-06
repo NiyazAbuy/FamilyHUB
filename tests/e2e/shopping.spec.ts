@@ -44,7 +44,8 @@ test.describe("Shopping", () => {
     await expect(purchaseButton(page, "Молоко")).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Продукты\s*1$/);
 
-    await page.getByText("Куплено и отменено · 1").click();
+    // Bought items wait in the basket until the purchase is recorded.
+    await expect(page.getByRole("heading", { name: "В корзине · 1" })).toBeVisible();
     await page.getByRole("button", { name: "Вернуть «Молоко» в список" }).click();
     await expect(purchaseButton(page, "Молоко")).toBeVisible();
 
@@ -101,7 +102,7 @@ test.describe("Shopping", () => {
     // Bob buys; Alice sees it move to the purchased section.
     await purchaseButton(bob, "Яблоки").click();
     await expect(purchaseButton(alice, "Яблоки")).toHaveCount(0, { timeout: 10_000 });
-    await expect(alice.getByText("Куплено и отменено · 1")).toBeVisible();
+    await expect(alice.getByRole("heading", { name: "В корзине · 1" })).toBeVisible();
 
     await alice.context().close();
     await bob.context().close();
@@ -230,5 +231,49 @@ test.describe("Shopping", () => {
 
     await alice.context().close();
     await mallory.context().close();
+  });
+});
+
+test.describe("Prices in shopping", () => {
+  const l = ru.Shopping.list;
+  const r = ru.Shopping.record;
+
+  test("a bought item's price is remembered and the purchase is recorded once", async ({
+    page,
+  }, testInfo) => {
+    await devLogin(page, uniqueName(testInfo, "Анна"));
+    await createFamilyViaUi(page, uniqueName(testInfo, "Семья"));
+    await createList(page, "Продукты");
+    await addItem(page, "Молоко");
+    await addItem(page, "Хлеб");
+
+    await purchaseButton(page, "Молоко").click();
+    await purchaseButton(page, "Хлеб").click();
+    await expect(
+      page.getByRole("heading", { name: l.cartTitle.replace("{count}", "2") }),
+    ).toBeVisible();
+    const milkPrice = page.getByLabel(l.priceLabel.replace("{name}", "Молоко"));
+    await milkPrice.fill("90");
+    await milkPrice.press("Enter");
+
+    await page.getByRole("button", { name: l.recordButton }).click();
+    const sheet = page.getByRole("dialog", { name: r.title });
+    await expect(sheet.getByText(/Сумма по товарам: 90/)).toBeVisible();
+    await expect(sheet.getByLabel(r.totalLabel)).toHaveValue("90");
+    await expect(sheet.getByLabel(r.categoryLabel).locator("option:checked")).toHaveText(
+      r.groceries,
+    );
+    await sheet.getByLabel(r.totalLabel).fill("150");
+    await sheet.getByRole("button", { name: r.submit }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByText(/Покупка записана в расходы: 150/)).toBeVisible();
+    await expect(page.getByRole("button", { name: l.recordButton })).toHaveCount(0);
+
+    // The same item next time shows the remembered price.
+    await addItem(page, "Молоко", "2");
+    await expect(page.getByText(/Примерно 180/)).toBeVisible();
+
+    await page.goto("/finance");
+    await expect(page.getByText(/150/).first()).toBeVisible();
   });
 });
