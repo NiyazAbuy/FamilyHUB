@@ -8,9 +8,11 @@ const isDev = process.env.NODE_ENV === "development";
 // Content Security Policy. Everything is same-origin: no third-party scripts,
 // images, or frames. Inline scripts are needed by Next.js (hydration data)
 // and the theme script; React's dev tooling also needs eval in development.
+// 'wasm-unsafe-eval' lets the barcode scanner compile its WebAssembly, served
+// from /vendor/zxing/ (JavaScript eval stays forbidden).
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
@@ -31,7 +33,8 @@ const securityHeaders = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    // The camera only for this site (barcode scanner).
+    value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=()",
   },
 ];
 

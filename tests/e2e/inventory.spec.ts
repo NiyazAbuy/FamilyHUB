@@ -166,3 +166,22 @@ test.describe("Inventory", () => {
     await mallory.context().close();
   });
 });
+
+test.describe("Barcode scanner prerequisites", () => {
+  test("security headers allow WebAssembly and the camera for this site only", async ({
+    request,
+  }) => {
+    const response = await request.get("/login");
+    const csp = response.headers()["content-security-policy"] ?? "";
+    expect(csp).toContain("'wasm-unsafe-eval'");
+    expect(csp).not.toMatch(/'unsafe-eval'/);
+    const permissions = response.headers()["permissions-policy"] ?? "";
+    expect(permissions).toContain("camera=(self)");
+    expect(permissions).toContain("microphone=()");
+
+    // The recognition engine is served from our own origin.
+    const wasm = await request.get("/vendor/zxing/zxing_reader.wasm");
+    expect(wasm.status()).toBe(200);
+    expect(wasm.headers()["content-type"]).toContain("application/wasm");
+  });
+});

@@ -18,4 +18,6 @@ export const E2E_SERVER_ENV: Record<string, string> = {
   VAPID_PUBLIC_KEY: "",
   VAPID_PRIVATE_KEY: "",
   VAPID_SUBJECT: "",
+  // No requests to Open Food Facts from tests.
+  OPEN_FOOD_FACTS_ENABLED: "false",
 };

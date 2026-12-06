@@ -233,6 +233,8 @@ test.describe("access-control audit", () => {
       invitationId,
       userId,
       wishlistId,
+      // A valid barcode: the lookup must still refuse other families.
+      code: "4601234567890",
     };
     const resolve = (pattern: string) =>
       pattern.replace(/\[([^\]]+)\]/g, (_match, name: string) => {

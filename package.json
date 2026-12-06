@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copy-zxing-wasm.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-zxing-wasm.mjs",
     "build": "next build",
     "start": "next start",
     "worker": "tsx --conditions=react-server --env-file-if-exists=.env.local src/worker/index.ts",
@@ -28,6 +30,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "barcode-detector": "^3.2.5",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "drizzle-orm": "^0.45.4",
