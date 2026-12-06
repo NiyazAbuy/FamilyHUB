@@ -1,6 +1,6 @@
 # Wishlists — design
 
-Status: draft for owner approval (2026-12-06).
+Status: approved by the owner (2026-12-06); the section is named «Вишлист».
 Source: owner idea 11 from the 2026-12 improvement review, refined in conversation.
 
 ## 1. Intent
@@ -22,7 +22,7 @@ Reference for structure (not for visual style): ohmywishes.com — a grid of car
 - One photo per wish.
 - «Я подарю»: any other member can reserve a wish. Other members see the reservation, so nobody buys the same thing twice. **The owner of the list never sees reservations** on their own list — the surprise is kept.
 - In a list kept for someone without an account (a child), reservations are visible to everyone: that person does not use the app.
-- The section is «Желания» under «Ещё»; chips switch between people; cards two per row on phones, more on wider screens.
+- The section is «Вишлист» (owner decision; not «Желания») under «Ещё»; chips switch between people; cards two per row on phones, more on wider screens.
 - Photos are re-encoded before storage, which removes hidden metadata such as GPS location.
 
 ## 4. Goals, non-goals, anti-goals
@@ -139,7 +139,7 @@ Expected size: ~100–150 KB full + ~20–30 KB thumb per wish.
 
 ### 7.6 Screens
 
-- Navigation: «Желания» (icon `Gift`) in `MORE_NAV`, so it appears in «Ещё» on phones and in the desktop sidebar.
+- Navigation: «Вишлист» (icon `Gift`) in `MORE_NAV`, so it appears in «Ещё» on phones and in the desktop sidebar.
 - `/wishlists` opens the current user's list; `/wishlists/[wishlistId]` shows any list.
 - Top: chips — «Мои» first, then other members (avatar + name), then person lists; «⋯» menu: «Список для ребёнка» (create), and for a person list «Переименовать», «Удалить».
 - Body: «＋ Добавить» (own list or person list); grid of cards — photo (thumb, 4:5, `object-cover`, rounded like other cards; a neutral placeholder with an icon when there is no photo), name (two lines max), price. Non-owners see a badge on reserved cards: «Подарю я» or «Подарит Анна».
@@ -160,7 +160,7 @@ Expected size: ~100–150 KB full + ~20–30 KB thumb per wish.
 
 ### 7.8 Documentation to update
 
-`docs/DATABASE.md` (new tables), `docs/API.md` (endpoints), `docs/ARCHITECTURE.md` §9.1 (photos in PostgreSQL, sharp, sizes, backup impact), `docs/DESIGN.md` (routes, «Желания» screen, permissions), `DESIGN.md` (wish card, photo area components), `docs/DEVELOPMENT_PLAN.md` (new phase entry), `.superdesign/init/` (new components and route).
+`docs/DATABASE.md` (new tables), `docs/API.md` (endpoints), `docs/ARCHITECTURE.md` §9.1 (photos in PostgreSQL, sharp, sizes, backup impact), `docs/DESIGN.md` (routes, «Вишлист» screen, permissions), `DESIGN.md` (wish card, photo area components), `docs/DEVELOPMENT_PLAN.md` (new phase entry), `.superdesign/init/` (new components and route).
 
 ## 8. Left to the builder
 
