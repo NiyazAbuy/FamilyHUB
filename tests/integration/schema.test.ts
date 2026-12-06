@@ -1,7 +1,14 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
-import { families, users } from "@/server/db/schema";
+import {
+  families,
+  users,
+  wishlistItemImages,
+  wishlistItems,
+  wishlistReservations,
+  wishlists,
+} from "@/server/db/schema";
 import { createFamilyWithCreator } from "@/server/repositories/families.repository";
 
 import { createTestUser, setupTestDatabase } from "./setup-db";
@@ -58,6 +65,10 @@ describe("migrations", () => {
       "user_sessions",
       "user_settings",
       "users",
+      "wishlist_item_images",
+      "wishlist_items",
+      "wishlist_reservations",
+      "wishlists",
     ]);
   });
 
@@ -135,6 +146,89 @@ describe("integrity constraints", () => {
         defaultCurrency: "RUB",
         createdBy: user.id,
       }),
+    ).rejects.toThrow();
+  });
+});
+
+describe("wishlist constraints", () => {
+  async function familyWithMember() {
+    const user = await createTestUser(db);
+    const family = await createFamilyWithCreator(db, {
+      name: "Семья",
+      timezone: "Europe/Moscow",
+      defaultCurrency: "RUB",
+      createdBy: user.id,
+    });
+    return { user, family };
+  }
+
+  it("require exactly one of a member owner and a person name", async () => {
+    const { user, family } = await familyWithMember();
+    const base = { familyId: family.id, createdBy: user.id };
+
+    await expect(
+      db.insert(wishlists).values({ ...base, ownerUserId: user.id, personName: "Сын" }),
+    ).rejects.toThrow();
+    await expect(db.insert(wishlists).values(base)).rejects.toThrow();
+  });
+
+  it("keep one active list per member and per person name", async () => {
+    const { user, family } = await familyWithMember();
+    const base = { familyId: family.id, createdBy: user.id };
+    await db.insert(wishlists).values({ ...base, ownerUserId: user.id });
+    await db.insert(wishlists).values({ ...base, personName: "Сын" });
+
+    await expect(db.insert(wishlists).values({ ...base, ownerUserId: user.id })).rejects.toThrow();
+    await expect(db.insert(wishlists).values({ ...base, personName: "сын" })).rejects.toThrow();
+  });
+
+  it("store one photo per wish and drop photo and reservation with the wish", async () => {
+    const { user, family } = await familyWithMember();
+    const [list] = await db
+      .insert(wishlists)
+      .values({ familyId: family.id, createdBy: user.id, personName: "Сын" })
+      .returning();
+    const [item] = await db
+      .insert(wishlistItems)
+      .values({ familyId: family.id, wishlistId: list!.id, title: "Мяч", createdBy: user.id })
+      .returning();
+    const image = {
+      itemId: item!.id,
+      familyId: family.id,
+      imageId: crypto.randomUUID(),
+      full: Buffer.from([1, 2, 3]),
+      thumb: Buffer.from([1]),
+      width: 10,
+      height: 10,
+      fullBytes: 3,
+      thumbBytes: 1,
+      createdBy: user.id,
+    };
+    await db.insert(wishlistItemImages).values(image);
+    await db
+      .insert(wishlistReservations)
+      .values({ itemId: item!.id, familyId: family.id, userId: user.id });
+
+    await expect(
+      db.insert(wishlistItemImages).values({ ...image, imageId: crypto.randomUUID() }),
+    ).rejects.toThrow();
+
+    await db.delete(wishlistItems).where(eq(wishlistItems.id, item!.id));
+    expect(await db.select().from(wishlistItemImages)).toHaveLength(0);
+    expect(await db.select().from(wishlistReservations)).toHaveLength(0);
+  });
+
+  it("reject a price without a currency and a negative price", async () => {
+    const { user, family } = await familyWithMember();
+    const [list] = await db
+      .insert(wishlists)
+      .values({ familyId: family.id, createdBy: user.id, ownerUserId: user.id })
+      .returning();
+    const base = { familyId: family.id, wishlistId: list!.id, title: "Книга", createdBy: user.id };
+
+    await expect(db.insert(wishlistItems).values({ ...base, price: "500" })).rejects.toThrow();
+    await expect(
+      db.insert(wishlistItems).values({ ...base, price: "-1", currency: "RUB" }),
     ).rejects.toThrow();
   });
 });

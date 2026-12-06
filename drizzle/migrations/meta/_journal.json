@@ -113,6 +113,20 @@
       "when": 1796261335298,
       "tag": "0015_notifications_until_done",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796538758051,
+      "tag": "0016_wishlists",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796538761745,
+      "tag": "0017_wishlists_updated_at",
+      "breakpoints": true
     }
   ]
 }

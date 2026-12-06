@@ -8,3 +8,4 @@ export * from "./channels";
 export * from "./finance";
 export * from "./notes";
 export * from "./system";
+export * from "./wishlists";
