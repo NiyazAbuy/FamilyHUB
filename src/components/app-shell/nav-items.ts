@@ -1,5 +1,6 @@
 import {
   CalendarCheck,
+  Gift,
   History,
   Sun,
   NotebookPen,
@@ -16,6 +17,7 @@ export type NavKey =
   | "home"
   | "shopping"
   | "plan"
+  | "wishlist"
   | "inventory"
   | "finance"
   | "notes"
@@ -42,6 +44,7 @@ export const PRIMARY_NAV: readonly NavItem[] = [
 
 // Grouped under "Ещё" on mobile.
 export const MORE_NAV: readonly NavItem[] = [
+  { key: "wishlist", href: "/wishlists", icon: Gift },
   { key: "inventory", href: "/inventory", icon: Package },
   { key: "finance", href: "/finance", icon: Wallet },
   { key: "notes", href: "/notes", icon: NotebookPen },

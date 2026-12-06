@@ -18,6 +18,8 @@ export class ApiClientError extends Error {
 type RequestOptions = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
+  // A file sent as the raw request body with its own content type (photos).
+  file?: Blob;
   // Sent as the Idempotency-Key header; reuse the same key when retrying.
   idempotencyKey?: string;
 };
@@ -30,6 +32,7 @@ export async function apiRequestWithMeta<T, TMeta = Record<string, unknown>>(
 ): Promise<{ data: T; meta: TMeta }> {
   const headers: Record<string, string> = {};
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
+  if (options.file) headers["Content-Type"] = options.file.type || "application/octet-stream";
   if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
 
   let response: Response;
@@ -37,7 +40,7 @@ export async function apiRequestWithMeta<T, TMeta = Record<string, unknown>>(
     response = await fetch(`/api/v1${path}`, {
       method: options.method ?? "GET",
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body: options.file ?? (options.body === undefined ? undefined : JSON.stringify(options.body)),
       credentials: "same-origin",
       cache: "no-store",
     });

@@ -63,6 +63,7 @@ describe("navigation", () => {
     // Главная · Покупки · ＋ · План · Ещё
     expect(PRIMARY_NAV.map((item) => item.key)).toEqual(["home", "shopping", "plan"]);
     expect(MORE_NAV.map((item) => item.key)).toEqual([
+      "wishlist",
       "inventory",
       "finance",
       "notes",

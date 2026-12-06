@@ -38,6 +38,7 @@ Bottom navigation (Phase 12):
 5. Ещё
 
 The “Ещё” section (tiles in two columns) contains:
+- Вишлист
 - Запасы
 - Финансы
 - Заметки
