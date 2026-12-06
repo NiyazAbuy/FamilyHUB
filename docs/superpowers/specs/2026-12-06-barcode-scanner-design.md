@@ -1,6 +1,6 @@
 # Barcode scanner for inventory — design
 
-Status: draft for owner approval (2026-12-06).
+Status: approved by the owner (2026-12-06).
 Source: owner idea 9 («Сканер штрихкодов для запасов»), refined in conversation.
 
 ## 1. Intent
