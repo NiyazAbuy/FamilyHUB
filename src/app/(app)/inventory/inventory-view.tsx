@@ -1,17 +1,27 @@
 "use client";
 
-import { CalendarClock, ChevronRight, Package, Plus, Search, ShoppingCart } from "lucide-react";
+import {
+  CalendarClock,
+  ChevronRight,
+  Package,
+  Plus,
+  ScanBarcode,
+  Search,
+  ShoppingCart,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 
+import { BarcodeScannerSheet } from "@/components/inventory/barcode-scanner";
 import { useFamilyEvents } from "@/components/realtime/use-family-events";
 import { EmptyState } from "@/components/shared/states";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { apiRequest, errorCodeOf } from "@/lib/api/client";
 import { compareQuantities, subtractQuantities } from "@/lib/inventory";
+import type { BarcodeLookupDto } from "@/server/services/barcodes.service";
 import type { StockItemDto } from "@/server/services/inventory.service";
 
 import { ErrorText, useErrorMessage, useQuantityFormatter } from "../shopping/shopping-shared";
@@ -42,6 +52,9 @@ export function InventoryView({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [stockInOpen, setStockInOpen] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
+  // An unknown code from the search scanner opens «Добавить в запасы» with it.
+  const [scanned, setScanned] = useState<BarcodeLookupDto | null>(null);
   const [restocking, setRestocking] = useState<StockItemDto | null>(null);
 
   const refresh = useCallback(
@@ -56,6 +69,24 @@ export function InventoryView({
     },
     [familyId, query, errorMessage],
   );
+
+  // A known product opens its page (for «Использовать»); an unknown one opens
+  // «Добавить в запасы» with the code and the suggested name.
+  async function findScanned(code: string) {
+    setScannerOpen(false);
+    try {
+      const found = await apiRequest<BarcodeLookupDto>(`/families/${familyId}/barcodes/${code}`);
+      if (found.product) {
+        router.push(`/inventory/${found.product.id}`);
+        return;
+      }
+      setNotice(t("scanNotFound"));
+      setScanned(found);
+      setStockInOpen(true);
+    } catch (err) {
+      setError(errorMessage(errorCodeOf(err), null));
+    }
+  }
 
   // Search as the user types, with a short delay.
   useEffect(() => {
@@ -98,8 +129,18 @@ export function InventoryView({
           placeholder={t("searchPlaceholder")}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          className="h-11 pl-9 text-base md:text-sm"
+          className="h-11 pr-12 pl-9 text-base md:text-sm"
         />
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={t("scanSearch")}
+          onClick={() => setScannerOpen(true)}
+          className="absolute top-0 right-0"
+        >
+          <ScanBarcode aria-hidden />
+        </Button>
       </div>
 
       <ErrorText message={error} />
@@ -151,10 +192,21 @@ export function InventoryView({
         </ul>
       )}
 
+      <BarcodeScannerSheet
+        open={scannerOpen}
+        onOpenChange={setScannerOpen}
+        onDetected={(code) => void findScanned(code)}
+      />
+
       <StockInSheet
+        key={scanned?.code ?? "manual"}
         open={stockInOpen}
-        onOpenChange={setStockInOpen}
+        onOpenChange={(open) => {
+          setStockInOpen(open);
+          if (!open) setScanned(null);
+        }}
         familyId={familyId}
+        scanned={scanned ?? undefined}
         onDone={(productId) => {
           setNotice(t("stockIn.done"));
           router.push(`/inventory/${productId}`);

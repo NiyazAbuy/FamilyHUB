@@ -185,3 +185,73 @@ test.describe("Barcode scanner prerequisites", () => {
     expect(wasm.headers()["content-type"]).toContain("application/wasm");
   });
 });
+
+test.describe("Barcode scanner", () => {
+  const CODE = "4601234567890";
+  const s = ru.Inventory.stockIn;
+  const sc = ru.Inventory.scanner;
+
+  // The test browser has no camera: the digits are typed into the scanner.
+  async function scan(page: Page, code: string) {
+    const scanner = page.getByRole("dialog", { name: sc.title });
+    await expect(scanner).toBeVisible();
+    await scanner.getByLabel(sc.manualLabel).fill(code);
+    await scanner.getByRole("button", { name: sc.manualSubmit }).click();
+    return scanner;
+  }
+
+  test("a scanned code is remembered and a price becomes an expense", async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    await signUp(page, testInfo);
+    const familyId = await familyIdOf(page.request);
+    const category = await page.request.post(`/api/v1/families/${familyId}/expense-categories`, {
+      data: { name: "Продукты" },
+      headers: originHeaders(baseURL),
+    });
+    expect(category.ok()).toBe(true);
+
+    await page.goto("/inventory");
+    await page.getByRole("button", { name: ru.Inventory.addStock }).click();
+    const dialog = page.getByRole("dialog", { name: s.title });
+    await dialog.getByRole("button", { name: s.scan }).click();
+
+    // Letters are refused with a clear message.
+    const scanner = await scan(page, "46012A");
+    await expect(scanner.getByText(sc.manualInvalid)).toBeVisible();
+    await scan(page, CODE);
+    await expect(scanner).toBeHidden();
+    await expect(dialog.getByText(s.barcodeNew)).toBeVisible();
+    await expect(dialog.getByText(s.barcode.replace("{code}", CODE))).toBeVisible();
+
+    await dialog.getByLabel(s.productLabel).fill("Молоко");
+    await dialog.getByLabel(s.quantityLabel).fill("2");
+    await dialog.getByLabel(s.unitLabel).selectOption({ label: "шт" });
+    await dialog.getByLabel(s.priceLabel).fill("189,90");
+    await expect(dialog.getByLabel(s.categoryLabel).locator("option:checked")).toHaveText(
+      "Продукты",
+    );
+    await expect(dialog.getByText(s.priceHint)).toBeVisible();
+    await dialog.getByRole("button", { name: s.submit }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Молоко" })).toBeVisible();
+
+    await page.goto("/finance");
+    await expect(page.getByText(/189,9/).first()).toBeVisible();
+
+    // The same code fills the product next time.
+    await page.goto("/inventory");
+    await page.getByRole("button", { name: ru.Inventory.addStock }).click();
+    await dialog.getByRole("button", { name: s.scan }).click();
+    await scan(page, CODE);
+    await expect(dialog.getByText(s.barcodeKnown)).toBeVisible();
+    await expect(dialog.getByLabel(s.productLabel)).toHaveValue("Молоко");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+
+    // Scanning from the search opens the product.
+    await page.getByRole("button", { name: ru.Inventory.scanSearch }).click();
+    await scan(page, CODE);
+    await expect(page.getByRole("heading", { level: 1, name: "Молоко" })).toBeVisible();
+  });
+});
