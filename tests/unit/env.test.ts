@@ -26,6 +26,7 @@ describe("parseServerEnv", () => {
       DATABASE_URL,
       AUTH_SECRET,
       ENABLE_DEV_LOGIN: false,
+      OPEN_FOOD_FACTS_ENABLED: true,
     });
   });
 

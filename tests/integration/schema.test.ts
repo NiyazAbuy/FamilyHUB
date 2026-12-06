@@ -282,24 +282,20 @@ describe("product barcode constraints", () => {
   it("accept digits only", async () => {
     const { user, family, product } = await productOf("Хлеб");
     await expect(
-      db
-        .insert(productBarcodes)
-        .values({
-          familyId: family.id,
-          productId: product.id,
-          code: "46ABC67890",
-          createdBy: user.id,
-        }),
+      db.insert(productBarcodes).values({
+        familyId: family.id,
+        productId: product.id,
+        code: "46ABC67890",
+        createdBy: user.id,
+      }),
     ).rejects.toThrow();
     await expect(
-      db
-        .insert(productBarcodes)
-        .values({
-          familyId: family.id,
-          productId: product.id,
-          code: "123456789012345",
-          createdBy: user.id,
-        }),
+      db.insert(productBarcodes).values({
+        familyId: family.id,
+        productId: product.id,
+        code: "123456789012345",
+        createdBy: user.id,
+      }),
     ).rejects.toThrow();
   });
 });
