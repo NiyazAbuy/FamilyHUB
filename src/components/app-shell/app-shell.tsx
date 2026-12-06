@@ -1,3 +1,6 @@
+import { ToastProvider } from "@/components/shared/undo-toast";
+
+import { KeyboardWatcher } from "./keyboard-watcher";
 import { Leaf } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -107,65 +110,68 @@ export async function AppShell({
 
   return (
     <QuickAddProvider>
-      <div className="flex min-h-dvh flex-1">
-        <a
-          href="#main"
-          className="sr-only z-50 rounded-lg bg-primary px-4 py-3 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
-        >
-          {t("skipToContent")}
-        </a>
-
-        <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-5 border-r border-sidebar-border bg-sidebar p-3 text-sidebar-foreground md:flex">
-          <div className="flex items-center justify-between gap-2">
-            <BrandLink />
-            <Suspense fallback={<SkeletonBlock className="size-11 rounded-full" />}>
-              <ShellBell />
-            </Suspense>
-          </div>
-          <Suspense fallback={<SkeletonBlock className="h-14" />}>
-            <ShellFamily className="px-1" />
-          </Suspense>
-          <Suspense fallback={<SkeletonBlock className="h-11" />}>
-            <QuickAddSidebarButton />
-          </Suspense>
-          <Suspense fallback={<SidebarNavView pathname="" />}>
-            <SidebarNav />
-          </Suspense>
-          <div className="border-t border-sidebar-border pt-3">
-            <Suspense fallback={<SkeletonBlock className="h-13" />}>
-              <SidebarAccount />
-            </Suspense>
-          </div>
-        </aside>
-
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex items-center gap-2 border-b bg-background/95 px-3 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] backdrop-blur supports-[backdrop-filter]:bg-background/85 md:hidden">
-            <BrandLink compact />
-            <Suspense fallback={<SkeletonBlock className="h-9 flex-1" />}>
-              <ShellFamily className="flex-1" compact />
-            </Suspense>
-            <Suspense fallback={<SkeletonBlock className="size-9 rounded-full" />}>
-              <ShellBell />
-            </Suspense>
-            <Suspense fallback={<SkeletonBlock className="size-9 rounded-full" />}>
-              <HeaderAccount />
-            </Suspense>
-          </header>
-
-          <main
-            id="main"
-            tabIndex={-1}
-            className="flex flex-1 flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] outline-none md:pb-0"
+      <ToastProvider>
+        <KeyboardWatcher />
+        <div className="flex min-h-dvh flex-1">
+          <a
+            href="#main"
+            className="sr-only z-50 rounded-lg bg-primary px-4 py-3 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
           >
-            {children}
-          </main>
-        </div>
+            {t("skipToContent")}
+          </a>
 
-        <Suspense fallback={<MobileNavView pathname="" />}>
-          <MobileNav />
-        </Suspense>
-        {quickAdd && <Suspense fallback={null}>{quickAdd}</Suspense>}
-      </div>
+          <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-5 border-r border-sidebar-border bg-sidebar p-3 text-sidebar-foreground md:flex">
+            <div className="flex items-center justify-between gap-2">
+              <BrandLink />
+              <Suspense fallback={<SkeletonBlock className="size-11 rounded-full" />}>
+                <ShellBell />
+              </Suspense>
+            </div>
+            <Suspense fallback={<SkeletonBlock className="h-14" />}>
+              <ShellFamily className="px-1" />
+            </Suspense>
+            <Suspense fallback={<SkeletonBlock className="h-11" />}>
+              <QuickAddSidebarButton />
+            </Suspense>
+            <Suspense fallback={<SidebarNavView pathname="" />}>
+              <SidebarNav />
+            </Suspense>
+            <div className="border-t border-sidebar-border pt-3">
+              <Suspense fallback={<SkeletonBlock className="h-13" />}>
+                <SidebarAccount />
+              </Suspense>
+            </div>
+          </aside>
+
+          <div className="flex min-w-0 flex-1 flex-col">
+            <header className="sticky top-0 z-30 flex items-center gap-2 border-b bg-background/95 px-3 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] backdrop-blur supports-[backdrop-filter]:bg-background/85 md:hidden">
+              <BrandLink compact />
+              <Suspense fallback={<SkeletonBlock className="h-9 flex-1" />}>
+                <ShellFamily className="flex-1" compact />
+              </Suspense>
+              <Suspense fallback={<SkeletonBlock className="size-9 rounded-full" />}>
+                <ShellBell />
+              </Suspense>
+              <Suspense fallback={<SkeletonBlock className="size-9 rounded-full" />}>
+                <HeaderAccount />
+              </Suspense>
+            </header>
+
+            <main
+              id="main"
+              tabIndex={-1}
+              className="flex flex-1 flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] outline-none md:pb-0"
+            >
+              {children}
+            </main>
+          </div>
+
+          <Suspense fallback={<MobileNavView pathname="" />}>
+            <MobileNav />
+          </Suspense>
+          {quickAdd && <Suspense fallback={null}>{quickAdd}</Suspense>}
+        </div>
+      </ToastProvider>
     </QuickAddProvider>
   );
 }

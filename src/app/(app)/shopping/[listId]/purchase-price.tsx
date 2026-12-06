@@ -39,12 +39,15 @@ export function PurchasePriceField({
   price,
   estimate,
   onSaved,
+  tone = "default",
 }: {
   itemId: string;
   name: string;
   price: string | null;
   estimate: string | null;
   onSaved: () => void;
+  // "inverse": on the dark «Отменить» toast.
+  tone?: "default" | "inverse";
 }) {
   const t = useTranslations("Shopping.list");
   const errorMessage = useErrorMessage();
@@ -91,7 +94,11 @@ export function PurchasePriceField({
             event.currentTarget.blur();
           }
         }}
-        className="h-11 w-24 text-right text-base tabular-nums md:text-sm"
+        className={
+          tone === "inverse"
+            ? "h-11 w-24 border-background/40 bg-background/10 text-right text-base text-background tabular-nums placeholder:text-background/60 md:text-sm"
+            : "h-11 w-24 text-right text-base tabular-nums md:text-sm"
+        }
       />
       {error && (
         <span role="alert" className="max-w-40 text-right text-xs text-destructive">

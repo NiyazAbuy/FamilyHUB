@@ -27,7 +27,8 @@
     "more": "Ещё",
     "loadMore": "Показать ещё",
     "noCategory": "Без категории",
-    "optional": "необязательно"
+    "optional": "необязательно",
+    "undo": "Отменить"
   },
   "Errors": {
     "VALIDATION_ERROR": "Проверьте введённые данные.",
@@ -327,7 +328,15 @@
       "cartHint": "Впишите цены, если есть время, или сразу запишите покупку суммой чека.",
       "priceLabel": "Цена: {name}",
       "pricePlaceholder": "Цена",
-      "recordButton": "Записать покупку"
+      "recordButton": "Записать покупку",
+      "bought": "«{name}» куплено",
+      "boughtMany": "Куплено: {count}",
+      "deleted": "«{name}» удалено",
+      "deletedMany": "Удалено: {count}",
+      "clearDone": "Очистить купленное",
+      "selected": "Выбрано: {count}",
+      "selectBuy": "Купить",
+      "selectItem": "Выбрать «{name}»"
     },
     "add": {
       "nameLabel": "Что купить",
@@ -1130,7 +1139,8 @@
     },
     "reasons": {
       "ONLY_OWNER_CAN_CHANGE_VISIBILITY": "Изменить, кто видит заметку, может только её автор."
-    }
+    },
+    "deleted": "Заметка «{title}» удалена"
   },
   "Wishlist": {
     "title": "Вишлист",
@@ -1361,7 +1371,8 @@
     "emptyDescription": "Нажмите «＋», чтобы добавить задачу, событие или напоминание.",
     "nothingFound": "Ничего не найдено.",
     "found": "{count, plural, one {Найдена # задача} few {Найдено # задачи} many {Найдено # задач} other {Найдено # задачи}}",
-    "reminderMeta": "Напоминание · {time}"
+    "reminderMeta": "Напоминание · {time}",
+    "deleted": "«{title}» удалено"
   },
   "NotificationSettings": {
     "title": "Когда присылать",

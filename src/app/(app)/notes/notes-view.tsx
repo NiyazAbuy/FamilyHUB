@@ -10,6 +10,8 @@ import { cn } from "cn";
 
 import { useFamilyEvents } from "@/components/realtime/use-family-events";
 import { EmptyState } from "@/components/shared/states";
+import { SwipeRow } from "@/components/shared/swipe-row";
+import { useToast } from "@/components/shared/undo-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
@@ -42,6 +44,27 @@ export function NotesView({
   const [error, setError] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [formKey, setFormKey] = useState(0);
+  // Swiped away, waiting for the «Отменить» toast to close.
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
+  const showToast = useToast();
+
+  function deleteWithUndo(note: NoteSummaryDto) {
+    const unhide = () =>
+      setHidden((current) => new Set([...current].filter((id) => id !== note.id)));
+    setHidden((current) => new Set([...current, note.id]));
+    showToast({
+      message: t("deleted", { title: note.title }),
+      onUndo: unhide,
+      onCommit: () => {
+        void apiRequest(`/notes/${note.id}`, { method: "DELETE", keepalive: true })
+          .catch((err: unknown) => setError(errorMessage(err)))
+          .finally(() => {
+            unhide();
+            void refresh();
+          });
+      },
+    });
+  }
 
   const refresh = useCallback(async () => {
     const params = new URLSearchParams({ view });
@@ -163,47 +186,56 @@ export function NotesView({
         )
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2">
-          {data.notes.map((note) => (
-            <li key={note.id}>
-              <Link
-                href={`/notes/${note.id}`}
-                className="flex h-full flex-col gap-2 rounded-xl border bg-card p-4 outline-none hover:border-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-                <span className="flex items-start gap-2">
-                  <span className="min-w-0 flex-1 font-semibold break-words">{note.title}</span>
-                  {note.isPinned && (
-                    <Pin aria-label={t("pinned")} className="size-4 shrink-0 text-primary" />
-                  )}
-                  {note.visibility === "PRIVATE" && (
-                    <Lock
-                      aria-label={t("private")}
-                      className="size-4 shrink-0 text-muted-foreground"
-                    />
-                  )}
-                </span>
-                {note.excerpt && (
-                  <span className="line-clamp-3 text-sm break-words whitespace-pre-line text-muted-foreground">
-                    {note.excerpt}
-                  </span>
-                )}
-                <span className="mt-auto flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                  {note.tags.map((value) => (
-                    <span key={value} className="rounded-full bg-muted px-2 py-0.5">
-                      #{value}
+          {data.notes
+            .filter((note) => !hidden.has(note.id))
+            .map((note) => (
+              <li key={note.id}>
+                <SwipeRow
+                  label={tCommon("delete")}
+                  disabled={!note.mine && note.visibility === "PRIVATE"}
+                  onDelete={() => deleteWithUndo(note)}
+                  className="h-full rounded-xl"
+                >
+                  <Link
+                    href={`/notes/${note.id}`}
+                    className="flex h-full flex-col gap-2 rounded-xl border bg-card p-4 outline-none hover:border-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+                  >
+                    <span className="flex items-start gap-2">
+                      <span className="min-w-0 flex-1 font-semibold break-words">{note.title}</span>
+                      {note.isPinned && (
+                        <Pin aria-label={t("pinned")} className="size-4 shrink-0 text-primary" />
+                      )}
+                      {note.visibility === "PRIVATE" && (
+                        <Lock
+                          aria-label={t("private")}
+                          className="size-4 shrink-0 text-muted-foreground"
+                        />
+                      )}
                     </span>
-                  ))}
-                  <span>
-                    {t("updated", {
-                      date: format.dateTime(new Date(note.updatedAt), {
-                        day: "numeric",
-                        month: "short",
-                      }),
-                    })}
-                  </span>
-                </span>
-              </Link>
-            </li>
-          ))}
+                    {note.excerpt && (
+                      <span className="line-clamp-3 text-sm break-words whitespace-pre-line text-muted-foreground">
+                        {note.excerpt}
+                      </span>
+                    )}
+                    <span className="mt-auto flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                      {note.tags.map((value) => (
+                        <span key={value} className="rounded-full bg-muted px-2 py-0.5">
+                          #{value}
+                        </span>
+                      ))}
+                      <span>
+                        {t("updated", {
+                          date: format.dateTime(new Date(note.updatedAt), {
+                            day: "numeric",
+                            month: "short",
+                          }),
+                        })}
+                      </span>
+                    </span>
+                  </Link>
+                </SwipeRow>
+              </li>
+            ))}
         </ul>
       )}
 

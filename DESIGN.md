@@ -152,7 +152,8 @@ Primitives live in `src/components/ui`, shared pieces in `src/components/shared`
 | Fixed add field | Pattern | Add shopping items in thumb reach | Sticky above the bottom bar, `bg-background/95 backdrop-blur border-t`. |
 | Segmented control | Pattern | View switch (Plan: feed / month) | `bg-muted` track, selected segment `bg-background shadow-sm`. |
 | Month grid | Pattern | Calendar month | 7 columns in a bordered card; dots on phones, titles on wider screens. |
-| Toast | — | — | **Not implemented**; feedback is inline text with `aria-live`. |
+| Toast (`shared/undo-toast.tsx`) | Component | «Отменить» after deleting or buying | One at a time, `bg-foreground text-background rounded-xl shadow-lg`, above the bottom navigation; «Отменить» + ✕; 5–6 s, paused while a field inside has focus; a newer toast commits the previous one. Deletions are sent when it closes. |
+| `SwipeRow` (`shared/swipe-row.tsx`) | Pattern | Swipe left to delete (touch) | Row slides over a `bg-destructive` layer with «Удалить»; past 35 % of the width it deletes (with the undo toast). Mouse users use the item sheet or selection. |
 
 ---
 

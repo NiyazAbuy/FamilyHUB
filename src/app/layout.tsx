@@ -35,6 +35,9 @@ export const viewport: Viewport = {
   initialScale: 1,
   // Lets the shell use env(safe-area-inset-*) on phones with notches.
   viewportFit: "cover",
+  // Android Chrome: the on-screen keyboard shrinks the layout, so fields fixed
+  // to the bottom stay above it instead of jumping.
+  interactiveWidget: "resizes-content",
   // sRGB values of the `--background` tokens in globals.css (light, dark).
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f9f6f2" },

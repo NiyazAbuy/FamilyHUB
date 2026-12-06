@@ -28,6 +28,8 @@ import type {
 import { ErrorText, selectClass } from "../shopping/shopping-shared";
 import { memberName, useTaskErrorMessage } from "../tasks/tasks-shared";
 
+import { useToast } from "@/components/shared/undo-toast";
+
 import { MonthGrid, PlanRow, sortDay, useDayHeading, type PlanItem } from "./plan-rows";
 import { ReminderForm, useReminderError } from "./reminder-shared";
 
@@ -117,6 +119,10 @@ export function PlanView({
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editing, setEditing] = useState<ReminderDto | null>(null);
+  // Swiped away, waiting for the «Отменить» toast to close.
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
+  const showToast = useToast();
+  const tPlanList = useTranslations("Plan");
 
   const range =
     mode === "month"
@@ -235,8 +241,10 @@ export function PlanView({
           o.participants.some((p) => p.userId === currentUserId),
       )
     : [];
-  const visibleTasks = showTasks ? tasks.tasks : [];
-  const activeReminders = showReminders ? reminders.filter((r) => r.status === "ACTIVE") : [];
+  const visibleTasks = showTasks ? tasks.tasks.filter((task) => !hidden.has(task.id)) : [];
+  const activeReminders = showReminders
+    ? reminders.filter((r) => r.status === "ACTIVE" && !hidden.has(r.id))
+    : [];
 
   const itemsOn = (day: string, options: { withOverdue: boolean; withSent: boolean }) => {
     const items: PlanItem[] = [
@@ -262,11 +270,34 @@ export function PlanView({
   // Closed tasks and search results are a plain list, not a schedule.
   const flat = filters.status !== "open" || filters.query.trim() !== "";
 
+  function deleteWithUndo(item: PlanItem) {
+    if (item.type === "event") return;
+    const id = item.type === "task" ? item.task.id : item.reminder.id;
+    const title = item.type === "task" ? item.task.title : item.reminder.title;
+    const unhide = () =>
+      setHidden((current) => new Set([...current].filter((value) => value !== id)));
+    setHidden((current) => new Set([...current, id]));
+    showToast({
+      message: tPlanList("deleted", { title }),
+      onUndo: unhide,
+      onCommit: () => {
+        const path = item.type === "task" ? `/tasks/${id}` : `/reminders/${id}`;
+        void apiRequest(path, { method: "DELETE", keepalive: true })
+          .catch(showError)
+          .finally(() => {
+            unhide();
+            void (item.type === "task" ? refreshTasks() : refreshReminders());
+          });
+      },
+    });
+  }
+
   const rowProps = {
     today,
     busyId,
     onComplete: (task: TaskSummaryDto) => void complete(task),
     onReminder: setEditing,
+    onDelete: deleteWithUndo,
   };
 
   let body: ReactNode;
@@ -538,6 +569,7 @@ function Rows({
   busyId,
   onComplete,
   onReminder,
+  onDelete,
 }: {
   items: PlanItem[];
   showDate: boolean;
@@ -545,6 +577,7 @@ function Rows({
   busyId: string | null;
   onComplete: (task: TaskSummaryDto) => void;
   onReminder: (reminder: ReminderDto) => void;
+  onDelete: (item: PlanItem) => void;
 }) {
   return (
     <ul className="divide-y overflow-hidden rounded-xl border bg-card">
@@ -557,6 +590,7 @@ function Rows({
           busy={item.type === "task" && busyId === item.task.id}
           onComplete={onComplete}
           onReminder={onReminder}
+          onDelete={onDelete}
         />
       ))}
     </ul>

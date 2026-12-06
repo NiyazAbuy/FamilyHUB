@@ -18,6 +18,8 @@ import { cn } from "cn";
 
 import { useFamilyEvents } from "@/components/realtime/use-family-events";
 import { EmptyState } from "@/components/shared/states";
+import { SwipeRow } from "@/components/shared/swipe-row";
+import { useToast } from "@/components/shared/undo-toast";
 import { sumMoney } from "@/lib/finance";
 import { Button } from "@/components/ui/button";
 import {
@@ -85,6 +87,14 @@ export function ShoppingListView({
   const [recordOpen, setRecordOpen] = useState(false);
   const money = useMoney(currency);
   const tRecord = useTranslations("Shopping.record");
+  const tCommon = useTranslations("Common");
+  const showToast = useToast();
+  // Deleted rows are hidden at once and deleted when the «Отменить» toast
+  // closes, so undo needs no server call.
+  const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(new Set());
+  // Selection mode (long press or right click on an item to buy).
+  const [selected, setSelected] = useState<ReadonlySet<string> | null>(null);
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // One key per item until the purchase succeeds, so a retry after a network
   // error is recognized by the server instead of buying twice.
   const purchaseKeys = useRef(new Map<string, string>());
@@ -163,7 +173,7 @@ export function ShoppingListView({
     setItems((current) => current.map((item) => (item.id === updated.id ? updated : item)));
   }
 
-  async function purchase(item: ShoppingItemDto) {
+  async function purchase(item: ShoppingItemDto, quiet = false) {
     let key = purchaseKeys.current.get(item.id);
     if (!key) {
       key = newIdempotencyKey();
@@ -181,6 +191,22 @@ export function ShoppingListView({
       replaceItem(data);
       if (meta.alreadyPurchased) {
         setNotice(t("alreadyPurchased", { name: item.name }));
+      } else if (!quiet) {
+        showToast({
+          message: t("bought", { name: item.name }),
+          extra: (
+            <PurchasePriceField
+              itemId={item.id}
+              name={item.name}
+              price={null}
+              estimate={item.estimate}
+              onSaved={() => void refresh()}
+              tone="inverse"
+            />
+          ),
+          onUndo: () => void restore(data),
+          durationMs: 6000,
+        });
       }
       void refresh();
     } catch (err) {
@@ -207,7 +233,81 @@ export function ShoppingListView({
     }
   }
 
-  const { active, cart, done } = useMemo(() => splitItems(items), [items]);
+  function removeWithUndo(targets: ShoppingItemDto[]) {
+    if (targets.length === 0) return;
+    const ids = new Set(targets.map((item) => item.id));
+    setHiddenIds((current) => new Set([...current, ...ids]));
+    const unhide = () =>
+      setHiddenIds((current) => new Set([...current].filter((id) => !ids.has(id))));
+    showToast({
+      message:
+        targets.length === 1
+          ? t("deleted", { name: targets[0]!.name })
+          : t("deletedMany", { count: targets.length }),
+      onUndo: unhide,
+      onCommit: () => {
+        void Promise.allSettled(
+          targets.map((item) =>
+            apiRequest(`/shopping-items/${item.id}`, { method: "DELETE", keepalive: true }),
+          ),
+        ).then((results) => {
+          if (results.some((result) => result.status === "rejected")) {
+            const failed = results.find((result) => result.status === "rejected");
+            setError(
+              errorMessage(
+                errorCodeOf((failed as PromiseRejectedResult).reason),
+                errorReasonOf((failed as PromiseRejectedResult).reason),
+              ),
+            );
+          }
+          unhide();
+          void refresh();
+        });
+      },
+    });
+  }
+
+  function toggleSelected(itemId: string) {
+    setSelected((current) => {
+      const next = new Set(current ?? []);
+      if (next.has(itemId)) next.delete(itemId);
+      else next.add(itemId);
+      return next.size > 0 ? next : null;
+    });
+  }
+
+  // Long press (touch) or right click starts selecting several items.
+  const pressHandlers = (item: ShoppingItemDto) => ({
+    onPointerDown: (event: React.PointerEvent) => {
+      if (event.pointerType === "mouse" || archived) return;
+      clearTimeout(pressTimer.current);
+      pressTimer.current = setTimeout(() => {
+        navigator.vibrate?.(30);
+        toggleSelected(item.id);
+      }, 500);
+    },
+    onPointerMove: () => clearTimeout(pressTimer.current),
+    onPointerUp: () => clearTimeout(pressTimer.current),
+    onPointerCancel: () => clearTimeout(pressTimer.current),
+    onContextMenu: (event: React.MouseEvent) => {
+      if (archived) return;
+      event.preventDefault();
+      toggleSelected(item.id);
+    },
+  });
+
+  async function buySelected() {
+    const targets = items.filter((item) => selected?.has(item.id) && item.status === "ACTIVE");
+    setSelected(null);
+    for (const item of targets) await purchase(item, true);
+    if (targets.length > 0) setNotice(t("boughtMany", { count: targets.length }));
+  }
+
+  const visibleItems = useMemo(
+    () => items.filter((item) => !hiddenIds.has(item.id)),
+    [items, hiddenIds],
+  );
+  const { active, cart, done } = useMemo(() => splitItems(visibleItems), [visibleItems]);
   const activeCount = active.length;
   // «Примерно …»: what the list will cost at the prices paid last time.
   const estimates = active.flatMap((item) => (item.estimate ? [item.estimate] : []));
@@ -303,6 +403,34 @@ export function ShoppingListView({
         </p>
       )}
 
+      {selected && (
+        <div
+          role="toolbar"
+          aria-label={t("selected", { count: selected.size })}
+          className="sticky top-14 z-20 flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2 shadow-sm md:top-2"
+        >
+          <span className="flex-1 px-2 font-medium tabular-nums">
+            {t("selected", { count: selected.size })}
+          </span>
+          <Button className="h-11 px-4" onClick={() => void buySelected()}>
+            {t("selectBuy")}
+          </Button>
+          <Button
+            variant="destructive"
+            className="h-11 px-4"
+            onClick={() => {
+              removeWithUndo(items.filter((item) => selected.has(item.id)));
+              setSelected(null);
+            }}
+          >
+            {tCommon("delete")}
+          </Button>
+          <Button variant="ghost" className="h-11 px-3" onClick={() => setSelected(null)}>
+            {tCommon("cancel")}
+          </Button>
+        </div>
+      )}
+
       <section aria-label={t("toBuyTitle")} className="flex flex-col">
         {activeCount === 0 ? (
           <EmptyState
@@ -313,45 +441,66 @@ export function ShoppingListView({
         ) : (
           <ul className="divide-y overflow-hidden rounded-xl border bg-card">
             {active.map((item) => (
-              <li key={item.id} className="flex items-center gap-1 pr-1 pl-1">
-                <button
-                  type="button"
-                  disabled={archived || busyIds.has(item.id)}
-                  onClick={() => purchase(item)}
-                  aria-label={t("markPurchased", { name: item.name })}
-                  className="group flex size-11 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
+              <li key={item.id}>
+                <SwipeRow
+                  label={tCommon("delete")}
+                  disabled={archived || selected !== null}
+                  onDelete={() => removeWithUndo([item])}
                 >
-                  <span className="flex size-6 items-center justify-center rounded-full border-2 border-primary/60 transition-colors group-hover:bg-accent group-disabled:border-muted-foreground/40">
-                    <Check
-                      aria-hidden
-                      className="size-3.5 text-primary opacity-0 transition-opacity group-hover:opacity-100"
-                    />
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  disabled={archived}
-                  onClick={() => setEditingId(item.id)}
-                  aria-label={t("openItem", { name: item.name })}
-                  className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-lg px-1 py-1.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-default"
-                >
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="break-words">{item.name}</span>
-                    {item.note && (
-                      <span className="text-xs break-words text-muted-foreground">{item.note}</span>
+                  <div
+                    className={cn(
+                      "flex items-center gap-1 pr-1 pl-1 select-none [-webkit-touch-callout:none]",
+                      selected?.has(item.id) && "bg-accent",
                     )}
-                  </span>
-                  {item.estimate && (
-                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                      {t("estimateItem", { price: money(item.estimate) })}
-                    </span>
-                  )}
-                  {(item.quantity !== "1" || item.unit) && (
-                    <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
-                      {formatQuantity(item.quantity, item.unit)}
-                    </span>
-                  )}
-                </button>
+                    {...pressHandlers(item)}
+                  >
+                    <button
+                      type="button"
+                      disabled={archived || busyIds.has(item.id)}
+                      onClick={() => (selected ? toggleSelected(item.id) : void purchase(item))}
+                      aria-pressed={selected ? selected.has(item.id) : undefined}
+                      aria-label={
+                        selected
+                          ? t("selectItem", { name: item.name })
+                          : t("markPurchased", { name: item.name })
+                      }
+                      className="group flex size-11 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
+                    >
+                      <span className="flex size-6 items-center justify-center rounded-full border-2 border-primary/60 transition-colors group-hover:bg-accent group-disabled:border-muted-foreground/40">
+                        <Check
+                          aria-hidden
+                          className="size-3.5 text-primary opacity-0 transition-opacity group-hover:opacity-100"
+                        />
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={archived}
+                      onClick={() => (selected ? toggleSelected(item.id) : setEditingId(item.id))}
+                      aria-label={t("openItem", { name: item.name })}
+                      className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-lg px-1 py-1.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-default"
+                    >
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="break-words">{item.name}</span>
+                        {item.note && (
+                          <span className="text-xs break-words text-muted-foreground">
+                            {item.note}
+                          </span>
+                        )}
+                      </span>
+                      {item.estimate && (
+                        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                          {t("estimateItem", { price: money(item.estimate) })}
+                        </span>
+                      )}
+                      {(item.quantity !== "1" || item.unit) && (
+                        <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+                          {formatQuantity(item.quantity, item.unit)}
+                        </span>
+                      )}
+                    </button>
+                  </div>
+                </SwipeRow>
               </li>
             ))}
           </ul>
@@ -373,57 +522,65 @@ export function ShoppingListView({
           <p className="text-xs text-muted-foreground">{t("cartHint")}</p>
           <ul className="divide-y overflow-hidden rounded-xl border bg-card">
             {cart.map((item) => (
-              <li key={item.id} className="flex items-center gap-2 py-1.5 pr-2 pl-1">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  disabled={archived || busyIds.has(item.id)}
-                  aria-label={t("restoreLabel", { name: item.name })}
-                  onClick={() => restore(item)}
-                >
-                  <RotateCcw aria-hidden />
-                </Button>
-                <button
-                  type="button"
+              <li key={item.id}>
+                <SwipeRow
+                  label={tCommon("delete")}
                   disabled={archived}
-                  onClick={() => setEditingId(item.id)}
-                  aria-label={t("openItem", { name: item.name })}
-                  className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-lg px-1 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                  onDelete={() => removeWithUndo([item])}
                 >
-                  <span className="break-words">{item.name}</span>
-                  {(item.quantity !== "1" || item.unit || item.inInventory) && (
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                      {[
-                        item.quantity !== "1" || item.unit
-                          ? formatQuantity(item.quantity, item.unit)
-                          : null,
-                        item.inInventory ? t("inInventory") : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                  )}
-                </button>
-                {!item.inInventory && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t("toInventoryLabel", { name: item.name })}
-                    onClick={() => setStockingItem(item)}
-                  >
-                    <Package aria-hidden />
-                  </Button>
-                )}
-                {!archived && (
-                  <PurchasePriceField
-                    key={`${item.id}-${item.price ?? ""}`}
-                    itemId={item.id}
-                    name={item.name}
-                    price={item.price}
-                    estimate={null}
-                    onSaved={() => void refresh()}
-                  />
-                )}
+                  <div className="flex items-center gap-2 py-1.5 pr-2 pl-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      disabled={archived || busyIds.has(item.id)}
+                      aria-label={t("restoreLabel", { name: item.name })}
+                      onClick={() => restore(item)}
+                    >
+                      <RotateCcw aria-hidden />
+                    </Button>
+                    <button
+                      type="button"
+                      disabled={archived}
+                      onClick={() => setEditingId(item.id)}
+                      aria-label={t("openItem", { name: item.name })}
+                      className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-lg px-1 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                      <span className="break-words">{item.name}</span>
+                      {(item.quantity !== "1" || item.unit || item.inInventory) && (
+                        <span className="text-xs text-muted-foreground tabular-nums">
+                          {[
+                            item.quantity !== "1" || item.unit
+                              ? formatQuantity(item.quantity, item.unit)
+                              : null,
+                            item.inInventory ? t("inInventory") : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                      )}
+                    </button>
+                    {!item.inInventory && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={t("toInventoryLabel", { name: item.name })}
+                        onClick={() => setStockingItem(item)}
+                      >
+                        <Package aria-hidden />
+                      </Button>
+                    )}
+                    {!archived && (
+                      <PurchasePriceField
+                        key={`${item.id}-${item.price ?? ""}`}
+                        itemId={item.id}
+                        name={item.name}
+                        price={item.price}
+                        estimate={null}
+                        onSaved={() => void refresh()}
+                      />
+                    )}
+                  </div>
+                </SwipeRow>
               </li>
             ))}
           </ul>
@@ -442,61 +599,79 @@ export function ShoppingListView({
           </summary>
           <ul className="divide-y border-t">
             {done.map((item) => (
-              <li key={item.id} className="flex items-center gap-3 py-2 pr-2 pl-4">
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="break-words text-muted-foreground line-through">
-                    {item.name}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {formatQuantity(item.quantity, item.unit)}
-                    {" · "}
-                    {item.status === "CANCELLED"
-                      ? t("cancelled")
-                      : item.purchasedByName
-                        ? t("purchasedBy", { name: item.purchasedByName })
-                        : null}
-                  </span>
-                </span>
-                {item.inInventory ? (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-xs font-medium text-accent-foreground">
-                    <Package aria-hidden className="size-3.5" />
-                    {t("inInventory")}
-                  </span>
-                ) : (
-                  <span className="flex shrink-0 flex-wrap justify-end">
-                    {item.status === "PURCHASED" && (
-                      <Button
-                        variant="ghost"
-                        className="h-11 gap-1.5 px-2.5"
-                        aria-label={t("toInventoryLabel", { name: item.name })}
-                        onClick={() => setStockingItem(item)}
-                      >
-                        <Package aria-hidden />
-                        <span className="hidden min-[380px]:inline">{t("toInventory")}</span>
-                      </Button>
+              <li key={item.id}>
+                <SwipeRow
+                  label={tCommon("delete")}
+                  disabled={archived}
+                  onDelete={() => removeWithUndo([item])}
+                >
+                  <div className="flex items-center gap-3 py-2 pr-2 pl-4">
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="break-words text-muted-foreground line-through">
+                        {item.name}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {formatQuantity(item.quantity, item.unit)}
+                        {" · "}
+                        {item.status === "CANCELLED"
+                          ? t("cancelled")
+                          : item.purchasedByName
+                            ? t("purchasedBy", { name: item.purchasedByName })
+                            : null}
+                      </span>
+                    </span>
+                    {item.inInventory ? (
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-xs font-medium text-accent-foreground">
+                        <Package aria-hidden className="size-3.5" />
+                        {t("inInventory")}
+                      </span>
+                    ) : (
+                      <span className="flex shrink-0 flex-wrap justify-end">
+                        {item.status === "PURCHASED" && (
+                          <Button
+                            variant="ghost"
+                            className="h-11 gap-1.5 px-2.5"
+                            aria-label={t("toInventoryLabel", { name: item.name })}
+                            onClick={() => setStockingItem(item)}
+                          >
+                            <Package aria-hidden />
+                            <span className="hidden min-[380px]:inline">{t("toInventory")}</span>
+                          </Button>
+                        )}
+                        {!archived && (
+                          <Button
+                            variant="ghost"
+                            className="h-11 gap-1.5 px-2.5"
+                            disabled={busyIds.has(item.id)}
+                            aria-label={t("restoreLabel", { name: item.name })}
+                            onClick={() => restore(item)}
+                          >
+                            <RotateCcw aria-hidden />
+                            <span className="hidden min-[380px]:inline">{t("restore")}</span>
+                          </Button>
+                        )}
+                      </span>
                     )}
-                    {!archived && (
-                      <Button
-                        variant="ghost"
-                        className="h-11 gap-1.5 px-2.5"
-                        disabled={busyIds.has(item.id)}
-                        aria-label={t("restoreLabel", { name: item.name })}
-                        onClick={() => restore(item)}
-                      >
-                        <RotateCcw aria-hidden />
-                        <span className="hidden min-[380px]:inline">{t("restore")}</span>
-                      </Button>
-                    )}
-                  </span>
-                )}
+                  </div>
+                </SwipeRow>
               </li>
             ))}
           </ul>
+          {!archived && (
+            <div className="border-t p-2">
+              <Button variant="ghost" className="h-11 w-full" onClick={() => removeWithUndo(done)}>
+                {t("clearDone")}
+              </Button>
+            </div>
+          )}
         </details>
       )}
 
       {!archived && (
-        <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 -mx-4 mt-auto border-t bg-background/95 px-4 pt-2 pb-3 backdrop-blur supports-[backdrop-filter]:bg-background/85 md:bottom-0 md:-mx-8 md:px-8">
+        <div
+          data-above-nav
+          className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 -mx-4 mt-auto border-t bg-background/95 px-4 pt-2 pb-3 backdrop-blur supports-[backdrop-filter]:bg-background/85 md:bottom-0 md:-mx-8 md:px-8"
+        >
           <ErrorText message={error} />
           <AddItemForm
             familyId={familyId}

@@ -170,6 +170,20 @@
       appearance: none;
     }
   }
+  /* While the on-screen keyboard is open (KeyboardWatcher) the bottom
+     navigation steps aside: fixed bars and blurred backgrounds above the
+     keyboard make Safari re-lay out the page and the screen jerks. Fields
+     pinned above the navigation move down to the bottom edge. */
+  @media (max-width: 767px) {
+    [data-keyboard="open"] [data-bottom-nav] {
+      display: none;
+    }
+    [data-keyboard="open"] [data-above-nav] {
+      bottom: 0;
+      backdrop-filter: none;
+      background-color: var(--background);
+    }
+  }
   /* iOS centers the value; other fields start at the leading edge. */
   input::-webkit-date-and-time-value {
     min-width: 0;

@@ -108,6 +108,12 @@ Empty blocks are hidden; with nothing at all, «Всё спокойно». Phone
 - Support product search and free-text entries.
 - Target: no more than two simple actions after opening the add flow.
 
+### In the store (2026-12, owner request)
+- Swipe an item left to delete it — no confirmation; «… удалено · Отменить» for 5 seconds. Works for items to buy, the basket and «Куплено и отменено», which also has «Очистить купленное». The same swipe deletes tasks and reminders in «План» and notes.
+- After «Куплено» a toast «Молоко куплено» offers a price field and «Отменить».
+- Long press (right click on a computer) selects items; a bar «Выбрано: N» offers «Купить», «Удалить», «Отмена».
+- While the on-screen keyboard is open the bottom navigation hides and the add field sits at the bottom edge (no jerking); on Android the page resizes with the keyboard.
+
 ### Prices and «Записать покупку» (2026-12, owner decision)
 - Suggestions in the add field show the last price paid («Кефир · 99,95 ₽»). Active items show «≈ 180 ₽», and above the list «Примерно 1 240 ₽ · цены известны для 8 из 10».
 - A bought item moves to «В корзине · N» (not to «Куплено и отменено»): a price field (optional, saved on leaving the field), «Вернуть в список», and the name opens the item sheet — renaming there is «Купил другое».

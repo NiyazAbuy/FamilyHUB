@@ -277,3 +277,46 @@ test.describe("Prices in shopping", () => {
     await expect(page.getByText(/150/).first()).toBeVisible();
   });
 });
+
+test.describe("Shopping in the store", () => {
+  const l = ru.Shopping.list;
+
+  test("undo after buying, selecting several items, deleting with undo", async ({
+    page,
+  }, testInfo) => {
+    await devLogin(page, uniqueName(testInfo, "Анна"));
+    await createFamilyViaUi(page, uniqueName(testInfo, "Семья"));
+    await createList(page, "Продукты");
+    for (const name of ["Молоко", "Хлеб", "Сыр", "Яйца"]) await addItem(page, name);
+
+    // A wrong «Куплено» is undone from the toast.
+    await purchaseButton(page, "Молоко").click();
+    await expect(page.getByText("«Молоко» куплено")).toBeVisible();
+    await page.getByRole("button", { name: ru.Common.undo }).click();
+    await expect(purchaseButton(page, "Молоко")).toBeVisible();
+
+    // Right click (long press on a phone) selects; several are bought at once.
+    await itemButton(page, "Хлеб").click({ button: "right" });
+    await page.getByRole("button", { name: "Выбрать «Сыр»" }).click();
+    await expect(page.getByRole("toolbar", { name: "Выбрано: 2" })).toBeVisible();
+    await page.getByRole("toolbar").getByRole("button", { name: l.selectBuy }).click();
+    await expect(page.getByRole("heading", { name: "В корзине · 2" })).toBeVisible();
+
+    // Deleting asks nothing and can be undone.
+    await itemButton(page, "Яйца").click({ button: "right" });
+    await page.getByRole("toolbar").getByRole("button", { name: ru.Common.delete }).click();
+    await expect(itemButton(page, "Яйца")).toHaveCount(0);
+    await page.getByRole("button", { name: ru.Common.undo }).click();
+    await expect(itemButton(page, "Яйца")).toBeVisible();
+
+    await itemButton(page, "Яйца").click({ button: "right" });
+    await page.getByRole("toolbar").getByRole("button", { name: ru.Common.delete }).click();
+    await Promise.all([
+      page.waitForResponse((r) => r.request().method() === "DELETE" && r.ok()),
+      page.getByRole("button", { name: ru.Common.close }).last().click(),
+    ]);
+    await page.reload();
+    await expect(purchaseButton(page, "Молоко")).toBeVisible();
+    await expect(itemButton(page, "Яйца")).toHaveCount(0);
+  });
+});

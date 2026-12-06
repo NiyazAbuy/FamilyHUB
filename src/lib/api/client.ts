@@ -20,6 +20,9 @@ type RequestOptions = {
   body?: unknown;
   // A file sent as the raw request body with its own content type (photos).
   file?: Blob;
+  // Finish the request even if the page is being left (deletions committed
+  // when an «Отменить» toast closes on navigation).
+  keepalive?: boolean;
   // Sent as the Idempotency-Key header; reuse the same key when retrying.
   idempotencyKey?: string;
 };
@@ -43,6 +46,7 @@ export async function apiRequestWithMeta<T, TMeta = Record<string, unknown>>(
       body: options.file ?? (options.body === undefined ? undefined : JSON.stringify(options.body)),
       credentials: "same-origin",
       cache: "no-store",
+      keepalive: options.keepalive,
     });
   } catch {
     // fetch rejects only on network failure (offline, DNS, connection reset).

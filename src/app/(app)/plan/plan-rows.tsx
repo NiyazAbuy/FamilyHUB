@@ -15,6 +15,8 @@ import { useFormatter, useTranslations } from "next-intl";
 
 import { cn } from "cn";
 
+import { SwipeRow } from "@/components/shared/swipe-row";
+
 import { addDays } from "@/lib/inventory";
 import { isClosedStatus, WEEKDAYS } from "@/lib/tasks";
 import type { OccurrenceDto } from "@/server/services/events.service";
@@ -55,6 +57,7 @@ export function PlanRow({
   busy,
   onComplete,
   onReminder,
+  onDelete,
 }: {
   item: PlanItem;
   today: string;
@@ -63,9 +66,20 @@ export function PlanRow({
   busy: boolean;
   onComplete: (task: TaskSummaryDto) => void;
   onReminder: (reminder: ReminderDto) => void;
+  // Swipe left to delete tasks and reminders (events have repeat scopes and
+  // are deleted from their page).
+  onDelete?: (item: PlanItem) => void;
 }) {
-  if (item.type === "task") {
+  const tCommon = useTranslations("Common");
+  if (item.type === "event") {
     return (
+      <li>
+        <EventRow occurrence={item.occurrence} />
+      </li>
+    );
+  }
+  const row =
+    item.type === "task" ? (
       <TaskRow
         task={item.task}
         today={today}
@@ -73,10 +87,20 @@ export function PlanRow({
         busy={busy}
         onComplete={() => onComplete(item.task)}
       />
+    ) : (
+      <ReminderRow reminder={item.reminder} onOpen={() => onReminder(item.reminder)} />
     );
-  }
-  if (item.type === "event") return <EventRow occurrence={item.occurrence} />;
-  return <ReminderRow reminder={item.reminder} onOpen={() => onReminder(item.reminder)} />;
+  return (
+    <li>
+      {onDelete ? (
+        <SwipeRow label={tCommon("delete")} onDelete={() => onDelete(item)}>
+          {row}
+        </SwipeRow>
+      ) : (
+        row
+      )}
+    </li>
+  );
 }
 
 function TaskRow({
@@ -99,7 +123,7 @@ function TaskRow({
   const overdue = task.due === "OVERDUE";
 
   return (
-    <li className="flex items-center gap-1 pl-1">
+    <div className="flex items-center gap-1 pl-1">
       {closed ? (
         <span className="flex size-11 shrink-0 items-center justify-center" aria-hidden>
           <Check className="size-4 text-muted-foreground" />
@@ -172,7 +196,7 @@ function TaskRow({
           </span>
         </span>
       </Link>
-    </li>
+    </div>
   );
 }
 
@@ -182,7 +206,7 @@ function EventRow({ occurrence }: { occurrence: OccurrenceDto }) {
   const birthday = occurrence.kind === "BIRTHDAY";
   const Icon = birthday ? Cake : CalendarDays;
   return (
-    <li className="flex items-center gap-1 pl-1">
+    <div className="flex items-center gap-1 pl-1">
       <span className="flex size-11 shrink-0 items-center justify-center" aria-hidden>
         <Icon className={cn("size-5", birthday ? "text-birthday" : "text-primary")} />
       </span>
@@ -219,7 +243,7 @@ function EventRow({ occurrence }: { occurrence: OccurrenceDto }) {
           </span>
         </span>
       </Link>
-    </li>
+    </div>
   );
 }
 
@@ -228,7 +252,7 @@ function ReminderRow({ reminder, onOpen }: { reminder: ReminderDto; onOpen: () =
   const tPlan = useTranslations("Plan");
   const sent = reminder.status === "SENT";
   return (
-    <li className="flex items-center gap-1 pl-1">
+    <div className="flex items-center gap-1 pl-1">
       <span className="flex size-11 shrink-0 items-center justify-center" aria-hidden>
         <AlarmClock className={cn("size-5", sent ? "text-muted-foreground" : "text-primary")} />
       </span>
@@ -247,7 +271,7 @@ function ReminderRow({ reminder, onOpen }: { reminder: ReminderDto; onOpen: () =
           </span>
         </span>
       </button>
-    </li>
+    </div>
   );
 }
 
