@@ -391,12 +391,29 @@ export function ShoppingListView({
                   className="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-lg px-1 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                   <span className="break-words">{item.name}</span>
-                  {(item.quantity !== "1" || item.unit) && (
+                  {(item.quantity !== "1" || item.unit || item.inInventory) && (
                     <span className="text-xs text-muted-foreground tabular-nums">
-                      {formatQuantity(item.quantity, item.unit)}
+                      {[
+                        item.quantity !== "1" || item.unit
+                          ? formatQuantity(item.quantity, item.unit)
+                          : null,
+                        item.inInventory ? t("inInventory") : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </span>
                   )}
                 </button>
+                {!item.inInventory && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={t("toInventoryLabel", { name: item.name })}
+                    onClick={() => setStockingItem(item)}
+                  >
+                    <Package aria-hidden />
+                  </Button>
+                )}
                 {!archived && (
                   <PurchasePriceField
                     key={`${item.id}-${item.price ?? ""}`}

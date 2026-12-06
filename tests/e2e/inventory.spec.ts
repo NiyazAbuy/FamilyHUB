@@ -94,7 +94,7 @@ test.describe("Inventory", () => {
     await addShoppingItem(page, "Сметана");
     await page.getByRole("button", { name: "Отметить «Сметана» купленным" }).click();
 
-    await page.getByText("Куплено и отменено · 1").click();
+    // The bought item waits in the basket, where it can go to inventory.
     await page.getByRole("button", { name: "Добавить «Сметана» в запасы" }).click();
     await page
       .getByRole("dialog")
