@@ -9,3 +9,4 @@ export * from "./finance";
 export * from "./notes";
 export * from "./system";
 export * from "./wishlists";
+export * from "./barcodes";

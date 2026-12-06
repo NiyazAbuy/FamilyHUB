@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   families,
+  productBarcodes,
+  products,
   users,
   wishlistItemImages,
   wishlistItems,
@@ -43,6 +45,7 @@ describe("migrations", () => {
       "notification_outbox",
       "notification_preferences",
       "notifications",
+      "product_barcodes",
       "product_categories",
       "products",
       "purchase_records",
@@ -229,6 +232,74 @@ describe("wishlist constraints", () => {
     await expect(db.insert(wishlistItems).values({ ...base, price: "500" })).rejects.toThrow();
     await expect(
       db.insert(wishlistItems).values({ ...base, price: "-1", currency: "RUB" }),
+    ).rejects.toThrow();
+  });
+});
+
+describe("product barcode constraints", () => {
+  async function productOf(name: string) {
+    const user = await createTestUser(db);
+    const family = await createFamilyWithCreator(db, {
+      name: "Семья",
+      timezone: "Europe/Moscow",
+      defaultCurrency: "RUB",
+      createdBy: user.id,
+    });
+    const [product] = await db
+      .insert(products)
+      .values({ familyId: family.id, name, normalizedName: name.toLowerCase() })
+      .returning();
+    return { user, family, product: product! };
+  }
+
+  it("keep one product per code in a family and allow the code in other families", async () => {
+    const first = await productOf("Молоко");
+    const second = await productOf("Молоко");
+    const code = "4601234567890";
+    await db.insert(productBarcodes).values({
+      familyId: first.family.id,
+      productId: first.product.id,
+      code,
+      createdBy: first.user.id,
+    });
+
+    await expect(
+      db.insert(productBarcodes).values({
+        familyId: first.family.id,
+        productId: first.product.id,
+        code,
+        createdBy: first.user.id,
+      }),
+    ).rejects.toThrow();
+    await db.insert(productBarcodes).values({
+      familyId: second.family.id,
+      productId: second.product.id,
+      code,
+      createdBy: second.user.id,
+    });
+  });
+
+  it("accept digits only", async () => {
+    const { user, family, product } = await productOf("Хлеб");
+    await expect(
+      db
+        .insert(productBarcodes)
+        .values({
+          familyId: family.id,
+          productId: product.id,
+          code: "46ABC67890",
+          createdBy: user.id,
+        }),
+    ).rejects.toThrow();
+    await expect(
+      db
+        .insert(productBarcodes)
+        .values({
+          familyId: family.id,
+          productId: product.id,
+          code: "123456789012345",
+          createdBy: user.id,
+        }),
     ).rejects.toThrow();
   });
 });
