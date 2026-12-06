@@ -78,6 +78,7 @@ Sections planned for later phases appear in the navigation. Their pages state th
 - `/tasks`, `/calendar`, `/reminders` — redirect to «План»
 - `/finance`
 - `/notes`
+- `/wishlists` — opens the user's own wishlist; `/wishlists/[wishlistId]` — any list of the family
 - `/activity`
 - `/settings`
 - `/family`
@@ -141,6 +142,14 @@ Empty blocks are hidden; with nothing at all, «Всё спокойно». Phone
 - A keyboard under the text field (always shown) opens the four sections: «Сегодня», «Покупки», «Задачи», «Напоминания»; the field hint is «Напишите, что купить…». It is installed when the account is linked, on `/start` and `/menu`.
 - Each section is one message; its buttons redraw that message instead of sending new ones. «Покупки»: one «☐ Молоко — 2 л» button per item (a press marks it bought), «‹ Дача» / «Хозтовары ›» between lists, «Обновить», «Открыть». «Задачи»: «✓» per task, «Мои» / «Все». «Сегодня»: overdue and today with «✓», «Купить N», the family when there are several. «Напоминания»: the list and «Открыть план».
 - Any other text is a shopping entry, read like the app's add field («молоко 2 л, хлеб, яйца 10») and added to the most recently changed list (a list «Покупки» is created when there is none). The answer replies to the message: «Добавлено в «Продукты»: …», «Уже в списке: …», with «✕ Молоко» per added item, «В другой список» (several lists) and «Это задача», which turns the original message into a task with the date read from the phrase.
+
+### «Вишлист»
+- Every member has a wishlist the whole family sees; adults also keep lists for people without an account («Список для ребёнка»: a child, a grandmother).
+- Chips at the top switch between «Мой», the other members (with avatars) and the person lists; «⋯» on a person list renames or deletes it.
+- A grid of photo cards (two per row on phones, three from `sm`): photo, name (two lines at most), price in the family currency. Without a photo the card shows a gift icon and «Без фото».
+- A card opens a sheet: the big photo, price, comment, «Где купить: ozon.ru». The owner (or any member, for a person list) has «Изменить», «Получено» / «Вернуть в вишлист», «Удалить». Others have «Я подарю» / «Не буду дарить» and see «Подарит: Анна» on wishes someone else took; the owner of a member's list never sees any of it.
+- The add/edit form: photo (camera or gallery, downsized on the phone), «Название», «Цена», «Ссылка на товар», «Комментарий». The wish is saved before the photo: if the photo upload fails, the form stays open with everything typed and offers «Загрузить фото ещё раз».
+- Received wishes collapse into «Получено · N» below the grid.
 
 ### Sign-in from inside Telegram
 - Links tapped in Telegram open in Telegram's in-app browser, where Telegram's own sign-in page («Продолжить с Telegram») does not complete on iOS. When the login page or an invitation (signed out) is opened there, a hint above the sign-in button says «Откройте страницу в Safari или Chrome», explains the «⋯» → «Открыть в Safari» / «Открыть в браузере» menu, and offers «Скопировать ссылку» (the link is shown in a field when the clipboard is blocked). The sign-in button stays.

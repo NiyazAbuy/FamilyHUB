@@ -34,5 +34,7 @@ File-based routing (Next.js App Router, `src/app`). Pages in the `(app)` group r
 | `/invite/[token]` | `src/app/invite/[token]/page.tsx` | Root + PublicPageShell | Accept a family invitation. |
 | `/login` | `src/app/login/page.tsx` | Root + PublicPageShell | Sign-in with Telegram. |
 | `/onboarding` | `src/app/onboarding/page.tsx` | Root + PublicPageShell | Create the first family. |
+| `/wishlists/[wishlistId]` | `src/app/(app)/wishlists/[wishlistId]/page.tsx` | AppShell | Вишлист of one person: chips, photo card grid, wish sheet, add form with photo. |
+| `/wishlists` | `src/app/(app)/wishlists/page.tsx` | AppShell | Opens the user’s own wishlist. |
 
 Other app files: `src/app/(app)/error.tsx` (error boundary), `src/app/not-found.tsx` (Russian 404), `src/app/manifest.ts` (PWA manifest), `public/sw.js` (service worker, offline page).

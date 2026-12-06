@@ -65,6 +65,11 @@ describe("createWishSchema", () => {
     );
   });
 
+  it("rejects a price beyond the stored NUMERIC(12,2)", () => {
+    expect(createWishSchema.safeParse({ title: "a", price: "9999999999.99" }).success).toBe(true);
+    expect(createWishSchema.safeParse({ title: "a", price: "10000000000" }).success).toBe(false);
+  });
+
   it("rejects a zero or negative price", () => {
     expect(createWishSchema.safeParse({ title: "a", price: "0" }).success).toBe(false);
     expect(createWishSchema.safeParse({ title: "a", price: "-5" }).success).toBe(false);

@@ -343,6 +343,27 @@ Migrations `0010_channels` and `0011_channels_updated_at`.
 - `expires_at timestamptz NOT NULL`
 - timestamps.
 
+## 7.1 Wishlists (implemented 2026-12, migrations `0016_wishlists`, `0017_wishlists_updated_at`)
+
+Design: `docs/superpowers/specs/2026-12-06-wishlists-design.md`.
+
+### wishlists
+- `id`, `family_id`, `owner_user_id` (FK `users`, a member's own list) **or** `person_name` (1–60, a list kept for someone without an account, such as a child) — `CHECK` exactly one; `created_by`, `version`, timestamps, `deleted_at`; `UNIQUE (family_id, id)`.
+- Unique active member list `(family_id, owner_user_id)` and unique active person list `(family_id, lower(person_name))` (partial indexes on `deleted_at IS NULL`).
+- A member's list is created on first use (`openMemberWishlist`, `INSERT … ON CONFLICT DO NOTHING`). Membership is verified by the service: `family_members` has only a partial unique index, so there is no composite FK to it.
+
+### wishlist_items
+- `id`, `family_id`, `wishlist_id` (composite FK), `title` (1–200), `price numeric(12,2) NULL CHECK (price >= 0)`, `currency char(3)` (the family currency when the price is set; `CHECK` both or neither), `url` (≤2000, `^https?://`), `comment` (≤1000), `status CHECK IN ('ACTIVE','RECEIVED')`, `received_at`, `created_by`, `version`, timestamps, `deleted_at`.
+- Index `(wishlist_id, status, created_at DESC)` where `deleted_at IS NULL`.
+
+### wishlist_item_images
+- `item_id` PK (composite FK to the item, `ON DELETE CASCADE`), `family_id`, `image_id` (new on every replacement, part of the image URL), `full bytea` (WebP ≤1280 px), `thumb bytea` (WebP ≤480 px), `width`, `height`, `full_bytes`, `thumb_bytes`, `created_by`, `created_at`.
+- Separate from the items so list queries never read image bytes. Deleting a wish (soft) deletes its image row in the same transaction.
+
+### wishlist_reservations («Я подарю»)
+- `item_id` PK (composite FK, `ON DELETE CASCADE`), `family_id`, `user_id`, `created_at`.
+- Never returned to the owner of a member's list and never written to `activity_logs`. A reservation by a member who left the family is ignored and replaced on the next reservation.
+
 ## 8. Critical transaction and integrity rules
 
 - Verify that products, lists, lots, tasks, and events belong to the same family as the operation.

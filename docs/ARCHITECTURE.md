@@ -249,6 +249,9 @@ Jobs run in the dedicated `worker` process, not in HTTP request handlers. Claim 
 
 ## 9.1 File storage
 
+Wish photos (2026-12) are stored in PostgreSQL (`wishlist_item_images`, `bytea`), not on disk: they are backed up and restored with everything else, and access checks are those of family data. The phone downsizes a photo to a 1600 px JPEG before upload; the server decodes it with `sharp` (JPEG, PNG, WebP only; ~40 MP input limit; concurrency 1 and no cache for the 320 MB `web` container), auto-rotates it, and stores WebP full (≤1280 px) and thumb (≤480 px) without metadata — about 150 KB per wish. Every daily `pg_dump` copies all photos again (≈25 MB per 150 wishes, ≈350 MB over the 14 kept days); if that grows too much, photos can move to files on a volume later without data loss.
+
+
 Temporary voice uploads are stored on a Docker volume outside the web root, under generated (non-guessable) file names. Files are served only through authorized server endpoints, never as static files. The worker deletes files after their retention period and marks the related `voice_requests` as `EXPIRED`.
 
 ## 10. PWA behavior

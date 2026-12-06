@@ -177,6 +177,20 @@ Dates and times in requests and responses are wall-clock values in the family ti
 - `GET /families/:familyId/activity?section=&actorId=&from=&to=&cursor=&limit=` → `{ entries, nextCursor }`. Read-only: there are no write endpoints.
 - Realtime entities `note` (private notes reach their owner only) and `activity`.
 
+## 9.1 Wishlists (implemented 2026-12)
+
+- `GET /api/v1/families/{familyId}/wishlists` — members (the caller first; `id: null` when a member has no list yet) and lists for people without an account, with active wish counts.
+- `POST /api/v1/families/{familyId}/wishlists` — `{ personName }` creates a list for someone without an account; a duplicate name (case-insensitive) → `409` with reason `DUPLICATE_NAME`.
+- `POST /api/v1/families/{familyId}/wishlists/members/{userId}` — returns the member's list, creating it on first use.
+- `GET /api/v1/wishlists/{wishlistId}` — the list with `canEdit`, `canReserve` and its wishes (newest first). For the owner of a member's list each wish **omits** `reservation`; for others it is `{ userId, name, mine }` or `null`.
+- `PATCH /api/v1/wishlists/{wishlistId}` — `{ personName, version }`; `DELETE` deletes a person list and its wishes. Member lists → `422` `ONLY_PERSON_LISTS`.
+- `POST /api/v1/wishlists/{wishlistId}/items` — `{ title, price?, url?, comment? }`; the price accepts «1 250,50»; a link without a scheme gets `https://`. Allowed for the owner (member list) or any member (person list); otherwise `403`.
+- `PATCH /api/v1/wishlist-items/{itemId}` — the same fields plus `status` (`ACTIVE` / `RECEIVED`) and `version`; `DELETE` deletes the wish and its photo.
+- `PUT /api/v1/wishlist-items/{itemId}/reservation` — «Я подарю»: repeating it is a no-op; someone else's reservation → `409` `ALREADY_RESERVED`; one's own wish → `422` `OWN_WISH` (checked before any reservation lookup); a received wish → `422` `NOT_ACTIVE`. `DELETE` cancels one's own reservation (someone else's → `403`).
+- `PUT /api/v1/wishlist-items/{itemId}/image` — raw `image/jpeg|png|webp` body ≤5 MB (checked by `Content-Length` and while reading), 60 uploads per 10 minutes per user; the server stores WebP full + thumb without metadata and returns `{ imageId }`. Other formats and undecodable files → `VALIDATION_ERROR` with reason `UNSUPPORTED_IMAGE`; too large → `IMAGE_TOO_LARGE`. `DELETE` removes the photo.
+- `GET /api/v1/wishlist-items/{itemId}/image?size=thumb|full&v={imageId}` — `image/webp`, members of the family only, `Cache-Control: private, max-age=31536000, immutable`.
+- Realtime entities `wishlist` and `wishlist_item` (no content).
+
 ## 10. Voice
 
 - `POST /voice/transcribe` — multipart audio; validate size and MIME type.

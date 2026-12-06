@@ -207,6 +207,16 @@ test.describe("access-control audit", () => {
       }),
     );
     const invitationId = await created(await owner.post(`${family}/invitations`, { data: {} }));
+    const membersBody = (await (await owner.get(`${family}/members`)).json()) as {
+      data: Array<{ userId: string }>;
+    };
+    const userId = membersBody.data[0]!.userId;
+    const wishlistId = await created(
+      await owner.post(`${family}/wishlists/members/${userId}`, { data: {} }),
+    );
+    const wishId = await created(
+      await owner.post(`/api/v1/wishlists/${wishlistId}/items`, { data: { title: "Желание" } }),
+    );
 
     const ids: Record<string, string> = {
       familyId,
@@ -221,10 +231,13 @@ test.describe("access-control audit", () => {
       expenseId,
       noteId,
       invitationId,
+      userId,
+      wishlistId,
     };
     const resolve = (pattern: string) =>
       pattern.replace(/\[([^\]]+)\]/g, (_match, name: string) => {
         if (name === "itemId") {
+          if (pattern.includes("wishlist-items")) return wishId;
           return pattern.includes("task-checklist-items") ? checklistItemId : shoppingItemId;
         }
         if (name === "categoryId") {
@@ -256,6 +269,8 @@ test.describe("access-control audit", () => {
         `${family}/inventory`,
         `${family}/members`,
         `/api/v1/events/${eventId}`,
+        `${family}/wishlists`,
+        `/api/v1/wishlists/${wishlistId}`,
       ]) {
         const body = (await (await ownerGet(url)).json()) as unknown;
         parts.push(JSON.stringify(body).replace(/"(today|now|generatedAt)":"[^"]*"/g, ""));

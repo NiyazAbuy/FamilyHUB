@@ -45,9 +45,15 @@ function blankToNull(value: unknown) {
 const optionalField = <T extends z.ZodType>(schema: T) =>
   z.preprocess(blankToNull, schema.nullable());
 
+// The price column is NUMERIC(12,2): at most 10 digits before the point.
+const wishPriceSchema = moneySchema.refine(
+  (value) => (value.split(".")[0] ?? "").length <= 10,
+  "price_too_large",
+);
+
 const wishFields = {
   title: z.string().trim().min(1).max(WISH_TITLE_MAX),
-  price: optionalField(moneySchema),
+  price: optionalField(wishPriceSchema),
   url: optionalField(wishUrlSchema),
   comment: optionalField(z.string().trim().max(WISH_COMMENT_MAX)),
 };

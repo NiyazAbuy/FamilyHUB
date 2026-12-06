@@ -510,6 +510,14 @@ Known limitations (12C): real Telegram and Web Push delivery is tested with a fa
 ### Bot buttons (owner request, 2026-12-06)
 The bot is driven by buttons instead of commands (docs/DESIGN.md §7, «Telegram bot without commands»): a persistent keyboard with the four sections, screens redrawn in place (`src/server/telegram/screens.ts`), plain text as shopping entries with «✕», «В другой список» and «Это задача» (`src/server/telegram/text-add.ts`). The command menu shows `/menu` and `/help`; the old commands still work. No database changes; `getShoppingItem` was added to the shopping service for moving items. Tests: `tests/integration/telegram-bot-buttons.test.ts` (keyboard, screens, plain text, undo, move, task, other families' records). Known limitations: moving items is add-then-remove (each step idempotent per press, redelivery completes it); the keyboard appears for already linked users after `/start` or `/menu`.
 
+## Phase 13 — Вишлист (owner idea 11, approved 2026-12-06)
+
+Design: `docs/superpowers/specs/2026-12-06-wishlists-design.md`; plan: `docs/superpowers/plans/2026-12-06-wishlists.md`. Owner decisions: every member has their own wishlist visible to the whole family; wishes have a photo, a link and a price; lists for children without an account; photos are stored in PostgreSQL; the section is named «Вишлист».
+
+Implemented: migrations `0016_wishlists`, `0017_wishlists_updated_at`; `wishlists.service.ts` (lists, wishes, «Я подарю» hidden from the owner), `wishlist-images.service.ts` (`sharp`, WebP full + thumb), API routes (docs/API.md §9.1), screens under `/wishlists` (docs/DESIGN.md §7). Tests: `tests/unit/wishlist.test.ts`, `tests/unit/binary-body.test.ts`, `tests/integration/wishlists.test.ts`, `tests/integration/wishlist-images.test.ts`, `tests/e2e/wishlist.spec.ts`.
+
+Known limitations: no sharing outside the family; no fetching of photo or price from a shop link; one list per person; no notifications about wishes; a child's list cannot yet be attached to the child's account later; every daily backup copies all photos.
+
 ## Phase gate
 
 After each phase, Claude Code must report in Russian:
