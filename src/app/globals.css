@@ -160,6 +160,21 @@
   html {
     @apply font-sans;
   }
+  /* iOS Safari draws date and time fields natively and sizes them by their
+     content, ignoring width: 100%, so in a two-column row they overflow the
+     sheet. Without the native look they take their column like other fields;
+     tapping still opens the system picker. */
+  @supports (-webkit-touch-callout: none) {
+    input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"]) {
+      -webkit-appearance: none;
+      appearance: none;
+    }
+  }
+  /* iOS centers the value; other fields start at the leading edge. */
+  input::-webkit-date-and-time-value {
+    min-width: 0;
+    text-align: start;
+  }
 }
 
 /* Horizontal chip rows scroll without a visible bar: by touch, trackpad,

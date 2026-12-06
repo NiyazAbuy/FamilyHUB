@@ -126,7 +126,7 @@ Primitives live in `src/components/ui`, shared pieces in `src/components/shared`
 | Component | Level | Purpose | Key variants / notes |
 |---|---|---|---|
 | `Button` (`ui/button.tsx`) | Primitive | Actions | `default`, `outline`, `secondary`, `ghost`, `destructive` (soft red), `link`. Sizes: `default` 44 px, `lg` 48 px, `icon` 44 px, `icon-lg` 48 px; compact `xs` 24 px, `sm` 28 px, `icon-xs`, `icon-sm` only next to a larger tap target. |
-| `Input` (`ui/input.tsx`) | Primitive | Text entry | 44 px tall; `text-base` on phones, `md:text-sm`; `aria-invalid` gives a red border + ring. |
+| `Input` (`ui/input.tsx`) | Primitive | Text entry | 44 px tall; `text-base` on phones, `md:text-sm`; `aria-invalid` gives a red border + ring. Date and time fields drop the native iOS look (`appearance: none` under `@supports (-webkit-touch-callout: none)`, value aligned to the start), so they fit their column in date | time rows; the system picker still opens. |
 | `Label` (`ui/label.tsx`) | Primitive | Field label | `text-sm font-medium`. |
 | Native `select` | Primitive | Choice on touch devices | `h-11 rounded-lg border-input` + chevron icon (e.g. `FamilySwitcher`). |
 | Badge / pill | Primitive | Status: expiry, low stock, priority | `rounded-full px-2 py-0.5 text-xs font-medium`; tones: `bg-destructive/10 text-destructive`, `bg-warning/15 text-warning-foreground`, neutral `bg-muted`. Text always present — never color alone. |
