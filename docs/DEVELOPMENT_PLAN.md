@@ -518,6 +518,14 @@ Implemented: migrations `0016_wishlists`, `0017_wishlists_updated_at`; `wishlist
 
 Known limitations: no sharing outside the family; no fetching of photo or price from a shop link; one list per person; no notifications about wishes; a child's list cannot yet be attached to the child's account later; every daily backup copies all photos.
 
+## Phase 14 — Barcode scanner for inventory (owner idea 9, approved 2026-12-06)
+
+Design: `docs/superpowers/specs/2026-12-06-barcode-scanner-design.md`; plan: `docs/superpowers/plans/2026-12-06-barcode-scanner.md`. Owner decisions: names come from the family's own barcodes, then Open Food Facts; recognition with the `barcode-detector` WebAssembly ponyfill (CSP `'wasm-unsafe-eval'`, camera allowed for this site); a price typed at stock-in becomes one expense.
+
+Implemented: migrations `0018_product_barcodes`, `0019_product_barcodes_updated_at`; `barcodes.service.ts`, `integrations/open-food-facts.ts`, stock-in `barcode`/`price`/`expenseCategoryId` with `createExpenseInTransaction`; `GET /families/:id/barcodes/:code`; `BarcodeScannerSheet`, scan buttons in «Добавить в запасы» and the inventory search. Tests: `tests/unit/barcode.test.ts`, `tests/integration/barcodes.test.ts`, inventory E2E (manual digits, price → expense, remembered code, search by scan, security headers), access audit fixture; a fake-camera check recognised an EAN-13 from video under the production CSP.
+
+Known limitations: no scanning in the shopping list, no QR codes or receipts; Open Food Facts knows fewer Russian products and almost no household goods; no torch control; the price is not remembered for the next purchase.
+
 ## Phase gate
 
 After each phase, Claude Code must report in Russian:

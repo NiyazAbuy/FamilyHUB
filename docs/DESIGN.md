@@ -114,6 +114,13 @@ Empty blocks are hidden; with nothing at all, «Всё спокойно». Phone
 - Do not force an expiration date when unknown.
 - Never create an expense automatically.
 
+### Barcode scanner (inventory)
+- «Добавить в запасы» has a scan button next to «Товар»; the inventory search has one inside the search field.
+- The scanner sheet shows the rear camera with a frame and «Наведите камеру на штрихкод»; a recognised code closes it (with a short vibration where supported). «Цифры штрихкода» + «Найти» work without a camera; without permission the sheet explains where to allow it (iPhone: Настройки → Safari → Камера).
+- After a scan in the form: a known code fills the product («Товар найден по штрихкоду»); an unknown code fills the name from Open Food Facts («Название из открытой базы Open Food Facts — проверьте его») or asks for it («Новый штрихкод: введите название…»). A chip «Штрихкод …» with ✕ shows the code that will be remembered for the chosen product.
+- From the search: a known code opens the product page («Использовать» is there); an unknown one opens «Добавить в запасы» with the code.
+- «Цена покупки» (optional) in the stock-in form: when filled, «Категория расхода» appears («Продукты» by default if the family has it) with the hint «Покупка добавится в расходы»; saving records one expense. Without a price nothing goes to «Финансы» (owner decision 2026-12-06: the expense comes only from a price the user typed).
+
 ### Consume inventory
 - Show available quantity and lots.
 - Use FIFO by default.

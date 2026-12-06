@@ -96,6 +96,11 @@ Migrations `0002_shopping` and `0003_shopping_updated_at`. Every table below has
 - `created_at`, `updated_at`, `deleted_at`
 - Unique active `(family_id, normalized_name)`.
 
+### product_barcodes (implemented 2026-12, migrations `0018_product_barcodes`, `0019_product_barcodes_updated_at`)
+- `id`, `family_id`, `product_id` (composite FK to `products`, `ON DELETE CASCADE`), `code` (`CHECK code ~ '^[0-9]{6,14}$'`: EAN-8, EAN-13, UPC-A/E, ITF-14), `created_by`, `created_at`, `updated_at`.
+- Unique `(family_id, code)`: a code belongs to one product per family; one product may have several codes (different brands of «Молоко»). Saving a code with another product moves it (`INSERT … ON CONFLICT DO UPDATE`).
+- Written by stock-in when the user scanned a code; read by the barcode lookup.
+
 ### shopping_lists
 - `id uuid PK`, `family_id uuid FK families`
 - `title text NOT NULL` (1–100 characters)

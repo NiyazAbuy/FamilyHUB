@@ -122,6 +122,8 @@ All mutations run in one transaction with row locks; operations that change quan
 - `PATCH /inventory/lots/:lotId` — `{ version, expiresOn?, note? }`; metadata only. Version mismatch → `409`.
 - `POST /inventory/lots/:lotId/adjust` — `{ actualQuantity }` (recount; may be `0`).
 - `POST /inventory/lots/:lotId/write-off` — writes off the remaining quantity (`EXPIRED` movement). Empty lot → `422 NOTHING_TO_WRITE_OFF`.
+- Stock-in also accepts `barcode` (6–14 digits, remembered for the resulting product), `price` (decimal string, «189,90» accepted) and `expenseCategoryId`. With a price the same transaction creates one expense (date = today in the family time zone, paid by the caller, comment = the product name) with the idempotency key `stock-in:<Idempotency-Key>`, so a repeated stock-in never records it twice; the response then carries `expenseId`.
+- `GET /families/:familyId/barcodes/:code` — `{ code, product: { id, name, unit } | null, suggestion: string | null }`: the family's product for the code, otherwise a name from Open Food Facts (server-side request with only the digits, 3 s timeout, cached 24 h; off with `OPEN_FOOD_FACTS_ENABLED=false`). 30 lookups per minute per user; a malformed code → `400`.
 - Shopping: items carry `inInventory`; returning a purchase that was added to inventory → `422 ALREADY_IN_INVENTORY`.
 - Realtime entity `inventory` (`id` = product).
 
