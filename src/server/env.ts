@@ -11,6 +11,12 @@ const booleanFlag = z
   .default("false")
   .transform((value) => value === "true" || value === "1");
 
+// On unless explicitly turned off.
+const booleanFlagOn = z
+  .enum(["true", "false", "1", "0", ""])
+  .default("true")
+  .transform((value) => value !== "false" && value !== "0");
+
 // Server-side environment schema. Add variables here as phases introduce them
 // and document each one in `.env.example`. Never expose secrets through
 // NEXT_PUBLIC_* variables.
@@ -31,6 +37,8 @@ const serverEnvSchema = z
     TELEGRAM_OIDC_CLIENT_SECRET: optional(z.string().min(1)),
     // Development/test-only sign-in without Telegram. Forbidden in production.
     ENABLE_DEV_LOGIN: booleanFlag,
+    // Barcode names from Open Food Facts (only the digits are sent). E2E and CI turn it off.
+    OPEN_FOOD_FACTS_ENABLED: booleanFlagOn,
     // Telegram bot (Phase 8). Without a token the bot and its channel are off.
     TELEGRAM_BOT_TOKEN: optional(z.string().regex(/^\d+:[A-Za-z0-9_-]{20,}$/)),
     TELEGRAM_BOT_USERNAME: optional(z.string().regex(/^[A-Za-z0-9_]{5,32}$/)),

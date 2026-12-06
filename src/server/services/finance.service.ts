@@ -182,6 +182,38 @@ function activityMetadata(expense: Expense, categoryName: string | null) {
 // ---------------------------------------------------------------- expenses
 
 // Expenses are created only by this explicit call (FR-FIN-01, FR-FIN-05).
+// Creates an expense inside a caller's transaction (also used by stock-in with
+// a price). The caller has verified membership.
+export async function createExpenseInTransaction(
+  tx: DbExecutor,
+  family: Family,
+  userId: string,
+  input: z.infer<typeof createExpenseSchema>,
+  idempotencyKey: string | null,
+): Promise<{ id: string; created: boolean }> {
+  if (idempotencyKey) {
+    const existing = await findExpenseByKey(tx, family.id, idempotencyKey);
+    if (existing) return { id: existing.id, created: false };
+  }
+  const { patch, categoryName } = await resolveFields(tx, family, userId, input);
+  const expense = await insertExpense(tx, {
+    ...patch,
+    familyId: family.id,
+    currency: family.defaultCurrency,
+    createdBy: userId,
+    idempotencyKey,
+  });
+  await logActivity(tx, {
+    familyId: family.id,
+    userId,
+    action: "expense.created",
+    entityId: expense.id,
+    metadata: activityMetadata(expense, categoryName),
+  });
+  await signal(tx, family.id, expense.id);
+  return { id: expense.id, created: true };
+}
+
 export async function createExpense(
   db: Database,
   userId: string,
@@ -192,27 +224,7 @@ export async function createExpense(
   try {
     return await db.transaction(async (tx) => {
       const family = await requireFamilyMembership(tx, userId, familyId);
-      if (idempotencyKey) {
-        const existing = await findExpenseByKey(tx, familyId, idempotencyKey);
-        if (existing) return { id: existing.id, created: false };
-      }
-      const { patch, categoryName } = await resolveFields(tx, family, userId, input);
-      const expense = await insertExpense(tx, {
-        ...patch,
-        familyId,
-        currency: family.defaultCurrency,
-        createdBy: userId,
-        idempotencyKey,
-      });
-      await logActivity(tx, {
-        familyId,
-        userId,
-        action: "expense.created",
-        entityId: expense.id,
-        metadata: activityMetadata(expense, categoryName),
-      });
-      await signal(tx, familyId, expense.id);
-      return { id: expense.id, created: true };
+      return createExpenseInTransaction(tx, family, userId, input, idempotencyKey);
     });
   } catch (error) {
     if (idempotencyKey && isUniqueViolation(error)) {

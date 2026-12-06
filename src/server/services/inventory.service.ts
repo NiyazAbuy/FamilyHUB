@@ -2,7 +2,9 @@ import "server-only";
 
 import { z } from "zod";
 
+import { barcodeSchema } from "@/lib/barcode";
 import { AppError } from "@/lib/errors/app-error";
+import { moneySchema } from "@/lib/finance";
 import {
   addDays,
   compareQuantities,
@@ -60,7 +62,9 @@ import {
   updateItem,
 } from "@/server/repositories/shopping.repository";
 
+import { rememberBarcode } from "./barcodes.service";
 import { requireFamilyMembership } from "./families.service";
+import { createExpenseInTransaction } from "./finance.service";
 
 // ---------------------------------------------------------------- schemas
 
@@ -82,6 +86,11 @@ export const stockInSchema = z
     unit: unitSchema.optional(),
     expiresOn: isoDateSchema.nullish(),
     note: z.string().trim().max(NOTE_MAX).nullish(),
+    // A scanned barcode, remembered for the resulting product.
+    barcode: barcodeSchema.optional(),
+    // What was paid: recorded as one expense (only when the user typed it).
+    price: moneySchema.optional(),
+    expenseCategoryId: uuidSchema.nullish(),
   })
   .strict()
   .refine(
@@ -242,7 +251,7 @@ async function withIdempotencyRace<T>(
 
 // ---------------------------------------------------------------- operations
 
-export type OperationResult = { productId: string; replayed: boolean };
+export type OperationResult = { productId: string; replayed: boolean; expenseId?: string };
 
 export async function stockIn(
   db: Database,
@@ -253,7 +262,7 @@ export async function stockIn(
 ): Promise<OperationResult> {
   try {
     return await db.transaction(async (tx) => {
-      await requireFamilyMembership(tx, userId, familyId);
+      const family = await requireFamilyMembership(tx, userId, familyId);
       const previous = await replayed(tx, familyId, key, { type: "STOCK_IN" });
       if (previous) return { productId: previous.productId, replayed: true };
 
@@ -349,6 +358,28 @@ export async function stockIn(
         entityId: productId,
         metadata: { title: product.name, quantity: input.quantity, unit },
       });
+      if (input.barcode) {
+        await rememberBarcode(tx, { familyId, productId, code: input.barcode, userId });
+      }
+      let expenseId: string | undefined;
+      if (input.price) {
+        // Same transaction and a key derived from the operation's: a repeated
+        // stock-in never records the expense twice.
+        expenseId = (
+          await createExpenseInTransaction(
+            tx,
+            family,
+            userId,
+            {
+              amount: input.price,
+              categoryId: input.expenseCategoryId ?? null,
+              expenseDate: todayIn(family.timezone),
+              comment: product.name,
+            },
+            `stock-in:${key}`,
+          )
+        ).id;
+      }
       await notifyFamily(tx, { familyId, entity: "inventory", id: productId, op: "updated" });
       if (input.shoppingItemId) {
         await notifyFamily(tx, {
@@ -358,7 +389,7 @@ export async function stockIn(
           op: "updated",
         });
       }
-      return { productId, replayed: false };
+      return { productId, replayed: false, ...(expenseId ? { expenseId } : {}) };
     });
   } catch (error) {
     if (isUniqueViolation(error)) {
