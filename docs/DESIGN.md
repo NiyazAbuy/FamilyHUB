@@ -141,6 +141,10 @@ Empty blocks are hidden; with nothing at all, «Всё спокойно». Phone
 - Each section is one message; its buttons redraw that message instead of sending new ones. «Покупки»: one «☐ Молоко — 2 л» button per item (a press marks it bought), «‹ Дача» / «Хозтовары ›» between lists, «Обновить», «Открыть». «Задачи»: «✓» per task, «Мои» / «Все». «Сегодня»: overdue and today with «✓», «Купить N», the family when there are several. «Напоминания»: the list and «Открыть план».
 - Any other text is a shopping entry, read like the app's add field («молоко 2 л, хлеб, яйца 10») and added to the most recently changed list (a list «Покупки» is created when there is none). The answer replies to the message: «Добавлено в «Продукты»: …», «Уже в списке: …», with «✕ Молоко» per added item, «В другой список» (several lists) and «Это задача», which turns the original message into a task with the date read from the phrase.
 
+### Sign-in from inside Telegram
+- Links tapped in Telegram open in Telegram's in-app browser, where Telegram's own sign-in page («Продолжить с Telegram») does not complete on iOS. When the login page or an invitation (signed out) is opened there, a hint above the sign-in button says «Откройте страницу в Safari или Chrome», explains the «⋯» → «Открыть в Safari» / «Открыть в браузере» menu, and offers «Скопировать ссылку» (the link is shown in a field when the clipboard is blocked). The sign-in button stays.
+- Detection: `window.TelegramWebviewProxy`, or «Telegram» in the user agent. Regular browsers and the installed app see nothing.
+
 ### Telegram and notification settings (Phase 12C)
 - A notification in Telegram can be acted on without opening the app: «✓ Сделано», «Через час», «Завтра». After a press the buttons give way to the outcome («✓ Сделано», «⏰ Отложено до 14:30»); «Открыть в Family Hub» stays.
 - Task form: one switch «Напоминать, пока не отмечу» (on by default).

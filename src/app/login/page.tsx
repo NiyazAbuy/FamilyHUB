@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { BrandLink } from "@/components/app-shell/app-shell";
+import { InAppBrowserHint } from "@/components/shared/in-app-browser-hint";
 import { LoadingState } from "@/components/shared/page-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -53,6 +54,7 @@ async function LoginContent({ searchParams }: Pick<PageProps<"/login">, "searchP
           {t(`errors.${errorKey}`)}
         </p>
       )}
+      {telegramEnabled && <InAppBrowserHint />}
       {telegramEnabled ? (
         <a className={buttonVariants({ className: "h-11 w-full text-base" })} href={telegramHref}>
           {t("telegramButton")}

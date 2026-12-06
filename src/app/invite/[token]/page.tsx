@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { BrandLink } from "@/components/app-shell/app-shell";
+import { InAppBrowserHint } from "@/components/shared/in-app-browser-hint";
 import { LoadingState } from "@/components/shared/page-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -63,6 +64,7 @@ async function InviteContent({ params }: Pick<PageProps<"/invite/[token]">, "par
           <AcceptInvitationButton token={token} />
         ) : (
           <>
+            <InAppBrowserHint />
             <p>{t("loginRequired")}</p>
             <a
               className={buttonVariants({ className: "h-11" })}

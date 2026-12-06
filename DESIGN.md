@@ -140,6 +140,7 @@ Primitives live in `src/components/ui`, shared pieces in `src/components/shared`
 | `EmptyState` / `ErrorState` (`shared/states.tsx`) | Component | Empty, error, access states | Dashed `rounded-xl` box, 48 px round icon (`accent` or soft destructive), title, text, actions. |
 | `LoadingState` | Component | Loading | Two `bg-muted animate-pulse rounded-xl` blocks + `sr-only` label. |
 | `PageShell` / `PageHeader` (`shared/page-shell.tsx`) | Template | Page frame | Optional back link, h1, optional actions; content column `max-w-3xl`. `PublicPageShell` for login/onboarding/invite (`max-w-xl`). |
+| `InAppBrowserHint` (`shared/in-app-browser-hint.tsx`) | Component | Sign-in opened inside Telegram | `rounded-xl border border-primary/40 bg-accent/40 p-4 text-sm`; `Compass` icon in `text-primary`, `h2` title, muted text, full-width outline «Скопировать ссылку». Renders only in Telegram's in-app browser. |
 | `FormError` | Component | API error under a form | `role="alert" text-sm text-destructive`, localized by error code. |
 | `AppShell` | Template | Signed-in frame | Desktop: 256 px sidebar (brand, bell, family switcher, «Добавить», nav, account). Phone: sticky top bar + fixed bottom bar with central «＋». |
 | Bottom navigation | Pattern | Phone navigation | 5 columns, 64 px tall, active = `text-primary` + `bg-accent` pill (48×28) + stroke 2.25. |

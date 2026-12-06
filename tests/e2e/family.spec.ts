@@ -85,6 +85,41 @@ test.describe("Family spaces", () => {
     await Promise.all([aliceContext.close(), guestContext.close()]);
   });
 
+  test("an invitation opened inside Telegram suggests a regular browser", async ({
+    browser,
+  }, testInfo) => {
+    const aliceContext = await browser.newContext();
+    const alice = await aliceContext.newPage();
+    await devLogin(alice, uniqueName(testInfo, "Алиса"));
+    await createFamilyViaUi(alice, uniqueName(testInfo, "Семья"));
+    const link = await createInvitationLink(alice);
+
+    // A regular browser shows no hint.
+    const plainContext = await browser.newContext();
+    const plain = await plainContext.newPage();
+    await plain.goto(link);
+    await expect(plain.getByRole("link", { name: ru.Invite.login })).toBeVisible();
+    await expect(plain.getByRole("heading", { name: ru.InAppBrowser.title })).toHaveCount(0);
+
+    // Telegram's in-app browser exposes TelegramWebviewProxy.
+    const telegramContext = await browser.newContext({
+      permissions: ["clipboard-read", "clipboard-write"],
+    });
+    await telegramContext.addInitScript(() => {
+      Object.assign(window, { TelegramWebviewProxy: { postEvent: () => undefined } });
+    });
+    const inTelegram = await telegramContext.newPage();
+    await inTelegram.goto(link);
+    await expect(inTelegram.getByRole("heading", { name: ru.InAppBrowser.title })).toBeVisible();
+    await inTelegram.getByRole("button", { name: ru.InAppBrowser.copy }).click();
+    await expect(inTelegram.getByRole("button", { name: ru.InAppBrowser.copied })).toBeVisible();
+    expect(await inTelegram.evaluate(() => navigator.clipboard.readText())).toBe(link);
+    // Signing in is still offered.
+    await expect(inTelegram.getByRole("link", { name: ru.Invite.login })).toBeVisible();
+
+    await Promise.all([aliceContext.close(), plainContext.close(), telegramContext.close()]);
+  });
+
   test("an unknown invitation link shows a clear message", async ({ page }) => {
     await page.goto(`/invite/${"x".repeat(43)}`);
     await expect(page.getByText(ru.Invite.status.NOT_FOUND)).toBeVisible();
