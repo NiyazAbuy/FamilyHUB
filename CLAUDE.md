@@ -29,7 +29,7 @@ These rules are mandatory and have higher priority than stylistic preferences:
 - The application is self-hosted on a VPS in the Netherlands with Docker Compose. Vercel and Supabase are not used (see `docs/ARCHITECTURE.md`, section 2.1).
 - Family-owned records must be isolated by `family_id`.
 - Family members have equal permissions for ordinary shared records. Do not introduce a hidden super-admin role.
-- Finance records are entered manually. Purchasing an item must not automatically create an expense.
+- Finance records come only from amounts the user entered or confirmed: a price typed at stock-in, or «Записать покупку» in a shopping list (owner decision 2026-12-06). Marking an item «Куплено» alone never creates an expense.
 - Inventory is tracked as separate lots because lots may have different expiration dates.
 - FIFO is the default inventory consumption strategy.
 - Voice input in the first release is limited to shopping items and always requires a user review/confirmation step.

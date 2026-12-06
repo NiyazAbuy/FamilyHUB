@@ -18,6 +18,7 @@ import type { ShoppingItemStatus, ShoppingListStatus } from "../../../lib/shoppi
 
 import { createdAt, primaryId, timestamptz, updatedAt } from "./columns";
 import { families } from "./families";
+import { expenses } from "./finance";
 import { users } from "./users";
 
 export const unitCheck = (column: unknown) =>
@@ -251,6 +252,8 @@ export const purchaseRecords = pgTable(
     // Set when a purchase is undone ("returned to the list").
     cancelledAt: timestamptz("cancelled_at"),
     cancelledBy: uuid("cancelled_by").references(() => users.id, { onDelete: "restrict" }),
+    // The expense this purchase was recorded in («Записать покупку»).
+    expenseId: uuid("expense_id"),
     createdAt: createdAt(),
   },
   (t) => [
@@ -261,6 +264,12 @@ export const purchaseRecords = pgTable(
       columns: [t.familyId, t.shoppingItemId],
       foreignColumns: [shoppingItems.familyId, shoppingItems.id],
     }).onDelete("restrict"),
+    foreignKey({
+      name: "purchase_records_expense_fk",
+      columns: [t.familyId, t.expenseId],
+      foreignColumns: [expenses.familyId, expenses.id],
+    }).onDelete("restrict"),
+    index("purchase_records_expense_idx").on(t.expenseId),
     // At most one effective purchase per shopping item.
     uniqueIndex("purchase_records_item_active_unique")
       .on(t.shoppingItemId)

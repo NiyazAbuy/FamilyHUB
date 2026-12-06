@@ -64,7 +64,7 @@ import {
 
 import { rememberBarcode } from "./barcodes.service";
 import { requireFamilyMembership } from "./families.service";
-import { createExpenseInTransaction } from "./finance.service";
+import { createExpenseInTransaction, ensureGroceriesCategory } from "./finance.service";
 
 // ---------------------------------------------------------------- schemas
 
@@ -372,7 +372,11 @@ export async function stockIn(
             userId,
             {
               amount: input.price,
-              categoryId: input.expenseCategoryId ?? null,
+              // Not chosen → «Продукты»; null → no category.
+              categoryId:
+                input.expenseCategoryId === undefined
+                  ? await ensureGroceriesCategory(tx, familyId)
+                  : input.expenseCategoryId,
               expenseDate: todayIn(family.timezone),
               comment: product.name,
             },

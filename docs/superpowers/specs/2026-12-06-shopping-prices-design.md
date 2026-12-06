@@ -1,6 +1,6 @@
 # Prices in shopping and «Записать покупку» — design
 
-Status: draft for owner approval (2026-12-06).
+Status: approved by the owner (2026-12-06), including the rule change in §3. Receipt QR scanning is not wanted.
 
 ## 1. Intent
 

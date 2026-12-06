@@ -1,8 +1,10 @@
 import "server-only";
 
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import { AppError } from "@/lib/errors/app-error";
+import { fromCents, toCents } from "@/lib/finance";
 import {
   ITEM_NAME_MAX,
   normalizeDecimal,
@@ -19,7 +21,7 @@ import {
 import { uuidSchema } from "@/lib/validation/http";
 import type { Database, DbExecutor } from "@/server/db/client";
 import { isUniqueViolation } from "@/server/db/errors";
-import type { ShoppingItem, ShoppingList } from "@/server/db/schema";
+import { purchaseRecords, type ShoppingItem, type ShoppingList } from "@/server/db/schema";
 import { notifyFamily } from "@/server/realtime/notify";
 import { logActivity } from "@/server/repositories/activity.repository";
 import { searchProducts } from "@/server/repositories/catalog.repository";
@@ -51,6 +53,7 @@ import {
 } from "@/server/repositories/shopping.repository";
 
 import { requireFamilyMembership } from "./families.service";
+import { estimateFor, loadPriceMemory } from "./price-memory";
 import { queueShoppingAdded } from "./notifications.service";
 
 // ---------------------------------------------------------------- schemas
@@ -147,6 +150,12 @@ export type ShoppingItemDto = {
   // The purchase was added to household inventory.
   inInventory: boolean;
   createdAt: string;
+  // Active items: the cost at the last price paid for this name.
+  estimate: string | null;
+  // Bought items: the price entered for this purchase, and whether it was
+  // already recorded as an expense («Записать покупку»).
+  price: string | null;
+  recorded: boolean;
 };
 
 function toListDto(list: ShoppingList): ShoppingListDto {
@@ -176,6 +185,9 @@ function toItemDto(item: ShoppingItem | ItemRow, inInventory = false): ShoppingI
     purchasedByName: "purchasedByName" in item ? item.purchasedByName : null,
     inInventory,
     createdAt: item.createdAt.toISOString(),
+    estimate: null,
+    price: null,
+    recorded: false,
   };
 }
 
@@ -186,14 +198,14 @@ function unprocessable(reason: string): AppError {
 }
 
 // Unknown IDs and IDs from other families both produce 404.
-async function loadListForMember(db: DbExecutor, userId: string, listId: string) {
+export async function loadListForMember(db: DbExecutor, userId: string, listId: string) {
   const list = await findListById(db, listId);
   if (!list) throw new AppError("NOT_FOUND", "Shopping list not found");
   await requireFamilyMembership(db, userId, list.familyId);
   return list;
 }
 
-async function loadItemForMember(db: DbExecutor, userId: string, itemId: string) {
+export async function loadItemForMember(db: DbExecutor, userId: string, itemId: string) {
   const item = await findItemById(db, itemId);
   if (!item) throw new AppError("NOT_FOUND", "Shopping item not found");
   await requireFamilyMembership(db, userId, item.familyId);
@@ -278,10 +290,40 @@ export async function getShoppingList(db: DbExecutor, userId: string, listId: st
     db,
     items.filter((item) => item.status === "PURCHASED").map((item) => item.id),
   );
+  const memory = await loadPriceMemory(db, list.familyId);
+  const bought = items.filter((item) => item.status === "PURCHASED").map((item) => item.id);
+  const purchases = bought.length
+    ? await db
+        .select({
+          itemId: purchaseRecords.shoppingItemId,
+          price: purchaseRecords.totalPrice,
+          expenseId: purchaseRecords.expenseId,
+        })
+        .from(purchaseRecords)
+        .where(
+          and(
+            eq(purchaseRecords.familyId, list.familyId),
+            inArray(purchaseRecords.shoppingItemId, bought),
+            isNull(purchaseRecords.cancelledAt),
+          ),
+        )
+    : [];
+  const purchaseOf = new Map(purchases.map((row) => [row.itemId, row]));
   return {
     list: toListDto(list),
     familyId: list.familyId,
-    items: items.map((item) => toItemDto(item, stocked.has(item.id))),
+    items: items.map((item) => {
+      const dto = toItemDto(item, stocked.has(item.id));
+      if (item.status === "ACTIVE") {
+        dto.estimate = estimateFor(memory, { ...item, quantity: dto.quantity });
+      }
+      const purchase = purchaseOf.get(item.id);
+      if (purchase) {
+        dto.price = purchase.price ? fromCents(toCents(purchase.price)) : null;
+        dto.recorded = purchase.expenseId !== null;
+      }
+      return dto;
+    }),
   };
 }
 
@@ -425,6 +467,20 @@ export async function changeShoppingItem(
       patch,
     });
     if (!updated) throw new AppError("CONFLICT", "Shopping item was changed by someone else");
+    // «Купил другое»: the purchase is recorded under what was actually bought,
+    // so its price is remembered for that name.
+    if (item.status === "PURCHASED" && input.name && input.name !== item.name) {
+      await tx
+        .update(purchaseRecords)
+        .set({ name: input.name })
+        .where(
+          and(
+            eq(purchaseRecords.familyId, item.familyId),
+            eq(purchaseRecords.shoppingItemId, item.id),
+            isNull(purchaseRecords.cancelledAt),
+          ),
+        );
+    }
     await touchList(tx, item.familyId, item.listId);
     await notifyFamily(tx, {
       familyId: item.familyId,
@@ -566,6 +622,8 @@ export type SuggestionDto = {
   productId: string | null;
   categoryId: string | null;
   unit: UnitCode | null;
+  // The last unit price paid for this name, if any.
+  lastPrice: { unitPrice: string; unit: UnitCode | null } | null;
 };
 
 // Catalog products first, then names used before in this family.
@@ -578,10 +636,12 @@ export async function getItemSuggestions(
 ): Promise<SuggestionDto[]> {
   await requireFamilyMembership(db, userId, familyId);
   const normalized = normalizeName(query);
-  const [catalog, past] = await Promise.all([
+  const [catalog, past, memory] = await Promise.all([
     searchProducts(db, familyId, normalized, limit),
     searchPastItemNames(db, familyId, query.trim(), limit),
+    loadPriceMemory(db, familyId),
   ]);
+  const lastPrice = (name: string) => memory.get(normalizeName(name)) ?? null;
 
   const seen = new Set<string>();
   const suggestions: SuggestionDto[] = [];
@@ -592,6 +652,7 @@ export async function getItemSuggestions(
       productId: product.id,
       categoryId: product.categoryId,
       unit: product.defaultUnit as UnitCode | null,
+      lastPrice: lastPrice(product.name),
     });
   }
   for (const row of past) {
@@ -603,6 +664,7 @@ export async function getItemSuggestions(
       productId: null,
       categoryId: row.categoryId,
       unit: row.unit as UnitCode | null,
+      lastPrice: lastPrice(row.name),
     });
   }
   return suggestions.slice(0, limit);

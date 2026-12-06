@@ -126,7 +126,7 @@ Statuses: `NEW`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`. A task is overdue when
 - FR-FIN-02: Amount, currency, category, payer, date, and note.
 - FR-FIN-03: Overall and category budgets.
 - FR-FIN-04: Category reports and spending trends.
-- FR-FIN-05: Purchasing an item must not automatically create an expense.
+- FR-FIN-05: Marking an item purchased must not create an expense by itself. An expense is created only from an amount the user confirmed: a price at stock-in, or «Записать покупку» (receipt total or the sum of item prices) in a shopping list (owner decision 2026-12-06).
 - FR-FIN-06: Store monetary amounts using exact decimal types.
 
 The family has a configurable default currency. Initial default: `RUB`.

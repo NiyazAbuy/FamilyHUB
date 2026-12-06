@@ -182,6 +182,25 @@ function activityMetadata(expense: Expense, categoryName: string | null) {
 // ---------------------------------------------------------------- expenses
 
 // Expenses are created only by this explicit call (FR-FIN-01, FR-FIN-05).
+// The category purchases go to: «Продукты», created when the family has none.
+export async function ensureGroceriesCategory(tx: DbExecutor, familyId: string): Promise<string> {
+  const name = DEFAULT_EXPENSE_CATEGORIES[0];
+  const existing = await listCategories(tx, familyId);
+  const found = existing.find((row) => row.name.trim().toLowerCase() === name.toLowerCase());
+  if (found) return found.id;
+  const [row] = await insertCategories(tx, familyId, [{ name, sortOrder: existing.length }]);
+  if (row) {
+    await signal(tx, familyId, row.id);
+    return row.id;
+  }
+  // Created concurrently: read it back.
+  const again = (await listCategories(tx, familyId)).find(
+    (category) => category.name.trim().toLowerCase() === name.toLowerCase(),
+  );
+  if (!again) throw new Error("Groceries category missing after conflict");
+  return again.id;
+}
+
 // Creates an expense inside a caller's transaction (also used by stock-in with
 // a price). The caller has verified membership.
 export async function createExpenseInTransaction(

@@ -1,0 +1,3 @@
+ALTER TABLE "purchase_records" ADD COLUMN "expense_id" uuid;--> statement-breakpoint
+ALTER TABLE "purchase_records" ADD CONSTRAINT "purchase_records_expense_fk" FOREIGN KEY ("family_id","expense_id") REFERENCES "public"."expenses"("family_id","id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "purchase_records_expense_idx" ON "purchase_records" USING btree ("expense_id");
