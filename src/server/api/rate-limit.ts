@@ -59,6 +59,8 @@ export const RATE_LIMITS = {
   invitationAccept: { bucket: "invitation-accept", limit: 20, windowMs: 10 * 60_000 },
   // Creating Telegram link tokens, per user.
   telegramLink: { bucket: "telegram-link", limit: 10, windowMs: 10 * 60_000 },
+  // Wish photo uploads, per user (each one is decoded and re-encoded).
+  wishImageUpload: { bucket: "wish-image", limit: 60, windowMs: 10 * 60_000 },
 } satisfies Record<string, RateLimitRule>;
 
 // Test helper: forget all counters.
