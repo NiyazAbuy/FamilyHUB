@@ -68,12 +68,8 @@
           "name": "families_created_by_users_id_fk",
           "tableFrom": "families",
           "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -182,12 +178,8 @@
           "name": "family_invitations_family_id_families_id_fk",
           "tableFrom": "family_invitations",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -195,12 +187,8 @@
           "name": "family_invitations_created_by_users_id_fk",
           "tableFrom": "family_invitations",
           "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -208,12 +196,8 @@
           "name": "family_invitations_accepted_by_users_id_fk",
           "tableFrom": "family_invitations",
           "tableTo": "users",
-          "columnsFrom": [
-            "accepted_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["accepted_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -223,9 +207,7 @@
         "family_invitations_token_hash_unique": {
           "name": "family_invitations_token_hash_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "token_hash"
-          ]
+          "columns": ["token_hash"]
         }
       },
       "policies": {},
@@ -353,12 +335,8 @@
           "name": "family_members_family_id_families_id_fk",
           "tableFrom": "family_members",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -366,12 +344,8 @@
           "name": "family_members_user_id_users_id_fk",
           "tableFrom": "family_members",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -452,12 +426,8 @@
           "name": "user_sessions_user_id_users_id_fk",
           "tableFrom": "user_sessions",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -467,9 +437,7 @@
         "user_sessions_token_hash_unique": {
           "name": "user_sessions_token_hash_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "token_hash"
-          ]
+          "columns": ["token_hash"]
         }
       },
       "policies": {},
@@ -575,12 +543,8 @@
           "name": "user_settings_user_id_users_id_fk",
           "tableFrom": "user_settings",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -669,16 +633,12 @@
         "users_telegram_sub_unique": {
           "name": "users_telegram_sub_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "telegram_sub"
-          ]
+          "columns": ["telegram_sub"]
         },
         "users_telegram_user_id_unique": {
           "name": "users_telegram_user_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "telegram_user_id"
-          ]
+          "columns": ["telegram_user_id"]
         }
       },
       "policies": {},
@@ -770,12 +730,8 @@
           "name": "product_categories_family_id_families_id_fk",
           "tableFrom": "product_categories",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -785,10 +741,7 @@
         "product_categories_family_id_id_unique": {
           "name": "product_categories_family_id_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "family_id",
-            "id"
-          ]
+          "columns": ["family_id", "id"]
         }
       },
       "policies": {},
@@ -897,12 +850,8 @@
           "name": "products_family_id_families_id_fk",
           "tableFrom": "products",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -910,14 +859,8 @@
           "name": "products_category_fk",
           "tableFrom": "products",
           "tableTo": "product_categories",
-          "columnsFrom": [
-            "family_id",
-            "category_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "category_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -927,10 +870,7 @@
         "products_family_id_id_unique": {
           "name": "products_family_id_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "family_id",
-            "id"
-          ]
+          "columns": ["family_id", "id"]
         }
       },
       "policies": {},
@@ -1085,12 +1025,8 @@
           "name": "purchase_records_family_id_families_id_fk",
           "tableFrom": "purchase_records",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1098,12 +1034,8 @@
           "name": "purchase_records_purchased_by_users_id_fk",
           "tableFrom": "purchase_records",
           "tableTo": "users",
-          "columnsFrom": [
-            "purchased_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["purchased_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1111,12 +1043,8 @@
           "name": "purchase_records_cancelled_by_users_id_fk",
           "tableFrom": "purchase_records",
           "tableTo": "users",
-          "columnsFrom": [
-            "cancelled_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["cancelled_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1124,14 +1052,8 @@
           "name": "purchase_records_item_fk",
           "tableFrom": "purchase_records",
           "tableTo": "shopping_items",
-          "columnsFrom": [
-            "family_id",
-            "shopping_item_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "shopping_item_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -1141,18 +1063,12 @@
         "purchase_records_family_id_id_unique": {
           "name": "purchase_records_family_id_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "family_id",
-            "id"
-          ]
+          "columns": ["family_id", "id"]
         },
         "purchase_records_family_idempotency_unique": {
           "name": "purchase_records_family_idempotency_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "family_id",
-            "idempotency_key"
-          ]
+          "columns": ["family_id", "idempotency_key"]
         }
       },
       "policies": {},
@@ -1350,12 +1266,8 @@
           "name": "shopping_items_family_id_families_id_fk",
           "tableFrom": "shopping_items",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1363,12 +1275,8 @@
           "name": "shopping_items_created_by_users_id_fk",
           "tableFrom": "shopping_items",
           "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1376,12 +1284,8 @@
           "name": "shopping_items_purchased_by_users_id_fk",
           "tableFrom": "shopping_items",
           "tableTo": "users",
-          "columnsFrom": [
-            "purchased_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["purchased_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1389,14 +1293,8 @@
           "name": "shopping_items_list_fk",
           "tableFrom": "shopping_items",
           "tableTo": "shopping_lists",
-          "columnsFrom": [
-            "family_id",
-            "list_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "list_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1404,14 +1302,8 @@
           "name": "shopping_items_product_fk",
           "tableFrom": "shopping_items",
           "tableTo": "products",
-          "columnsFrom": [
-            "family_id",
-            "product_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "product_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1419,14 +1311,8 @@
           "name": "shopping_items_category_fk",
           "tableFrom": "shopping_items",
           "tableTo": "product_categories",
-          "columnsFrom": [
-            "family_id",
-            "category_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "category_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -1436,18 +1322,12 @@
         "shopping_items_family_id_id_unique": {
           "name": "shopping_items_family_id_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "family_id",
-            "id"
-          ]
+          "columns": ["family_id", "id"]
         },
         "shopping_items_family_idempotency_unique": {
           "name": "shopping_items_family_idempotency_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "family_id",
-            "idempotency_key"
-          ]
+          "columns": ["family_id", "idempotency_key"]
         }
       },
       "policies": {},
@@ -1581,12 +1461,8 @@
           "name": "shopping_lists_family_id_families_id_fk",
           "tableFrom": "shopping_lists",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1594,12 +1470,8 @@
           "name": "shopping_lists_created_by_users_id_fk",
           "tableFrom": "shopping_lists",
           "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -1609,10 +1481,7 @@
         "shopping_lists_family_id_id_unique": {
           "name": "shopping_lists_family_id_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "family_id",
-            "id"
-          ]
+          "columns": ["family_id", "id"]
         }
       },
       "policies": {},
@@ -1722,12 +1591,8 @@
           "name": "shopping_template_items_family_id_families_id_fk",
           "tableFrom": "shopping_template_items",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1735,14 +1600,8 @@
           "name": "shopping_template_items_template_fk",
           "tableFrom": "shopping_template_items",
           "tableTo": "shopping_templates",
-          "columnsFrom": [
-            "family_id",
-            "template_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "template_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1750,14 +1609,8 @@
           "name": "shopping_template_items_product_fk",
           "tableFrom": "shopping_template_items",
           "tableTo": "products",
-          "columnsFrom": [
-            "family_id",
-            "product_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "product_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1765,14 +1618,8 @@
           "name": "shopping_template_items_category_fk",
           "tableFrom": "shopping_template_items",
           "tableTo": "product_categories",
-          "columnsFrom": [
-            "family_id",
-            "category_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "category_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -1868,12 +1715,8 @@
           "name": "shopping_templates_family_id_families_id_fk",
           "tableFrom": "shopping_templates",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1881,12 +1724,8 @@
           "name": "shopping_templates_created_by_users_id_fk",
           "tableFrom": "shopping_templates",
           "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -1896,10 +1735,7 @@
         "shopping_templates_family_id_id_unique": {
           "name": "shopping_templates_family_id_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "family_id",
-            "id"
-          ]
+          "columns": ["family_id", "id"]
         }
       },
       "policies": {},
@@ -2060,12 +1896,8 @@
           "name": "inventory_lots_family_id_families_id_fk",
           "tableFrom": "inventory_lots",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2073,12 +1905,8 @@
           "name": "inventory_lots_created_by_users_id_fk",
           "tableFrom": "inventory_lots",
           "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2086,14 +1914,8 @@
           "name": "inventory_lots_product_fk",
           "tableFrom": "inventory_lots",
           "tableTo": "products",
-          "columnsFrom": [
-            "family_id",
-            "product_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "product_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -2103,10 +1925,7 @@
         "inventory_lots_family_id_id_unique": {
           "name": "inventory_lots_family_id_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "family_id",
-            "id"
-          ]
+          "columns": ["family_id", "id"]
         }
       },
       "policies": {},
@@ -2222,12 +2041,8 @@
           "name": "inventory_movements_family_id_families_id_fk",
           "tableFrom": "inventory_movements",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2235,12 +2050,8 @@
           "name": "inventory_movements_created_by_users_id_fk",
           "tableFrom": "inventory_movements",
           "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2248,14 +2059,8 @@
           "name": "inventory_movements_operation_fk",
           "tableFrom": "inventory_movements",
           "tableTo": "inventory_operations",
-          "columnsFrom": [
-            "family_id",
-            "operation_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "operation_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2263,14 +2068,8 @@
           "name": "inventory_movements_lot_fk",
           "tableFrom": "inventory_movements",
           "tableTo": "inventory_lots",
-          "columnsFrom": [
-            "family_id",
-            "lot_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "lot_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -2401,12 +2200,8 @@
           "name": "inventory_operations_family_id_families_id_fk",
           "tableFrom": "inventory_operations",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2414,12 +2209,8 @@
           "name": "inventory_operations_created_by_users_id_fk",
           "tableFrom": "inventory_operations",
           "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2427,14 +2218,8 @@
           "name": "inventory_operations_product_fk",
           "tableFrom": "inventory_operations",
           "tableTo": "products",
-          "columnsFrom": [
-            "family_id",
-            "product_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "product_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2442,14 +2227,8 @@
           "name": "inventory_operations_purchase_fk",
           "tableFrom": "inventory_operations",
           "tableTo": "purchase_records",
-          "columnsFrom": [
-            "family_id",
-            "purchase_record_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "purchase_record_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -2459,18 +2238,12 @@
         "inventory_operations_family_id_id_unique": {
           "name": "inventory_operations_family_id_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "family_id",
-            "id"
-          ]
+          "columns": ["family_id", "id"]
         },
         "inventory_operations_family_idempotency_unique": {
           "name": "inventory_operations_family_idempotency_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "family_id",
-            "idempotency_key"
-          ]
+          "columns": ["family_id", "idempotency_key"]
         }
       },
       "policies": {},
@@ -2537,12 +2310,8 @@
           "name": "inventory_settings_family_id_families_id_fk",
           "tableFrom": "inventory_settings",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2550,14 +2319,8 @@
           "name": "inventory_settings_product_fk",
           "tableFrom": "inventory_settings",
           "tableTo": "products",
-          "columnsFrom": [
-            "family_id",
-            "product_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "product_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -2567,10 +2330,7 @@
         "inventory_settings_family_product_unique": {
           "name": "inventory_settings_family_product_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "family_id",
-            "product_id"
-          ]
+          "columns": ["family_id", "product_id"]
         }
       },
       "policies": {},
@@ -2767,12 +2527,8 @@
           "name": "notification_outbox_family_id_families_id_fk",
           "tableFrom": "notification_outbox",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2780,12 +2536,8 @@
           "name": "notification_outbox_recipient_user_id_users_id_fk",
           "tableFrom": "notification_outbox",
           "tableTo": "users",
-          "columnsFrom": [
-            "recipient_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["recipient_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -2795,9 +2547,7 @@
         "notification_outbox_idempotency_key_unique": {
           "name": "notification_outbox_idempotency_key_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "idempotency_key"
-          ]
+          "columns": ["idempotency_key"]
         }
       },
       "policies": {},
@@ -2888,12 +2638,8 @@
           "name": "task_assignees_family_id_families_id_fk",
           "tableFrom": "task_assignees",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2901,12 +2647,8 @@
           "name": "task_assignees_user_id_users_id_fk",
           "tableFrom": "task_assignees",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2914,12 +2656,8 @@
           "name": "task_assignees_assigned_by_users_id_fk",
           "tableFrom": "task_assignees",
           "tableTo": "users",
-          "columnsFrom": [
-            "assigned_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["assigned_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2927,14 +2665,8 @@
           "name": "task_assignees_task_fk",
           "tableFrom": "task_assignees",
           "tableTo": "tasks",
-          "columnsFrom": [
-            "family_id",
-            "task_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "task_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2944,10 +2676,7 @@
         "task_assignees_task_user_unique": {
           "name": "task_assignees_task_user_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "task_id",
-            "user_id"
-          ]
+          "columns": ["task_id", "user_id"]
         }
       },
       "policies": {},
@@ -3040,12 +2769,8 @@
           "name": "task_checklist_items_family_id_families_id_fk",
           "tableFrom": "task_checklist_items",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3053,14 +2778,8 @@
           "name": "task_checklist_items_task_fk",
           "tableFrom": "task_checklist_items",
           "tableTo": "tasks",
-          "columnsFrom": [
-            "family_id",
-            "task_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "task_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3160,12 +2879,8 @@
           "name": "task_comments_family_id_families_id_fk",
           "tableFrom": "task_comments",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3173,12 +2888,8 @@
           "name": "task_comments_user_id_users_id_fk",
           "tableFrom": "task_comments",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3186,14 +2897,8 @@
           "name": "task_comments_task_fk",
           "tableFrom": "task_comments",
           "tableTo": "tasks",
-          "columnsFrom": [
-            "family_id",
-            "task_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "task_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3272,12 +2977,8 @@
           "name": "task_recurrences_family_id_families_id_fk",
           "tableFrom": "task_recurrences",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3285,12 +2986,8 @@
           "name": "task_recurrences_created_by_users_id_fk",
           "tableFrom": "task_recurrences",
           "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -3300,10 +2997,7 @@
         "task_recurrences_family_id_id_unique": {
           "name": "task_recurrences_family_id_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "family_id",
-            "id"
-          ]
+          "columns": ["family_id", "id"]
         }
       },
       "policies": {},
@@ -3371,12 +3065,8 @@
           "name": "task_reminder_snoozes_family_id_families_id_fk",
           "tableFrom": "task_reminder_snoozes",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3384,12 +3074,8 @@
           "name": "task_reminder_snoozes_user_id_users_id_fk",
           "tableFrom": "task_reminder_snoozes",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3397,14 +3083,8 @@
           "name": "task_reminder_snoozes_task_fk",
           "tableFrom": "task_reminder_snoozes",
           "tableTo": "tasks",
-          "columnsFrom": [
-            "family_id",
-            "task_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "task_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3414,10 +3094,7 @@
         "task_reminder_snoozes_task_user_unique": {
           "name": "task_reminder_snoozes_task_user_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "task_id",
-            "user_id"
-          ]
+          "columns": ["task_id", "user_id"]
         }
       },
       "policies": {},
@@ -3600,12 +3277,8 @@
           "name": "tasks_family_id_families_id_fk",
           "tableFrom": "tasks",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3613,12 +3286,8 @@
           "name": "tasks_creator_id_users_id_fk",
           "tableFrom": "tasks",
           "tableTo": "users",
-          "columnsFrom": [
-            "creator_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3626,14 +3295,8 @@
           "name": "tasks_recurrence_fk",
           "tableFrom": "tasks",
           "tableTo": "task_recurrences",
-          "columnsFrom": [
-            "family_id",
-            "recurrence_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "recurrence_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -3643,26 +3306,17 @@
         "tasks_family_id_id_unique": {
           "name": "tasks_family_id_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "family_id",
-            "id"
-          ]
+          "columns": ["family_id", "id"]
         },
         "tasks_family_idempotency_unique": {
           "name": "tasks_family_idempotency_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "family_id",
-            "idempotency_key"
-          ]
+          "columns": ["family_id", "idempotency_key"]
         },
         "tasks_recurrence_occurrence_unique": {
           "name": "tasks_recurrence_occurrence_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "recurrence_id",
-            "occurrence_date"
-          ]
+          "columns": ["recurrence_id", "occurrence_date"]
         }
       },
       "policies": {},
@@ -3799,12 +3453,8 @@
           "name": "event_exceptions_family_id_families_id_fk",
           "tableFrom": "event_exceptions",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3812,14 +3462,8 @@
           "name": "event_exceptions_event_fk",
           "tableFrom": "event_exceptions",
           "tableTo": "events",
-          "columnsFrom": [
-            "family_id",
-            "event_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "event_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3829,10 +3473,7 @@
         "event_exceptions_event_occurrence_unique": {
           "name": "event_exceptions_event_occurrence_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "event_id",
-            "occurrence_date"
-          ]
+          "columns": ["event_id", "occurrence_date"]
         }
       },
       "policies": {},
@@ -3917,12 +3558,8 @@
           "name": "event_participants_family_id_families_id_fk",
           "tableFrom": "event_participants",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3930,12 +3567,8 @@
           "name": "event_participants_user_id_users_id_fk",
           "tableFrom": "event_participants",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3943,14 +3576,8 @@
           "name": "event_participants_event_fk",
           "tableFrom": "event_participants",
           "tableTo": "events",
-          "columnsFrom": [
-            "family_id",
-            "event_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "event_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3960,10 +3587,7 @@
         "event_participants_event_user_unique": {
           "name": "event_participants_event_user_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "event_id",
-            "user_id"
-          ]
+          "columns": ["event_id", "user_id"]
         }
       },
       "policies": {},
@@ -4048,12 +3672,8 @@
           "name": "event_reminders_family_id_families_id_fk",
           "tableFrom": "event_reminders",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -4061,14 +3681,8 @@
           "name": "event_reminders_event_fk",
           "tableFrom": "event_reminders",
           "tableTo": "events",
-          "columnsFrom": [
-            "family_id",
-            "event_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "event_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4078,10 +3692,7 @@
         "event_reminders_event_offset_unique": {
           "name": "event_reminders_event_offset_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "event_id",
-            "offset_minutes"
-          ]
+          "columns": ["event_id", "offset_minutes"]
         }
       },
       "policies": {},
@@ -4272,12 +3883,8 @@
           "name": "events_family_id_families_id_fk",
           "tableFrom": "events",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -4285,12 +3892,8 @@
           "name": "events_created_by_users_id_fk",
           "tableFrom": "events",
           "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -4300,10 +3903,7 @@
         "events_family_id_id_unique": {
           "name": "events_family_id_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "family_id",
-            "id"
-          ]
+          "columns": ["family_id", "id"]
         }
       },
       "policies": {},
@@ -4458,12 +4058,8 @@
           "name": "notifications_user_id_users_id_fk",
           "tableFrom": "notifications",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -4471,12 +4067,8 @@
           "name": "notifications_family_id_families_id_fk",
           "tableFrom": "notifications",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -4484,12 +4076,8 @@
           "name": "notifications_outbox_id_notification_outbox_id_fk",
           "tableFrom": "notifications",
           "tableTo": "notification_outbox",
-          "columnsFrom": [
-            "outbox_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["outbox_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -4499,9 +4087,7 @@
         "notifications_outbox_id_unique": {
           "name": "notifications_outbox_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "outbox_id"
-          ]
+          "columns": ["outbox_id"]
         }
       },
       "policies": {},
@@ -4611,12 +4197,8 @@
           "name": "reminders_family_id_families_id_fk",
           "tableFrom": "reminders",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -4624,12 +4206,8 @@
           "name": "reminders_user_id_users_id_fk",
           "tableFrom": "reminders",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -4762,12 +4340,8 @@
           "name": "notification_deliveries_outbox_id_notification_outbox_id_fk",
           "tableFrom": "notification_deliveries",
           "tableTo": "notification_outbox",
-          "columnsFrom": [
-            "outbox_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["outbox_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4775,12 +4349,8 @@
           "name": "notification_deliveries_recipient_user_id_users_id_fk",
           "tableFrom": "notification_deliveries",
           "tableTo": "users",
-          "columnsFrom": [
-            "recipient_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["recipient_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4790,11 +4360,7 @@
         "notification_deliveries_target_unique": {
           "name": "notification_deliveries_target_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "outbox_id",
-            "channel",
-            "target"
-          ]
+          "columns": ["outbox_id", "channel", "target"]
         }
       },
       "policies": {},
@@ -4861,12 +4427,8 @@
           "name": "notification_preferences_user_id_users_id_fk",
           "tableFrom": "notification_preferences",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4876,10 +4438,7 @@
         "notification_preferences_user_channel_unique": {
           "name": "notification_preferences_user_channel_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "user_id",
-            "channel"
-          ]
+          "columns": ["user_id", "channel"]
         }
       },
       "policies": {},
@@ -4988,12 +4547,8 @@
           "name": "push_subscriptions_user_id_users_id_fk",
           "tableFrom": "push_subscriptions",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5003,9 +4558,7 @@
         "push_subscriptions_endpoint_unique": {
           "name": "push_subscriptions_endpoint_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "endpoint"
-          ]
+          "columns": ["endpoint"]
         }
       },
       "policies": {},
@@ -5091,12 +4644,8 @@
           "name": "telegram_connections_user_id_users_id_fk",
           "tableFrom": "telegram_connections",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5104,12 +4653,8 @@
           "name": "telegram_connections_active_family_id_families_id_fk",
           "tableFrom": "telegram_connections",
           "tableTo": "families",
-          "columnsFrom": [
-            "active_family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["active_family_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -5119,16 +4664,12 @@
         "telegram_connections_user_id_unique": {
           "name": "telegram_connections_user_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "user_id"
-          ]
+          "columns": ["user_id"]
         },
         "telegram_connections_telegram_user_id_unique": {
           "name": "telegram_connections_telegram_user_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "telegram_user_id"
-          ]
+          "columns": ["telegram_user_id"]
         }
       },
       "policies": {},
@@ -5205,12 +4746,8 @@
           "name": "telegram_link_tokens_user_id_users_id_fk",
           "tableFrom": "telegram_link_tokens",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5220,9 +4757,7 @@
         "telegram_link_tokens_token_hash_unique": {
           "name": "telegram_link_tokens_token_hash_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "token_hash"
-          ]
+          "columns": ["token_hash"]
         }
       },
       "policies": {},
@@ -5311,12 +4846,8 @@
           "name": "budgets_family_id_families_id_fk",
           "tableFrom": "budgets",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5324,14 +4855,8 @@
           "name": "budgets_category_fk",
           "tableFrom": "budgets",
           "tableTo": "expense_categories",
-          "columnsFrom": [
-            "family_id",
-            "category_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "category_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5341,10 +4866,7 @@
         "budgets_family_category_unique": {
           "name": "budgets_family_category_unique",
           "nullsNotDistinct": true,
-          "columns": [
-            "family_id",
-            "category_id"
-          ]
+          "columns": ["family_id", "category_id"]
         }
       },
       "policies": {},
@@ -5440,12 +4962,8 @@
           "name": "expense_categories_family_id_families_id_fk",
           "tableFrom": "expense_categories",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -5455,10 +4973,7 @@
         "expense_categories_family_id_id_unique": {
           "name": "expense_categories_family_id_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "family_id",
-            "id"
-          ]
+          "columns": ["family_id", "id"]
         }
       },
       "policies": {},
@@ -5618,12 +5133,8 @@
           "name": "expenses_family_id_families_id_fk",
           "tableFrom": "expenses",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5631,12 +5142,8 @@
           "name": "expenses_paid_by_users_id_fk",
           "tableFrom": "expenses",
           "tableTo": "users",
-          "columnsFrom": [
-            "paid_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["paid_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5644,12 +5151,8 @@
           "name": "expenses_created_by_users_id_fk",
           "tableFrom": "expenses",
           "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5657,14 +5160,8 @@
           "name": "expenses_category_fk",
           "tableFrom": "expenses",
           "tableTo": "expense_categories",
-          "columnsFrom": [
-            "family_id",
-            "category_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "category_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -5674,18 +5171,12 @@
         "expenses_family_id_id_unique": {
           "name": "expenses_family_id_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "family_id",
-            "id"
-          ]
+          "columns": ["family_id", "id"]
         },
         "expenses_family_idempotency_unique": {
           "name": "expenses_family_idempotency_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "family_id",
-            "idempotency_key"
-          ]
+          "columns": ["family_id", "idempotency_key"]
         }
       },
       "policies": {},
@@ -5814,12 +5305,8 @@
           "name": "activity_logs_family_id_families_id_fk",
           "tableFrom": "activity_logs",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5827,12 +5314,8 @@
           "name": "activity_logs_user_id_users_id_fk",
           "tableFrom": "activity_logs",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -5922,12 +5405,8 @@
           "name": "note_tags_family_id_families_id_fk",
           "tableFrom": "note_tags",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5935,14 +5414,8 @@
           "name": "note_tags_note_fk",
           "tableFrom": "note_tags",
           "tableTo": "notes",
-          "columnsFrom": [
-            "family_id",
-            "note_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "note_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -6064,12 +5537,8 @@
           "name": "notes_family_id_families_id_fk",
           "tableFrom": "notes",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -6077,12 +5546,8 @@
           "name": "notes_owner_id_users_id_fk",
           "tableFrom": "notes",
           "tableTo": "users",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -6092,10 +5557,7 @@
         "notes_family_id_id_unique": {
           "name": "notes_family_id_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "family_id",
-            "id"
-          ]
+          "columns": ["family_id", "id"]
         }
       },
       "policies": {},
@@ -6222,12 +5684,8 @@
           "name": "wishlist_item_images_family_id_families_id_fk",
           "tableFrom": "wishlist_item_images",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -6235,12 +5693,8 @@
           "name": "wishlist_item_images_created_by_users_id_fk",
           "tableFrom": "wishlist_item_images",
           "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -6248,14 +5702,8 @@
           "name": "wishlist_item_images_item_fk",
           "tableFrom": "wishlist_item_images",
           "tableTo": "wishlist_items",
-          "columnsFrom": [
-            "family_id",
-            "item_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "item_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -6406,12 +5854,8 @@
           "name": "wishlist_items_family_id_families_id_fk",
           "tableFrom": "wishlist_items",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -6419,12 +5863,8 @@
           "name": "wishlist_items_created_by_users_id_fk",
           "tableFrom": "wishlist_items",
           "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -6432,14 +5872,8 @@
           "name": "wishlist_items_list_fk",
           "tableFrom": "wishlist_items",
           "tableTo": "wishlists",
-          "columnsFrom": [
-            "family_id",
-            "wishlist_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "wishlist_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -6449,10 +5883,7 @@
         "wishlist_items_family_id_id_unique": {
           "name": "wishlist_items_family_id_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "family_id",
-            "id"
-          ]
+          "columns": ["family_id", "id"]
         }
       },
       "policies": {},
@@ -6524,12 +5955,8 @@
           "name": "wishlist_reservations_family_id_families_id_fk",
           "tableFrom": "wishlist_reservations",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -6537,12 +5964,8 @@
           "name": "wishlist_reservations_user_id_users_id_fk",
           "tableFrom": "wishlist_reservations",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -6550,14 +5973,8 @@
           "name": "wishlist_reservations_item_fk",
           "tableFrom": "wishlist_reservations",
           "tableTo": "wishlist_items",
-          "columnsFrom": [
-            "family_id",
-            "item_id"
-          ],
-          "columnsTo": [
-            "family_id",
-            "id"
-          ],
+          "columnsFrom": ["family_id", "item_id"],
+          "columnsTo": ["family_id", "id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -6682,12 +6099,8 @@
           "name": "wishlists_family_id_families_id_fk",
           "tableFrom": "wishlists",
           "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -6695,12 +6108,8 @@
           "name": "wishlists_owner_user_id_users_id_fk",
           "tableFrom": "wishlists",
           "tableTo": "users",
-          "columnsFrom": [
-            "owner_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -6708,12 +6117,8 @@
           "name": "wishlists_created_by_users_id_fk",
           "tableFrom": "wishlists",
           "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -6723,10 +6128,7 @@
         "wishlists_family_id_id_unique": {
           "name": "wishlists_family_id_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "family_id",
-            "id"
-          ]
+          "columns": ["family_id", "id"]
         }
       },
       "policies": {},

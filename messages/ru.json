@@ -1098,7 +1098,8 @@
       "tasks": "Задачи",
       "calendar": "Календарь",
       "finance": "Финансы",
-      "notes": "Заметки"
+      "notes": "Заметки",
+      "wishlist": "Вишлист"
     },
     "actions": {
       "family": {
@@ -1139,6 +1140,15 @@
         "created": "Новая заметка «{title}»",
         "updated": "Изменена заметка «{title}»",
         "deleted": "Удалена заметка «{title}»"
+      },
+      "wishlist": {
+        "created": "Новый вишлист «{title}»",
+        "deleted": "Удалён вишлист «{title}»"
+      },
+      "wish": {
+        "created": "Новое желание «{title}»",
+        "deleted": "Удалено желание «{title}»",
+        "received": "Желание «{title}» исполнено"
       }
     }
   },

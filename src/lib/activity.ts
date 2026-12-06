@@ -24,6 +24,12 @@ export const ACTIVITY_ACTIONS = [
   "note.created",
   "note.updated",
   "note.deleted",
+  // Reservations («Я подарю») are never recorded: the owner must not learn of them.
+  "wishlist.created",
+  "wishlist.deleted",
+  "wish.created",
+  "wish.deleted",
+  "wish.received",
 ] as const;
 export type ActivityAction = (typeof ACTIVITY_ACTIONS)[number];
 
@@ -36,6 +42,7 @@ export const ACTIVITY_SECTIONS = [
   "calendar",
   "finance",
   "notes",
+  "wishlist",
 ] as const;
 export type ActivitySection = (typeof ACTIVITY_SECTIONS)[number];
 
@@ -47,6 +54,7 @@ export const SECTION_ENTITY_TYPES: Record<ActivitySection, string[]> = {
   calendar: ["event"],
   finance: ["expense", "budget"],
   notes: ["note"],
+  wishlist: ["wishlist", "wish"],
 };
 
 export function entityTypeOf(action: ActivityAction): string {

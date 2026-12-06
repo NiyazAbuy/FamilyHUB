@@ -18,6 +18,10 @@ export const REALTIME_ENTITIES = [
   "finance",
   "note",
   "activity",
+  // A list was created, renamed or deleted.
+  "wishlist",
+  // A wish changed, including its photo or a reservation (no content).
+  "wishlist_item",
 ] as const;
 export type RealtimeEntity = (typeof REALTIME_ENTITIES)[number];
 
